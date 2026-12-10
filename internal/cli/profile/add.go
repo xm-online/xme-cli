@@ -17,6 +17,12 @@ const (
 	warnFileUpgraded    = "profile.file_upgraded"
 )
 
+// fileUpgradedWarning is emitted by every command that rewrote an older-format file (AC-05b).
+var fileUpgradedWarning = output.Warning{
+	Code:    warnFileUpgraded,
+	Message: "the profile file was saved in the current format",
+}
+
 type addOptions struct {
 	Name        string
 	BaseURL     string
@@ -112,10 +118,7 @@ func runAdd(deps Deps, opts addOptions) error {
 		})
 	}
 	if res.Upgraded {
-		warnings = append(warnings, output.Warning{
-			Code:    warnFileUpgraded,
-			Message: "the profile file was saved in the current format",
-		})
+		warnings = append(warnings, fileUpgradedWarning)
 	}
 	if opts.Format == output.FormatJSON {
 		return output.JSON(deps.Streams.Out, addResultJSON{

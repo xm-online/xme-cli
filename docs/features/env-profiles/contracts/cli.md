@@ -210,7 +210,7 @@ Confirmed removal: write the file without the profile; clear `current` if it poi
 
 | Outcome | Exit | `reason` / warning | AC |
 |---|---|---|---|
-| Removed | 0 | warning `profile.current_cleared` if it was current | AC-08, AC-09 |
+| Removed | 0 | warning `profile.current_cleared` if it was current; `profile.file_upgraded` if upgraded | AC-08, AC-09, AC-05b |
 | Dry run | 0 | | AC-08 |
 | No confirmation, flags-only | 2 | `profile.confirmation_required` | AC-08 |
 | Not found | 4 | `profile.not_found` | flow 2 |

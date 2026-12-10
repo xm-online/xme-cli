@@ -21,7 +21,7 @@
 | T14 | Run the profile suite on six OS/arch targets and time profile commands | tests | <TBD lead> | S | T9, T10, T11, T12, T13 | done |
 | T15 | Update CLAUDE.md for saved-profile location, env vars and error reasons | docs | <TBD lead> | S | T8 | done |
 | T16 | Validate and normalize saved addresses when loading the profile file | infra | <TBD lead> | S | T4 | done |
-| T17 | Report a file upgrade from profile use and profile remove | ports | <TBD lead> | S | T16 | todo |
+| T17 | Report a file upgrade from profile use and profile remove | ports | <TBD lead> | S | T16 | done |
 | T18 | Refuse a missing home folder instead of reading the working directory | wiring | <TBD lead> | S | T8 | todo |
 | T19 | Hide credentials embedded in an address from messages | domain | <TBD lead> | S | T17 | todo |
 | T20 | Store-level concurrency test and Windows-safe atomic replace | infra | <TBD lead> | S | T16 | todo |

@@ -131,9 +131,9 @@ func TestSetCurrent(t *testing.T) {
 	s, _ := newStore(t)
 	mustAdd(t, s, "dev", "https://a.io")
 	mustAdd(t, s, "Prod", "https://b.io")
-	p, err := s.SetCurrent("PROD")
-	if err != nil || p.Name != "Prod" {
-		t.Fatalf("SetCurrent = %+v, %v", p, err)
+	r, err := s.SetCurrent("PROD")
+	if err != nil || r.Profile.Name != "Prod" || r.Upgraded {
+		t.Fatalf("SetCurrent = %+v, %v", r, err)
 	}
 	l, _ := s.List()
 	if l.Current != "Prod" {

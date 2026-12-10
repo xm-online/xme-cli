@@ -39,12 +39,19 @@ type GetResult struct {
 	Current bool
 }
 
+// SetCurrentResult is the profile made current and whether the file was upgraded.
+type SetCurrentResult struct {
+	Profile  Profile
+	Upgraded bool
+}
+
 // RemoveResult describes a removal, or with DryRun what would be removed.
 type RemoveResult struct {
 	Profile           Profile
 	WasCurrent        bool
 	CredentialsStored bool
 	DryRun            bool
+	Upgraded          bool
 }
 
 func (f *File) index(name string) int {
@@ -132,20 +139,21 @@ func (s *ProfileStore) Get(name string) (GetResult, error) {
 }
 
 // SetCurrent makes the named profile current, storing its name as saved.
-func (s *ProfileStore) SetCurrent(name string) (Profile, error) {
+func (s *ProfileStore) SetCurrent(name string) (SetCurrentResult, error) {
 	f, err := Load(s.dir)
 	if err != nil {
-		return Profile{}, err
+		return SetCurrentResult{}, err
 	}
 	i := f.index(name)
 	if i < 0 {
-		return Profile{}, notFound(name, f)
+		return SetCurrentResult{}, notFound(name, f)
 	}
 	f.Current = f.Profiles[i].Name
-	if _, err := Save(s.dir, f); err != nil {
-		return Profile{}, err
+	upgraded, err := Save(s.dir, f)
+	if err != nil {
+		return SetCurrentResult{}, err
 	}
-	return f.Profiles[i], nil
+	return SetCurrentResult{Profile: f.Profiles[i], Upgraded: upgraded}, nil
 }
 
 // Remove deletes a profile and discards its credentials. With dryRun it only reports
@@ -174,9 +182,11 @@ func (s *ProfileStore) Remove(name string, dryRun bool) (RemoveResult, error) {
 	if res.WasCurrent {
 		f.Current = ""
 	}
-	if _, err := Save(s.dir, f); err != nil {
+	upgraded, err := Save(s.dir, f)
+	if err != nil {
 		return RemoveResult{}, err
 	}
+	res.Upgraded = upgraded
 	if err := s.creds.Discard(identityOf(p)); err != nil {
 		return res, &Error{
 			Kind:   KindGeneral,

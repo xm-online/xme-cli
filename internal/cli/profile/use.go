@@ -80,14 +80,18 @@ func runUse(deps Deps, opts useOptions) error {
 			Msg:    "missing required argument: name; usage: xme profile use <name> (or use --interactive)",
 		}
 	}
-	p, err := deps.Store().SetCurrent(opts.Name)
+	res, err := deps.Store().SetCurrent(opts.Name)
 	if err != nil {
 		return err
 	}
+	p := res.Profile
 	var (
 		warnings []output.Warning
 		by       *config.Source
 	)
+	if res.Upgraded {
+		warnings = append(warnings, fileUpgradedWarning)
+	}
 	if deps.Sources != nil {
 		srcs := deps.Sources()
 		if src, ok := srcs.HighestActive(); ok {

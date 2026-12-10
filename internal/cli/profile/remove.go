@@ -119,6 +119,9 @@ func printRemoved(deps Deps, opts removeOptions, res config.RemoveResult) error 
 	if res.WasCurrent && !res.DryRun {
 		warnings = append(warnings, output.Warning{Code: warnCurrentCleared, Message: currentClearedMessage})
 	}
+	if res.Upgraded {
+		warnings = append(warnings, fileUpgradedWarning)
+	}
 	if opts.Format == output.FormatJSON {
 		out := removeResultJSON{
 			Removed:  removedJSON{Name: res.Profile.Name, BaseURL: res.Profile.BaseURL, WasCurrent: res.WasCurrent},
