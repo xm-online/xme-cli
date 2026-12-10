@@ -439,6 +439,77 @@
       ],
       "file": "docs/features/env-profiles/_review/review-2026-12-10.md",
       "origin": "review-2026-12-10"
+    },
+    {
+      "id": "T23",
+      "title": "Hide passwords containing / ? # in redacted addresses",
+      "layer": "domain",
+      "deps": [
+        "T19"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-11b"
+      ],
+      "dod": "RedactAddress hides userinfo whose password contains / ? or #; invalid-address errors and the current_overridden warning (stdout in JSON mode) never print it",
+      "files_hint": [
+        "internal/config/profile.go",
+        "internal/config/profile_test.go",
+        "internal/cli/profile/use_test.go"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10-rereview.md",
+      "origin": "review-2026-12-10-rereview"
+    },
+    {
+      "id": "T24",
+      "title": "List invalid base_url and unknown-home refusals in cli.md and data-model.md",
+      "layer": "docs",
+      "deps": [
+        "T16",
+        "T18"
+      ],
+      "acs": [
+        "AC-05"
+      ],
+      "dod": "cli.md §5 and data-model.md list an invalid saved base_url and the unknown-home refusal; cli.md:31 no longer calls the rename question open",
+      "files_hint": [
+        "docs/features/env-profiles/contracts/cli.md",
+        "docs/features/env-profiles/data-model.md"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10-rereview.md",
+      "origin": "review-2026-12-10-rereview"
+    },
+    {
+      "id": "T25",
+      "title": "Disable the test cache for make test-latency",
+      "layer": "tests",
+      "deps": [
+        "T21"
+      ],
+      "acs": [],
+      "dod": "make test-latency passes -count=1 so every run measures the built binary",
+      "files_hint": [
+        "Makefile"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10-rereview.md",
+      "origin": "review-2026-12-10-rereview"
+    },
+    {
+      "id": "T26",
+      "title": "Narrow AC-05b's upgrade notice to older format versions",
+      "layer": "docs",
+      "deps": [
+        "T17"
+      ],
+      "acs": [
+        "AC-05b"
+      ],
+      "dod": "AC-05b and its test-plan rows say the upgrade notice is for older format versions; normalizing a hand-edited address on load is not a format upgrade; spec §8 R4 closed",
+      "files_hint": [
+        "docs/features/env-profiles/spec.md"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10-rereview.md",
+      "origin": "review-2026-12-10-rereview"
     }
   ]
 }
