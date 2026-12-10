@@ -220,7 +220,7 @@ Committed approach: a profile is a named entry pointing at one environment's gat
 
 - [ ] Can service and auth paths always be derived from one gateway address (roadmap D4)? Default now: yes, one address. — owner: CLI lead, due: before the step 3 (login) spec
 - [ ] Should a production guard (protected profile) ship with suspend? Default now: no, visibility only. — owner: CLI lead, due: before the step 5 spec
-- [ ] Should rename / change-address commands exist? Default now: no, remove and re-add or edit by hand. — owner: CLI lead, due: before sdd:tasks
+- [x] Should rename / change-address commands exist? Resolved in review 2026-12-10: no, remove and re-add or edit by hand (a hand-edited address is validated and normalized on load). — owner: CLI lead, due: before sdd:tasks
 - [ ] CI uses the retired `macos-13` runner (ci.yml:49), so the macos-amd64 target cannot pass. Switch to `macos-15-intel`? (review 2026-12-10 #5) — owner: CLI lead, due: before sdd:ship env-profiles
 - [ ] Add a unit table pinning every cli.md §5 error reason to its exit code and JSON `code`; txtar scripts check only for a non-zero exit (review #8) — owner: CLI lead, due: before the step 3 (login) spec
 - [ ] Add a §5 AC for `env.api_key_unused` (API key given while a saved profile wins) and the write-failed branches in sad §6 flows 2/3/5; closes api-sync-report OQ-1/OQ-2 (review #9) — owner: CLI lead, due: before the step 3 (login) spec
