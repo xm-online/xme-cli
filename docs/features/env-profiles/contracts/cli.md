@@ -28,7 +28,7 @@ xme [global flags]
     └── resolve                        US-06 (resolves like any environment-targeting command)
 ```
 
-No rename or change-address command (spec §3 non-goal; spec §8 OQ still open, default no).
+No rename or change-address command (spec §3 non-goal; spec §8 question closed in review 2026-12-10: remove and re-add, or edit the file by hand).
 
 `add` takes the address as a positional argument, not a flag: the persistent `--base-url` flag means "ad-hoc target" on every command and must not be overloaded.
 
@@ -305,13 +305,13 @@ Rendered by `cli.Execute` on stderr. JSON shape extends the existing envelope wi
 | `env.api_key_unused` | `usage` | 2 | `--api-key` while a saved profile wins | OQ-1 |
 | `profile.not_found` | `not_found` | 4 | named profile missing (arg, `--profile`, `XME_PROFILE`, dangling current) | AC-04b, AC-07, AC-14 |
 | `profile.name_taken` | `conflict` | 5 | case-insensitive duplicate | AC-03 |
-| `profile.file_unreadable` | `error` | 1 | permission / IO error reading the file | AC-05 |
-| `profile.file_malformed` | `error` | 1 | bad YAML, missing `version`, case-colliding names | AC-05, data-model |
+| `profile.file_unreadable` | `error` | 1 | permission / IO error reading the file; home folder unknown, so `~/.xme-cli` cannot be located (message says to set HOME / USERPROFILE or use `--base-url`) | AC-05 |
+| `profile.file_malformed` | `error` | 1 | bad YAML, missing `version`, case-colliding names, invalid saved name, saved `base_url` that fails §6 (message names the profile and the rule, never the raw value) | AC-05, data-model |
 | `profile.file_version_unsupported` | `error` | 1 | `version` > 1 | AC-05 |
-| `profile.file_write_failed` | `error` | 1 | temp write / fsync / rename failed; target file untouched | sad §8 (OQ-2) |
+| `profile.file_write_failed` | `error` | 1 | temp write / fsync / rename failed, or home folder unknown; target file untouched | sad §8 (OQ-2) |
 | `profile.credentials_not_discarded` | `error` | 1 | profile removed, discard failed | AC-10 |
 
-File errors always name the file path; the file is never modified (AC-05).
+File errors always name the file path (or, when the home folder is unknown, say so instead of falling back to the working directory); the file is never modified (AC-05).
 
 **Warning codes:** `profile.insecure_address` (AC-02b, AC-17), `profile.file_upgraded` (AC-05b), `profile.current_cleared` (AC-09), `profile.current_overridden` (AC-06).
 

@@ -88,10 +88,11 @@ Credential lookup key in step 3 = (`kind`, lowercased `name`, `address`): an add
 
 | Case on read | Behaviour |
 |---|---|
+| Home folder unknown (HOME / USERPROFILE unset) | Stop: reads fail as `profile.file_unreadable`, writes as `profile.file_write_failed`; never fall back to the working directory |
 | File or folder absent | No saved profiles; nothing created until the first write |
-| `version` = current (1) | Use as is |
+| `version` = current (1) | Use as is; each `base_url` is validated and normalized in memory (a hand-edited spelling is rewritten on the next CLI write, without the upgrade notice) |
 | `version` < current (future) | Use as is, read-only; first CLI write saves in the current format and prints a one-line upgrade notice (spec AC-05b) |
-| `version` > current, malformed YAML, missing `version`, case-colliding names, unreadable file | Stop with an error naming the file and the problem (exit 1); never modify the file (spec AC-05) |
+| `version` > current, malformed YAML, missing `version`, case-colliding names, invalid name, `base_url` failing the address rules, unreadable file | Stop with an error naming the file and the problem (exit 1); never modify the file (spec AC-05) |
 
 Writes: serialize → temp file in `~/.xme-cli/` → fsync → rename over `config.yaml`. No lock; integrity guaranteed, lost entries under parallel writes accepted (spec §1 decision, sad §8).
 
