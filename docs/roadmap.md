@@ -20,7 +20,7 @@ Engineers, AI agents and CI pipelines log in to any XME environment and list, cr
 | # | Step | Source | Size | Status |
 |---|---|---|:---:|---|
 | 1 | Project skeleton: the CLI builds, prints its version, has a test harness and release builds | idea-brief.md §7 Recommendation | S | shipped (7e26428) |
-| 2 | Environment profiles: named environments (dev/stage/prod), each with its own API base URL, switchable per command | idea-brief.md §7 Recommendation | S | idea |
+| 2 | Environment profiles: named environments (dev/stage/prod), each with its own API base URL, switchable per command | idea-brief.md §7 Recommendation | S | spec'd → [features/env-profiles](features/env-profiles/spec.md) |
 | 3 | Login and tokens: interactive login for people with a cached, refreshed token; token or client credentials via environment variables for agents and CI; tokens kept per profile | idea-brief.md §3 Users | M | idea |
 | 4 | List tenants: first real command, brings the generated API client, table / machine-readable output and the flags-only vs `--interactive` input pattern | idea-brief.md §1 Raw idea | S | idea |
 | 5 | Suspend and resume tenant: guarded suspend (confirmation, `--yes`, `--dry-run`) with resume as the undo | idea-brief.md §6 Risks | S | idea |
