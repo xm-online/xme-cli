@@ -1,0 +1,18 @@
+package prompt
+
+import "errors"
+
+// ErrAborted is returned when the user cancels a prompt (Ctrl+C / Esc) or no answer is available.
+// Callers exit non-zero and save nothing.
+var ErrAborted = errors.New("prompt aborted")
+
+// Prompter asks for interactive input. It is only used under --interactive and
+// fills the same options structs that flags fill.
+type Prompter interface {
+	// Text asks for free text; validate (may be nil) rejects input and the prompt re-asks.
+	Text(title string, validate func(string) error) (string, error)
+	// Select asks the user to pick one of options.
+	Select(title string, options []string) (string, error)
+	// Confirm asks a yes/no question.
+	Confirm(title string) (bool, error)
+}
