@@ -46,19 +46,46 @@ func JSON(w io.Writer, v any) error {
 	return enc.Encode(v)
 }
 
+// Warning is a non-fatal diagnostic attached to a command result.
+type Warning struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+// NonNil returns ws, or an empty slice when nil, so JSON renders `[]` instead of `null`.
+func NonNil(ws []Warning) []Warning {
+	if ws == nil {
+		return []Warning{}
+	}
+	return ws
+}
+
+// Warnings prints each warning as `Warning: <message>` to w in table mode. In JSON mode it
+// prints nothing: warnings travel in the result's top-level `warnings` array.
+func Warnings(w io.Writer, f Format, ws []Warning) {
+	if f == FormatJSON {
+		return
+	}
+	for _, x := range ws {
+		_, _ = fmt.Fprintf(w, "Warning: %s\n", x.Message)
+	}
+}
+
 type errorBody struct {
 	Error errorDetail `json:"error"`
 }
 
 type errorDetail struct {
 	Code    string `json:"code"`
+	Reason  string `json:"reason,omitempty"`
 	Message string `json:"message"`
 }
 
-// Error renders err to w: `{"error":{"code","message"}}` for JSON, `Error: <message>` otherwise.
-func Error(w io.Writer, f Format, code string, err error) {
+// Error renders err to w: `{"error":{"code","reason","message"}}` (reason omitted when empty)
+// for JSON, `Error: <message>` otherwise.
+func Error(w io.Writer, f Format, code, reason string, err error) {
 	if f == FormatJSON {
-		_ = JSON(w, errorBody{Error: errorDetail{Code: code, Message: err.Error()}})
+		_ = JSON(w, errorBody{Error: errorDetail{Code: code, Reason: reason, Message: err.Error()}})
 		return
 	}
 	_, _ = fmt.Fprintf(w, "Error: %v\n", err)

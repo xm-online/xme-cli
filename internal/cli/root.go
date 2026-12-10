@@ -80,7 +80,7 @@ func Execute(ctx context.Context, args []string, deps Deps) error {
 	root.SetArgs(args)
 	err := root.ExecuteContext(ctx)
 	if err != nil {
-		output.Error(deps.Streams.ErrOut, g.Format(), clierr.Kind(err), err)
+		output.Error(deps.Streams.ErrOut, g.Format(), clierr.Kind(err), clierr.Reason(err), err)
 	}
 	return err
 }
