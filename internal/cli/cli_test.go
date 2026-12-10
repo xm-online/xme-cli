@@ -21,7 +21,7 @@ func TestMain(m *testing.M) {
 				Streams:   output.StdStreams(),
 				Build:     cli.BuildInfo{Version: "test", Commit: "testcommit", Date: "testdate"},
 				Getenv:    os.Getenv,
-				ConfigDir: filepath.Join(os.Getenv("HOME"), ".config", "xme"),
+				ConfigDir: filepath.Join(os.Getenv("HOME"), ".xme-cli"),
 			})
 			os.Exit(clierr.ExitCode(err))
 		},

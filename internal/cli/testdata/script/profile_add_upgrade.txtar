@@ -1,12 +1,12 @@
 env HOME=$WORK/home
 # AC-05b: an older-format file is untouched until the first change, then upgraded with a notice
-mkdir $HOME/.config/xme
-cp old.yaml $HOME/.config/xme/config.yaml
+mkdir $HOME/.xme-cli
+cp old.yaml $HOME/.xme-cli/config.yaml
 exec xme profile add two https://two.xme.example.test
 stdout 'Added profile "two" \(https://two.xme.example.test\)$'
 stderr 'profile file was saved in the current format'
-grep 'version: 1' $HOME/.config/xme/config.yaml
-grep 'name: dev' $HOME/.config/xme/config.yaml
+grep 'version: 1' $HOME/.xme-cli/config.yaml
+grep 'name: dev' $HOME/.xme-cli/config.yaml
 
 -- old.yaml --
 version: 0

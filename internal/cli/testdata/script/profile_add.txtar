@@ -4,7 +4,7 @@ env HOME=$WORK/home
 exec xme profile add dev https://dev.xme.example.test
 stdout 'Added profile "dev" \(https://dev.xme.example.test\), now current'
 ! stderr .
-exists $HOME/.config/xme/config.yaml
+exists $HOME/.xme-cli/config.yaml
 
 # AC-03: duplicate in any case is blocked with exit 5
 ! exec xme profile add Dev https://other.xme.example.test

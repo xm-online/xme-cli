@@ -39,11 +39,11 @@ func run() int {
 	return clierr.ExitCode(err)
 }
 
-// configDir is <user config dir>/xme; empty when the user config dir is unknown.
+// configDir is ~/.xme-cli on every OS (env-profiles ADR-0003); empty when the home dir is unknown.
 func configDir() string {
-	d, err := os.UserConfigDir()
+	d, err := os.UserHomeDir()
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(d, "xme")
+	return filepath.Join(d, ".xme-cli")
 }

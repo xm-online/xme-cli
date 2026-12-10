@@ -9,12 +9,12 @@ stderr '--yes'
 exec xme profile show old
 
 # AC-08: --dry-run reports and leaves the file bytes unchanged; wins over --yes
-cp $HOME/.config/xme/config.yaml before.yaml
+cp $HOME/.xme-cli/config.yaml before.yaml
 exec xme profile remove old --dry-run
 stdout 'Would remove profile "old" \(https://old.xme.example.test\)'
 exec xme profile remove old --dry-run --yes
 stdout 'Would remove profile "old"'
-cmp $HOME/.config/xme/config.yaml before.yaml
+cmp $HOME/.xme-cli/config.yaml before.yaml
 
 # AC-08: --yes removes and confirms
 exec xme profile remove old --yes

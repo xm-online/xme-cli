@@ -6,7 +6,7 @@ env XME_API_KEY=
 # AC-12: nothing selected, no profile file
 ! exec xme profile resolve
 stderr 'no environment selected'
-! exists home/.config
+! exists home/.xme-cli
 
 # AC-11: ad-hoc via env, clean HOME, nothing created, key never printed
 env XME_BASE_URL=https://adhoc-env.xme.example.test/gw
@@ -18,7 +18,7 @@ stdout 'SOURCE\s+XME_BASE_URL'
 ! stderr 'Target:'
 ! stdout secret-key-123
 ! stderr secret-key-123
-! exists home/.config
+! exists home/.xme-cli
 ! exists home/.xme-cli
 
 # AC-15: json shape for ad-hoc, no key
@@ -37,7 +37,7 @@ env XME_API_KEY=
 stderr 'XME_BASE_URL'
 stderr 'XME_API_KEY'
 stderr '--api-key'
-! exists home/.config
+! exists home/.xme-cli
 
 # AC-11b: invalid address
 env XME_API_KEY=secret-key-123
