@@ -1,0 +1,58 @@
+env HOME=$WORK/home
+
+# AC-05: no folder or file means no profiles, exit 0, nothing created
+exec xme profile list
+! exists $HOME/.config/xme
+exec xme -o json profile list
+stdout '"profiles": \[\]'
+stdout '"warnings": \[\]'
+! exists $HOME/.config/xme
+
+# AC-04: list marks current, in insertion order
+exec xme profile add dev https://dev.xme.example.test
+exec xme profile add prod https://prod.xme.example.test
+exec xme profile list
+stdout 'CURRENT\s+NAME\s+BASE URL'
+stdout '\*\s+dev\s+https://dev.xme.example.test'
+stdout '^\s+prod\s+https://prod.xme.example.test'
+! stderr .
+exec xme -o json profile list
+stdout '"name": "dev"'
+stdout '"current": true'
+stdout '"name": "prod"'
+stdout '"warnings": \[\]'
+
+# AC-04b: show found, case-insensitive, and not found
+exec xme profile show dev
+stdout 'NAME\s+dev'
+stdout 'BASE URL\s+https://dev.xme.example.test'
+stdout 'CURRENT\s+yes'
+exec xme profile show PROD
+stdout 'NAME\s+prod'
+stdout 'CURRENT\s+no'
+exec xme -o json profile show dev
+stdout '"profile":'
+stdout '"current": true'
+! exec xme profile show qa
+stderr 'qa'
+! exec xme profile show
+stderr 'name'
+
+# AC-05: malformed and newer files stop with file named, bytes untouched
+cp bad.yaml $HOME/.config/xme/config.yaml
+! exec xme profile list
+stderr 'config.yaml'
+cmp $HOME/.config/xme/config.yaml bad.yaml
+cp v2.yaml $HOME/.config/xme/config.yaml
+! exec xme profile list
+stderr 'config.yaml'
+cmp $HOME/.config/xme/config.yaml v2.yaml
+! exec xme profile show dev
+stderr 'config.yaml'
+
+-- bad.yaml --
+version: 1
+profiles: [unterminated
+-- v2.yaml --
+version: 2
+profiles: []
