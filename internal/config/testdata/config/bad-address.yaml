@@ -1,0 +1,5 @@
+version: 1
+current: dev
+profiles:
+  - name: dev
+    base_url: ftp://u:p@x.xme.example.test/?q=1#f

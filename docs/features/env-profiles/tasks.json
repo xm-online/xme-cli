@@ -312,6 +312,133 @@
         "CLAUDE.md"
       ],
       "file": "docs/features/env-profiles/tasks/t15-update-claude-md-local-state.md"
+    },
+    {
+      "id": "T16",
+      "title": "Validate and normalize saved addresses when loading the profile file",
+      "layer": "infra",
+      "deps": [
+        "T4"
+      ],
+      "acs": [
+        "AC-02c",
+        "AC-05",
+        "AC-16"
+      ],
+      "dod": "Load refuses an invalid base_url as profile.file_malformed naming profile and file; keeps the normalized form in memory without rewriting the file; resolver and store identities use it",
+      "files_hint": [
+        "internal/config/file.go",
+        "internal/config/file_test.go",
+        "internal/config/testdata/config/"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10.md",
+      "origin": "review-2026-12-10"
+    },
+    {
+      "id": "T17",
+      "title": "Report a file upgrade from profile use and profile remove",
+      "layer": "ports",
+      "deps": [
+        "T16"
+      ],
+      "acs": [
+        "AC-05b"
+      ],
+      "dod": "use and remove emit profile.file_upgraded (table + JSON) when they rewrite an older file; txtar covers both",
+      "files_hint": [
+        "internal/config/store.go",
+        "internal/cli/profile/use.go",
+        "internal/cli/profile/remove.go",
+        "internal/cli/testdata/script/profile_add_upgrade.txtar"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10.md",
+      "origin": "review-2026-12-10"
+    },
+    {
+      "id": "T18",
+      "title": "Refuse a missing home folder instead of reading the working directory",
+      "layer": "wiring",
+      "deps": [
+        "T8"
+      ],
+      "acs": [
+        "AC-05"
+      ],
+      "dod": "With no home dir, saved-profile commands fail with a typed error naming the cause; ad-hoc targets still work; nothing reads ./config.yaml",
+      "files_hint": [
+        "cmd/xme/main.go",
+        "internal/config/file.go",
+        "internal/config/store.go"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10.md",
+      "origin": "review-2026-12-10"
+    },
+    {
+      "id": "T19",
+      "title": "Hide credentials embedded in an address from messages",
+      "layer": "domain",
+      "deps": [
+        "T17"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-11b"
+      ],
+      "dod": "Invalid-address errors and the current_overridden warning never print userinfo of a URL",
+      "files_hint": [
+        "internal/config/profile.go",
+        "internal/cli/profile/use.go"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10.md",
+      "origin": "review-2026-12-10"
+    },
+    {
+      "id": "T20",
+      "title": "Store-level concurrency test and Windows-safe atomic replace",
+      "layer": "infra",
+      "deps": [
+        "T16"
+      ],
+      "acs": [],
+      "dod": "5 parallel add/use/remove through ProfileStore x20 leave a parseable v1 file with no case-insensitive duplicate names; Save retries a rename that fails with a sharing/access error",
+      "files_hint": [
+        "internal/config/file.go",
+        "internal/config/store_test.go",
+        "internal/config/file_test.go"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10.md",
+      "origin": "review-2026-12-10"
+    },
+    {
+      "id": "T21",
+      "title": "Move latency timing to an opt-in built-binary run and assert resolution p95",
+      "layer": "tests",
+      "deps": [
+        "T14"
+      ],
+      "acs": [],
+      "dod": "Latency test runs only with -tags latency, builds the binary, 50 runs per command, p95<=100ms, in the pre-release matrix; resolution timing asserts p95<=20ms over 1000 iterations with 50 profiles",
+      "files_hint": [
+        "internal/cli/profile_latency_test.go",
+        "internal/config/resolve_test.go",
+        ".github/workflows/ci.yml"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10.md",
+      "origin": "review-2026-12-10"
+    },
+    {
+      "id": "T22",
+      "title": "Align architecture map with ADR-0003 and close the rename open question",
+      "layer": "docs",
+      "deps": [],
+      "acs": [],
+      "dod": "architecture-map.md names ~/.xme-cli/config.yaml and current env overrides; spec §8 rename question closed with the default",
+      "files_hint": [
+        "docs/architecture-map.md",
+        "docs/features/env-profiles/spec.md"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10.md",
+      "origin": "review-2026-12-10"
     }
   ]
 }

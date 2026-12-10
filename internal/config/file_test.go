@@ -283,3 +283,48 @@ func must(t *testing.T, err error) {
 		t.Fatal(err)
 	}
 }
+
+func TestLoadRefusesInvalidAddress(t *testing.T) {
+	for _, fx := range []string{"bad-address.yaml", "no-address.yaml"} {
+		t.Run(fx, func(t *testing.T) {
+			dir := dirWith(t, fx)
+			before, _ := os.ReadFile(Path(dir))
+			_, err := Load(dir)
+			ce := wantReason(t, err, ReasonFileMalformed)
+			if !strings.Contains(ce.Msg, `"dev"`) || !strings.Contains(ce.Msg, Path(dir)) {
+				t.Errorf("message must name profile and file: %s", ce.Msg)
+			}
+			if strings.Contains(ce.Msg, "u:p@") {
+				t.Errorf("message leaks embedded credentials: %s", ce.Msg)
+			}
+			after, _ := os.ReadFile(Path(dir))
+			if !bytes.Equal(before, after) {
+				t.Error("file changed")
+			}
+		})
+	}
+}
+
+func TestLoadNormalizesHandEditedAddress(t *testing.T) {
+	dir := dirWith(t, "hand-edited-address.yaml")
+	before, _ := os.ReadFile(Path(dir))
+	f, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := f.Profiles[0].BaseURL; got != "https://dev.xme.example.test" {
+		t.Errorf("BaseURL = %q, want normalized", got)
+	}
+	after, _ := os.ReadFile(Path(dir))
+	if !bytes.Equal(before, after) {
+		t.Error("Load must not rewrite the file")
+	}
+	env, err := NewResolver(Sources{}, func() (*File, error) { return Load(dir) }).Resolve()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Identity{Kind: IdentitySaved, Name: "dev", Address: "https://dev.xme.example.test"}
+	if env.Identity != want {
+		t.Errorf("identity = %+v, want %+v", env.Identity, want)
+	}
+}

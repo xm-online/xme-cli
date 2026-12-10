@@ -29,34 +29,43 @@ func SameName(a, b string) bool { return strings.EqualFold(a, b) }
 // and host, drops the default port and trailing slash, keeps the path as typed, and
 // reports whether the address is plain http.
 func NormalizeAddress(raw string) (addr string, insecure bool, err error) {
-	bad := func(why string) (string, bool, error) {
+	addr, insecure, why := normalizeAddress(raw)
+	if why != "" {
 		return "", false, &Error{
 			Kind:   KindUsage,
 			Reason: ReasonInvalidAddress,
 			Msg:    "invalid address " + quote(raw) + ": " + why + "; expected " + addressForm,
 		}
 	}
+	return addr, insecure, nil
+}
+
+// normalizeAddress returns the normalized address, or a non-empty reason it is invalid.
+func normalizeAddress(raw string) (addr string, insecure bool, why string) {
 	s := strings.TrimSpace(raw)
+	if s == "" {
+		return "", false, "address is empty"
+	}
 	u, perr := url.Parse(s)
 	if perr != nil {
-		return bad("cannot be parsed")
+		return "", false, "cannot be parsed"
 	}
 	scheme := strings.ToLower(u.Scheme)
 	if scheme != "http" && scheme != "https" {
-		return bad("scheme must be http or https")
+		return "", false, "scheme must be http or https"
 	}
 	if u.User != nil {
-		return bad("embedded credentials are not allowed")
+		return "", false, "embedded credentials are not allowed"
 	}
 	if u.RawQuery != "" || u.ForceQuery || strings.Contains(s, "?") {
-		return bad("a query is not allowed")
+		return "", false, "a query is not allowed"
 	}
 	if u.Fragment != "" || strings.Contains(s, "#") {
-		return bad("a fragment is not allowed")
+		return "", false, "a fragment is not allowed"
 	}
 	host := strings.ToLower(u.Hostname())
 	if host == "" {
-		return bad("host is missing")
+		return "", false, "host is missing"
 	}
 	if strings.Contains(host, ":") {
 		host = "[" + host + "]"
@@ -70,7 +79,7 @@ func NormalizeAddress(raw string) (addr string, insecure bool, err error) {
 		out += ":" + port
 	}
 	out += strings.TrimRight(u.EscapedPath(), "/")
-	return out, scheme == "http", nil
+	return out, scheme == "http", ""
 }
 
 func quote(s string) string { return `"` + s + `"` }

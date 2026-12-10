@@ -81,6 +81,12 @@ func Load(dir string) (*File, error) {
 		if err := ValidateName(p.Name); err != nil {
 			return nil, malformed(err.Error(), err)
 		}
+		// Hand edits are normalized in memory only; the file is rewritten on the next CLI change.
+		addr, _, why := normalizeAddress(p.BaseURL)
+		if why != "" {
+			return nil, malformed(fmt.Sprintf("profile %q has an invalid base_url: %s; expected %s", p.Name, why, addressForm), nil)
+		}
+		f.Profiles[i].BaseURL = addr
 		for _, q := range f.Profiles[:i] {
 			if SameName(p.Name, q.Name) {
 				return nil, malformed(fmt.Sprintf("profile names %q and %q differ only in letter case", q.Name, p.Name), nil)
