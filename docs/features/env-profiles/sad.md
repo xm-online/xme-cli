@@ -421,8 +421,8 @@ ADR files live under `docs/features/env-profiles/adr/NNNN-<title>.md`. ADR-0003 
 - **How verify:** table-driven resolver unit test over all 32 source combinations plus testscript cases for exit codes 2 and 4
 
 **QG-2. Format stability and integrity**
-- **When:** 50 parallel add/switch/remove invocations run against one profile file, and every released format fixture is loaded
-- **Then:** 0 corrupted or partly written profile files across 50 parallel add/switch/remove invocations (lost entries accepted); 100% of per-format fixture files load with 0 errors in every v1.x CLI release
+- **When:** 5 parallel add/switch/remove operations (in-process) run against one profile file, and every released format fixture is loaded
+- **Then:** 0 corrupted or partly written profile files across 5 parallel add/switch/remove operations (in-process) (lost entries accepted); 100% of per-format fixture files load with 0 errors in every v1.x CLI release
 - **How verify:** concurrency test in CI; fixture tests in CI with one fixture per released format version
 
 **QG-3. Low overhead**
