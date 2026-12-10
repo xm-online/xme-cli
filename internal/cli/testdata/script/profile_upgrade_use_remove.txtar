@@ -1,0 +1,38 @@
+env HOME=$WORK/home
+# AC-05b: use and remove also upgrade an older-format file with a notice (review 2026-12-10 #2)
+mkdir $HOME/.xme-cli
+
+cp old.yaml $HOME/.xme-cli/config.yaml
+exec xme profile use prod
+stdout 'Current profile is now "prod"'
+stderr 'Warning: the profile file was saved in the current format'
+grep 'version: 1' $HOME/.xme-cli/config.yaml
+
+cp old.yaml $HOME/.xme-cli/config.yaml
+exec xme profile use prod -o json
+stdout '"code": "profile.file_upgraded"'
+
+cp old.yaml $HOME/.xme-cli/config.yaml
+exec xme profile remove prod --yes
+stdout 'Removed profile "prod"'
+stderr 'Warning: the profile file was saved in the current format'
+grep 'version: 1' $HOME/.xme-cli/config.yaml
+
+cp old.yaml $HOME/.xme-cli/config.yaml
+exec xme profile remove prod --yes -o json
+stdout '"code": "profile.file_upgraded"'
+
+# dry run writes nothing, so no upgrade notice
+cp old.yaml $HOME/.xme-cli/config.yaml
+exec xme profile remove prod --dry-run
+! stderr 'current format'
+grep 'version: 0' $HOME/.xme-cli/config.yaml
+
+-- old.yaml --
+version: 0
+current: dev
+profiles:
+  - name: dev
+    base_url: https://dev.xme.example.test
+  - name: prod
+    base_url: https://prod.xme.example.test

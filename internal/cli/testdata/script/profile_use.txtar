@@ -1,0 +1,45 @@
+env HOME=$WORK/home
+
+exec xme profile add dev https://dev.xme.example.test
+exec xme profile add stage https://stage.xme.example.test
+
+# AC-06: switch confirms, no override, no warning
+exec xme profile use stage
+stdout 'Current profile is now "stage"'
+! stderr .
+exec xme -o json profile list
+stdout '(?s)"name": "stage",\s+"base_url": "https://stage.xme.example.test",\s+"current": true'
+
+# AC-06: stored as stored, case-insensitive match
+exec xme profile use DEV
+stdout 'Current profile is now "dev"'
+
+# AC-06: XME_PROFILE override warns and names the source
+env XME_PROFILE=dev
+exec xme profile use stage
+stdout 'Current profile is now "stage"'
+stderr 'Warning: XME_PROFILE=dev overrides the current profile for commands in this shell'
+exec xme -o json profile use stage
+stdout '"overridden_by": "profile_env"'
+stdout '"code": "profile.current_overridden"'
+stdout '"profile":'
+env XME_PROFILE=
+
+# edge: --profile on the same command still switches, warning names --profile
+exec xme --profile dev profile use stage
+stderr 'Warning: --profile dev overrides'
+exec xme -o json profile use stage
+stdout '"overridden_by": null'
+stdout '"warnings": \[\]'
+
+# AC-07: not found, exit 4, lists names, current unchanged
+exec xme profile use dev
+! exec xme profile use qa
+stderr 'qa'
+stderr 'existing profiles: dev, stage'
+exec xme -o json profile show dev
+stdout '"current": true'
+
+# missing name without --interactive is a usage error
+! exec xme profile use
+stderr 'name'

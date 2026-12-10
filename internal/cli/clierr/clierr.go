@@ -21,6 +21,8 @@ type Error struct {
 	Code int
 	Kind string
 	Err  error
+	// Reason is an optional machine-readable detail (e.g. "profile.not_found"); empty when unset.
+	Reason string
 }
 
 func (e *Error) Error() string { return e.Err.Error() }
@@ -56,6 +58,27 @@ func ExitCode(err error) int {
 		return e.Code
 	}
 	return CodeGeneral
+}
+
+// WithReason attaches a machine-readable reason to a typed error. Untyped errors and nil are
+// returned unchanged: only typed errors carry a reason.
+func WithReason(err error, reason string) error {
+	var e *Error
+	if !errors.As(err, &e) {
+		return err
+	}
+	cp := *e
+	cp.Reason = reason
+	return &cp
+}
+
+// Reason returns the reason carried by err, or "" when it has none.
+func Reason(err error) string {
+	var e *Error
+	if errors.As(err, &e) {
+		return e.Reason
+	}
+	return ""
 }
 
 // Kind returns the machine-readable kind of err ("error" for untyped errors).

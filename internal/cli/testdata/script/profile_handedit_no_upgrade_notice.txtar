@@ -1,0 +1,23 @@
+env HOME=$WORK/home
+# AC-05b (re-review R4): a hand-edited address in a current-version file is normalized
+# and saved on the next CLI change, without the upgrade notice.
+mkdir $HOME/.xme-cli
+
+cp edited.yaml $HOME/.xme-cli/config.yaml
+exec xme profile use prod
+stdout 'Current profile is now "prod"'
+! stderr 'current format'
+grep 'base_url: https://prod.xme.example.test/gw$' $HOME/.xme-cli/config.yaml
+
+cp edited.yaml $HOME/.xme-cli/config.yaml
+exec xme profile use prod -o json
+! stdout 'profile.file_upgraded'
+
+-- edited.yaml --
+version: 1
+current: dev
+profiles:
+  - name: dev
+    base_url: https://dev.xme.example.test
+  - name: prod
+    base_url: HTTPS://Prod.XME.example.test:443/gw/

@@ -1,0 +1,589 @@
+{
+  "slug": "env-profiles",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Add profile name and address rules with typed config errors",
+      "layer": "domain",
+      "deps": [],
+      "acs": [
+        "AC-02",
+        "AC-02b",
+        "AC-02c",
+        "AC-03"
+      ],
+      "dod": "Table-driven unit tests for name and address rules pass, covering every edge case above; `config` imports nothing from `internal/cli`, `internal/auth`, `internal/api`",
+      "files_hint": [
+        "internal/config/profile.go",
+        "internal/config/profile_test.go",
+        "internal/config/errors.go"
+      ],
+      "file": "docs/features/env-profiles/tasks/t01-profile-name-and-address-rules.md"
+    },
+    {
+      "id": "T2",
+      "title": "Define Identity and the CredentialStore contract with a no-op store",
+      "layer": "domain",
+      "deps": [],
+      "acs": [
+        "AC-16"
+      ],
+      "dod": "Unit tests for `Identity.Key()` pass for every edge case above; `NoopCredentialStore` satisfies `CredentialStore` (compile-time assertion)",
+      "files_hint": [
+        "internal/config/identity.go",
+        "internal/config/identity_test.go"
+      ],
+      "file": "docs/features/env-profiles/tasks/t02-identity-and-credential-store-contract.md"
+    },
+    {
+      "id": "T3",
+      "title": "Carry an error reason through clierr and render reason and warnings",
+      "layer": "ports",
+      "deps": [],
+      "acs": [],
+      "dod": "`version.txtar` still passes unchanged; Unit tests for reason propagation and JSON rendering (with/without `reason`) pass",
+      "files_hint": [
+        "internal/cli/clierr/clierr.go",
+        "internal/cli/clierr/clierr_test.go",
+        "internal/output/output.go",
+        "internal/output/output_test.go",
+        "internal/cli/root.go"
+      ],
+      "file": "docs/features/env-profiles/tasks/t03-error-reason-and-warnings-output.md"
+    },
+    {
+      "id": "T4",
+      "title": "Load and atomically save the versioned profile file",
+      "layer": "infra",
+      "deps": [
+        "T1"
+      ],
+      "acs": [
+        "AC-05",
+        "AC-05b"
+      ],
+      "dod": "Fixture tests load every `v1-*` fixture with 0 errors; Refusal tests prove the file bytes are unchanged; Concurrency test: 0 corrupted files across 5 parallel in-process writers; Unknown keys survive a load → save round trip",
+      "files_hint": [
+        "internal/config/file.go",
+        "internal/config/file_test.go",
+        "internal/config/testdata/config/",
+        "go.mod",
+        "go.sum"
+      ],
+      "file": "docs/features/env-profiles/tasks/t04-versioned-profile-file.md"
+    },
+    {
+      "id": "T5",
+      "title": "Implement the profile store: add, list, get, set current, remove",
+      "layer": "app",
+      "deps": [
+        "T1",
+        "T2",
+        "T4"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-03",
+        "AC-04",
+        "AC-04b",
+        "AC-07",
+        "AC-08",
+        "AC-09",
+        "AC-10"
+      ],
+      "dod": "Store unit tests pass for every AC listed and every edge case above; Recording fake proves Discard is called once per confirmed remove and never on dry run",
+      "files_hint": [
+        "internal/config/store.go",
+        "internal/config/store_test.go"
+      ],
+      "file": "docs/features/env-profiles/tasks/t05-profile-store.md"
+    },
+    {
+      "id": "T6",
+      "title": "Implement the environment resolver with flag-first precedence",
+      "layer": "app",
+      "deps": [
+        "T1",
+        "T2",
+        "T4"
+      ],
+      "acs": [
+        "AC-11",
+        "AC-11b",
+        "AC-12",
+        "AC-13",
+        "AC-14",
+        "AC-16"
+      ],
+      "dod": "32-combination table test passes; Test proves the file is not opened on ad-hoc wins; `BenchmarkResolve` runs in CI; API key absent from every error message and `%v` output (test)",
+      "files_hint": [
+        "internal/config/resolve.go",
+        "internal/config/resolve_test.go"
+      ],
+      "file": "docs/features/env-profiles/tasks/t06-environment-resolver.md"
+    },
+    {
+      "id": "T7",
+      "title": "Add the interactive prompt package (text, select, confirm)",
+      "layer": "ports",
+      "deps": [],
+      "acs": [
+        "AC-01b"
+      ],
+      "dod": "`go build ./...` + unit tests pass; No implicit prompting: nothing in the package is called unless `--interactive` (enforced by callers, asserted in T9)",
+      "files_hint": [
+        "internal/prompt/",
+        "go.mod",
+        "go.sum"
+      ],
+      "file": "docs/features/env-profiles/tasks/t07-interactive-prompts.md"
+    },
+    {
+      "id": "T8",
+      "title": "Wire global flags, Deps and the shared target helper with its diagnostic line",
+      "layer": "wiring",
+      "deps": [
+        "T3",
+        "T5",
+        "T6"
+      ],
+      "acs": [
+        "AC-17",
+        "AC-18"
+      ],
+      "dod": "Unit tests for diagnostic line and kind→exit mapping pass; `xme --help` lists `--base-url` and `--api-key` (testscript); No command package resolves environments outside `ResolveTarget` (grep check in review)",
+      "files_hint": [
+        "internal/cli/root.go",
+        "internal/cli/envtarget.go",
+        "internal/cli/envtarget_test.go",
+        "internal/cli/errmap.go",
+        "internal/output/target.go",
+        "internal/cli/profile/profile.go",
+        "cmd/xme/main.go",
+        "internal/cli/cli_test.go"
+      ],
+      "file": "docs/features/env-profiles/tasks/t08-root-wiring-and-target-diagnostic.md"
+    },
+    {
+      "id": "T9",
+      "title": "Implement `xme profile add <name> <base-url>`",
+      "layer": "ports",
+      "deps": [
+        "T7",
+        "T8"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-01b",
+        "AC-02",
+        "AC-02b",
+        "AC-03",
+        "AC-05b"
+      ],
+      "dod": "`profile_add.txtar` passes, covering every listed AC; Interactive unit test passes with fake prompter; lint + vet clean",
+      "files_hint": [
+        "internal/cli/profile/add.go",
+        "internal/cli/profile/profile.go",
+        "internal/cli/testdata/script/profile_add.txtar"
+      ],
+      "file": "docs/features/env-profiles/tasks/t09-profile-add-command.md"
+    },
+    {
+      "id": "T10",
+      "title": "Implement `xme profile list` and `xme profile show <name>`",
+      "layer": "ports",
+      "deps": [
+        "T7",
+        "T8"
+      ],
+      "acs": [
+        "AC-04",
+        "AC-04b",
+        "AC-05"
+      ],
+      "dod": "`profile_list.txtar` passes covering AC-04, AC-04b, AC-05; lint + vet clean",
+      "files_hint": [
+        "internal/cli/profile/list.go",
+        "internal/cli/profile/show.go",
+        "internal/cli/profile/profile.go",
+        "internal/cli/testdata/script/profile_list.txtar"
+      ],
+      "file": "docs/features/env-profiles/tasks/t10-profile-list-and-show-commands.md"
+    },
+    {
+      "id": "T11",
+      "title": "Implement `xme profile use <name>` with override warning",
+      "layer": "ports",
+      "deps": [
+        "T7",
+        "T8"
+      ],
+      "acs": [
+        "AC-06",
+        "AC-07"
+      ],
+      "dod": "`profile_use.txtar` passes covering AC-06, AC-07; lint + vet clean",
+      "files_hint": [
+        "internal/cli/profile/use.go",
+        "internal/cli/profile/profile.go",
+        "internal/cli/testdata/script/profile_use.txtar"
+      ],
+      "file": "docs/features/env-profiles/tasks/t11-profile-use-command.md"
+    },
+    {
+      "id": "T12",
+      "title": "Implement `xme profile remove <name>` with --yes and --dry-run",
+      "layer": "ports",
+      "deps": [
+        "T7",
+        "T8"
+      ],
+      "acs": [
+        "AC-08",
+        "AC-09",
+        "AC-10"
+      ],
+      "dod": "`profile_remove.txtar` passes covering AC-08, AC-09; AC-10 unit test with failing discard passes; lint + vet clean",
+      "files_hint": [
+        "internal/cli/profile/remove.go",
+        "internal/cli/profile/profile.go",
+        "internal/cli/testdata/script/profile_remove.txtar"
+      ],
+      "file": "docs/features/env-profiles/tasks/t12-profile-remove-command.md"
+    },
+    {
+      "id": "T13",
+      "title": "Implement `xme profile resolve`",
+      "layer": "ports",
+      "deps": [
+        "T8"
+      ],
+      "acs": [
+        "AC-11",
+        "AC-11b",
+        "AC-12",
+        "AC-13",
+        "AC-14",
+        "AC-15",
+        "AC-16"
+      ],
+      "dod": "`profile_resolve.txtar` passes covering every listed AC; lint + vet clean",
+      "files_hint": [
+        "internal/cli/profile/resolve.go",
+        "internal/cli/profile/profile.go",
+        "internal/cli/testdata/script/profile_resolve.txtar"
+      ],
+      "file": "docs/features/env-profiles/tasks/t13-profile-resolve-command.md"
+    },
+    {
+      "id": "T14",
+      "title": "Run the profile suite on six OS/arch targets and time profile commands",
+      "layer": "tests",
+      "deps": [
+        "T9",
+        "T10",
+        "T11",
+        "T12",
+        "T13"
+      ],
+      "acs": [
+        "AC-13",
+        "AC-05"
+      ],
+      "dod": "CI green on all 6 targets; Latency test passes in CI",
+      "files_hint": [
+        ".github/workflows/ci.yml",
+        "internal/cli/profile_latency_test.go"
+      ],
+      "file": "docs/features/env-profiles/tasks/t14-cross-platform-ci-and-latency.md",
+      "superseded_by": "T30",
+      "note": "Platform NFR narrowed to 3 targets (macOS arm64, Linux amd64, Linux arm64) by T30; the 6-target wording is historical."
+    },
+    {
+      "id": "T15",
+      "title": "Update CLAUDE.md for saved-profile location, env vars and error reasons",
+      "layer": "docs",
+      "deps": [
+        "T8"
+      ],
+      "acs": [
+        "AC-18"
+      ],
+      "dod": "CLAUDE.md states the new location, env vars, precedence and `reason` field; No remaining mention of `<user config dir>/xme/config.yaml`",
+      "files_hint": [
+        "CLAUDE.md"
+      ],
+      "file": "docs/features/env-profiles/tasks/t15-update-claude-md-local-state.md"
+    },
+    {
+      "id": "T16",
+      "title": "Validate and normalize saved addresses when loading the profile file",
+      "layer": "infra",
+      "deps": [
+        "T4"
+      ],
+      "acs": [
+        "AC-02c",
+        "AC-05",
+        "AC-16"
+      ],
+      "dod": "Load refuses an invalid base_url as profile.file_malformed naming profile and file; keeps the normalized form in memory without rewriting the file; resolver and store identities use it",
+      "files_hint": [
+        "internal/config/file.go",
+        "internal/config/file_test.go",
+        "internal/config/testdata/config/"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10.md",
+      "origin": "review-2026-12-10"
+    },
+    {
+      "id": "T17",
+      "title": "Report a file upgrade from profile use and profile remove",
+      "layer": "ports",
+      "deps": [
+        "T16"
+      ],
+      "acs": [
+        "AC-05b"
+      ],
+      "dod": "use and remove emit profile.file_upgraded (table + JSON) when they rewrite an older file; txtar covers both",
+      "files_hint": [
+        "internal/config/store.go",
+        "internal/cli/profile/use.go",
+        "internal/cli/profile/remove.go",
+        "internal/cli/testdata/script/profile_add_upgrade.txtar"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10.md",
+      "origin": "review-2026-12-10"
+    },
+    {
+      "id": "T18",
+      "title": "Refuse a missing home folder instead of reading the working directory",
+      "layer": "wiring",
+      "deps": [
+        "T8"
+      ],
+      "acs": [
+        "AC-05"
+      ],
+      "dod": "With no home dir, saved-profile commands fail with a typed error naming the cause; ad-hoc targets still work; nothing reads ./config.yaml",
+      "files_hint": [
+        "cmd/xme/main.go",
+        "internal/config/file.go",
+        "internal/config/store.go"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10.md",
+      "origin": "review-2026-12-10"
+    },
+    {
+      "id": "T19",
+      "title": "Hide credentials embedded in an address from messages",
+      "layer": "domain",
+      "deps": [
+        "T17"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-11b"
+      ],
+      "dod": "Invalid-address errors and the current_overridden warning never print userinfo of a URL",
+      "files_hint": [
+        "internal/config/profile.go",
+        "internal/cli/profile/use.go"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10.md",
+      "origin": "review-2026-12-10"
+    },
+    {
+      "id": "T20",
+      "title": "Store-level concurrency test and Windows-safe atomic replace",
+      "layer": "infra",
+      "deps": [
+        "T16"
+      ],
+      "acs": [],
+      "dod": "5 parallel add/use/remove through ProfileStore x20 leave a parseable v1 file with no case-insensitive duplicate names; Save retries a rename that fails with a sharing/access error",
+      "files_hint": [
+        "internal/config/file.go",
+        "internal/config/store_test.go",
+        "internal/config/file_test.go"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10.md",
+      "origin": "review-2026-12-10"
+    },
+    {
+      "id": "T21",
+      "title": "Move latency timing to an opt-in built-binary run and assert resolution p95",
+      "layer": "tests",
+      "deps": [
+        "T14"
+      ],
+      "acs": [],
+      "dod": "Latency test runs only with -tags latency, builds the binary, 50 runs per command, p95<=100ms, in the pre-release matrix; resolution timing asserts p95<=20ms over 1000 iterations with 50 profiles",
+      "files_hint": [
+        "internal/cli/profile_latency_test.go",
+        "internal/config/resolve_test.go",
+        ".github/workflows/ci.yml"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10.md",
+      "origin": "review-2026-12-10"
+    },
+    {
+      "id": "T22",
+      "title": "Align architecture map with ADR-0003 and close the rename open question",
+      "layer": "docs",
+      "deps": [],
+      "acs": [],
+      "dod": "architecture-map.md names ~/.xme-cli/config.yaml and current env overrides; spec §8 rename question closed with the default",
+      "files_hint": [
+        "docs/architecture-map.md",
+        "docs/features/env-profiles/spec.md"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10.md",
+      "origin": "review-2026-12-10"
+    },
+    {
+      "id": "T23",
+      "title": "Hide passwords containing / ? # in redacted addresses",
+      "layer": "domain",
+      "deps": [
+        "T19"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-11b"
+      ],
+      "dod": "RedactAddress hides userinfo whose password contains / ? or #; invalid-address errors and the current_overridden warning (stdout in JSON mode) never print it",
+      "files_hint": [
+        "internal/config/profile.go",
+        "internal/config/profile_test.go",
+        "internal/cli/profile/use_test.go"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10-rereview.md",
+      "origin": "review-2026-12-10-rereview"
+    },
+    {
+      "id": "T24",
+      "title": "List invalid base_url and unknown-home refusals in cli.md and data-model.md",
+      "layer": "docs",
+      "deps": [
+        "T16",
+        "T18"
+      ],
+      "acs": [
+        "AC-05"
+      ],
+      "dod": "cli.md §5 and data-model.md list an invalid saved base_url and the unknown-home refusal; cli.md:31 no longer calls the rename question open",
+      "files_hint": [
+        "docs/features/env-profiles/contracts/cli.md",
+        "docs/features/env-profiles/data-model.md"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10-rereview.md",
+      "origin": "review-2026-12-10-rereview"
+    },
+    {
+      "id": "T25",
+      "title": "Disable the test cache for make test-latency",
+      "layer": "tests",
+      "deps": [
+        "T21"
+      ],
+      "acs": [],
+      "dod": "make test-latency passes -count=1 so every run measures the built binary",
+      "files_hint": [
+        "Makefile"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10-rereview.md",
+      "origin": "review-2026-12-10-rereview"
+    },
+    {
+      "id": "T26",
+      "title": "Narrow AC-05b's upgrade notice to older format versions",
+      "layer": "docs",
+      "deps": [
+        "T17"
+      ],
+      "acs": [
+        "AC-05b"
+      ],
+      "dod": "AC-05b and its test-plan rows say the upgrade notice is for older format versions; normalizing a hand-edited address on load is not a format upgrade; spec §8 R4 closed",
+      "files_hint": [
+        "docs/features/env-profiles/spec.md"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10-rereview.md",
+      "origin": "review-2026-12-10-rereview"
+    },
+    {
+      "id": "T27",
+      "title": "Report an unknown credentials state as a failed dry run in profile remove",
+      "layer": "cli",
+      "deps": [
+        "T12"
+      ],
+      "acs": [
+        "AC-08"
+      ],
+      "dod": "When Has() fails, Store.Remove returns an empty result (or runRemove takes the partial-success branch only for profile.credentials_not_discarded); dry run never prints 'Would remove' or credentials_stored:false on that error; unit test with a failing credential store",
+      "files_hint": [
+        "internal/config/store.go",
+        "internal/cli/profile/remove.go",
+        "internal/cli/profile/remove_test.go"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10-third.md",
+      "origin": "review-2026-12-10-third"
+    },
+    {
+      "id": "T28",
+      "title": "Use the contract's profile.insecure_address code in the Target diagnostic",
+      "layer": "cli",
+      "deps": [
+        "T8"
+      ],
+      "acs": [
+        "AC-17"
+      ],
+      "dod": "output/target.go emits profile.insecure_address from one shared constant also used by profile add/resolve; no env.insecure_address left; test asserts the code",
+      "files_hint": [
+        "internal/output/target.go",
+        "internal/output/target_test.go"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10-third.md",
+      "origin": "review-2026-12-10-third"
+    },
+    {
+      "id": "T29",
+      "title": "Keep the API key out of JSON and YAML encoding of Environment",
+      "layer": "domain",
+      "deps": [
+        "T6"
+      ],
+      "acs": [
+        "AC-11",
+        "AC-15"
+      ],
+      "dod": "Environment.APIKey carries json:\"-\" yaml:\"-\"; a test marshals an ad-hoc Environment to JSON and YAML and asserts the key is absent",
+      "files_hint": [
+        "internal/config/resolve.go",
+        "internal/config/resolve_test.go"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10-third.md",
+      "origin": "review-2026-12-10-third"
+    },
+    {
+      "id": "T30",
+      "title": "De-scope the platform-coverage NFR to the targets CI can run now",
+      "layer": "docs",
+      "deps": [
+        "T14"
+      ],
+      "acs": [],
+      "dod": "spec §6 platform NFR and the test-plan row drop Windows and macOS amd64 (owner decision, review 2026-12-10-third); spec §8 items for macos-13 (#5) and the Windows rename retry (R3) are closed with that reason; ci.yml matrix matches the narrowed NFR",
+      "files_hint": [
+        "docs/features/env-profiles/spec.md",
+        ".github/workflows/ci.yml"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10-third.md",
+      "origin": "review-2026-12-10-third"
+    }
+  ]
+}

@@ -65,11 +65,11 @@ C4Container
 
 - **Module wiring / registration:** each command group is a sub-package of `internal/cli/` exposing `NewCmd(deps) *cobra.Command`; root adds it. Dependencies (config, token source, API client factory, printer, IO streams) are passed in, no package globals → [ADR-0002](adr/0002-internal-package-layout.md)
 - **Input modes:** every command defines one options struct filled by flags; `--interactive` runs prompts that fill the same struct, then the same `Run(opts)` executes. Without `--interactive`, missing required input fails with exit code 2 → [ADR-0002](adr/0002-internal-package-layout.md)
-- **Error handling:** errors wrapped with `%w`; typed errors map to exit codes: 0 ok, 1 general, 2 usage, 3 auth, 4 not found, 5 conflict or precondition. Errors print to stderr; with `--output json` they print as `{"error":{"code","message"}}` → [ADR-0002](adr/0002-internal-package-layout.md)
+- **Error handling:** errors wrapped with `%w`; typed errors map to exit codes: 0 ok, 1 general, 2 usage, 3 auth, 4 not found, 5 conflict or precondition. Errors print to stderr; with `--output json` they print as `{"error":{"code","reason","message"}}` (`reason` optional) → [ADR-0002](adr/0002-internal-package-layout.md)
 - **Destructive commands:** require confirmation under `--interactive`, `--yes` otherwise, and support `--dry-run` (from [idea-brief §7](idea-brief.md))
 - **Output:** `--output table|json`, table default for TTY, data to stdout only → [ADR-0002](adr/0002-internal-package-layout.md)
 - **IDs:** tenants are addressed by their tenant key (upstream identifier); the CLI generates no IDs
-- **Persistence / local state:** profiles in `<user config dir>/xme/config.yaml`; tokens in the OS keychain, `0600` file fallback; env overrides `XME_PROFILE`, `XME_TOKEN`, `XME_CLIENT_ID`, `XME_CLIENT_SECRET` → [ADR-0004](adr/0004-profiles-file-and-os-keychain.md)
+- **Persistence / local state:** saved profiles (name + address, non-secret) in `~/.xme-cli/config.yaml` on every OS (folder `0700`, file `0600`, versioned format, atomic replace); environment precedence `--profile` > `--base-url` > `XME_BASE_URL` > `XME_PROFILE` > current profile; ad-hoc targets (`--base-url` / `XME_BASE_URL`) need `XME_API_KEY` or `--api-key`, never stored; tokens in the OS keychain, `0600` file fallback; other env overrides `XME_TOKEN`, `XME_CLIENT_ID`, `XME_CLIENT_SECRET` → [ADR-0004](adr/0004-profiles-file-and-os-keychain.md), superseded in part by [env-profiles ADR-0003](features/env-profiles/adr/0003-store-saved-profiles-in-home-dot-folder-with-flag-first-precedence.md)
 - **API client:** generated, never hand-edited; regenerate with `go generate ./...`; CI fails if generated code is stale → [ADR-0003](adr/0003-generate-api-client-from-openapi.md)
 - **Migrations:** none, no datastore
 - **Tests:** table-driven unit tests next to code; API behaviour against an `httptest` fake server; CLI end-to-end with testscript (`internal/cli/testdata/script/*.txtar`); opt-in integration tests against a real environment behind build tag `integration`
@@ -80,7 +80,7 @@ C4Container
 
 | Store | Engine | Accessed via | Notes |
 |---|---|---|---|
-| Profiles | YAML file in user config dir | `internal/config` | Non-secret settings only |
+| Profiles | YAML file `~/.xme-cli/config.yaml` | `internal/config` | Non-secret settings only |
 | Credentials | OS keychain, file fallback | `internal/auth` | Access + refresh tokens per profile |
 
 ## Frontend / UI foundation

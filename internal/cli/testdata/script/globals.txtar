@@ -1,0 +1,6 @@
+# Environment selection flags are global and documented.
+exec xme --help
+stdout '--base-url'
+stdout '--api-key'
+stdout 'XME_API_KEY'
+stdout 'profile'

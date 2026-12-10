@@ -1,0 +1,46 @@
+env HOME=$WORK/home
+
+# AC-01: happy path, table
+exec xme profile add dev https://dev.xme.example.test
+stdout 'Added profile "dev" \(https://dev.xme.example.test\), now current'
+! stderr .
+exists $HOME/.xme-cli/config.yaml
+
+# AC-03: duplicate in any case is blocked with exit 5
+! exec xme profile add Dev https://other.xme.example.test
+stderr 'unique regardless of letter case'
+! exec xme -o json profile add dev https://other.xme.example.test
+stderr 'profile.name_taken'
+stderr '"code": "conflict"'
+
+# JSON happy path, not current
+exec xme -o json profile add stage https://stage.xme.example.test
+stdout '"name": "stage"'
+stdout '"current": false'
+stdout '"warnings": \[\]'
+! stderr .
+
+# AC-01b: missing args list every missing value
+! exec xme profile add
+stderr 'name, base-url'
+! exec xme profile add onlyname
+stderr 'base-url'
+! exec xme --base-url https://x.example.test profile add other
+stderr 'base-url'
+
+# AC-02: invalid values are rejected
+! exec xme profile add 'bad name' https://x.example.test
+stderr 'name'
+! exec xme profile add okname 'https://u:p@x.example.test'
+! exec xme profile add okname 'https://x.example.test/?q=1'
+! exec xme profile add okname ftp://x.example.test
+exec xme profile list
+! stdout 'okname'
+
+# AC-02b: http warns, in table on stderr, in json in warnings only
+exec xme profile add plain http://plain.xme.example.test
+stdout 'Added profile "plain"'
+stderr 'not encrypted'
+exec xme -o json profile add plain2 http://plain2.xme.example.test
+stdout 'profile.insecure_address'
+! stderr .

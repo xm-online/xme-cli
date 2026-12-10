@@ -9,7 +9,7 @@ ticket: ""
 
 # 0004 — Keep profiles in a YAML file and tokens in the OS keychain, with env overrides
 
-- **Status:** Accepted
+- **Status:** Accepted, superseded in part by [env-profiles ADR-0003](../features/env-profiles/adr/0003-store-saved-profiles-in-home-dot-folder-with-flag-first-precedence.md) (profile location `~/.xme-cli/`; explicit flags beat env vars; new `XME_BASE_URL`, `XME_API_KEY`, `--base-url`, `--api-key`)
 - **Date:** 2026-12-10
 - **Deciders:** CLI lead, during the survey foundation session
 
