@@ -19,7 +19,7 @@ Engineers, AI agents and CI pipelines log in to any XME environment and list, cr
 
 | # | Step | Source | Size | Status |
 |---|---|---|:---:|---|
-| 1 | Project skeleton: the CLI builds, prints its version, has a test harness and release builds | idea-brief.md §7 Recommendation | S | idea |
+| 1 | Project skeleton: the CLI builds, prints its version, has a test harness and release builds | idea-brief.md §7 Recommendation | S | shipped (7e26428) |
 | 2 | Environment profiles: named environments (dev/stage/prod), each with its own API base URL, switchable per command | idea-brief.md §7 Recommendation | S | idea |
 | 3 | Login and tokens: interactive login for people with a cached, refreshed token; token or client credentials via environment variables for agents and CI; tokens kept per profile | idea-brief.md §3 Users | M | idea |
 | 4 | List tenants: first real command, brings the generated API client, table / machine-readable output and the flags-only vs `--interactive` input pattern | idea-brief.md §1 Raw idea | S | idea |
@@ -47,7 +47,6 @@ Engineers, AI agents and CI pipelines log in to any XME environment and list, cr
 | D2 | Which status value suspends a tenant via the tenant state-change endpoint, and is `ACTIVE` the resume value? (Public code defines only `ACTIVE`.) | research | human | 5 |
 | D3 | Which OAuth client is the CLI registered as on XME deployments, and are the password and client-credentials grants enabled for it? | task | human | 3 |
 | D4 | What is the token endpoint path behind the XME gateway (code default `/oauth/token`, likely `/uaa/oauth/token`)? | research | human | 3 |
-| D5 | How do `--interactive` and flags-only modes share one input path so they cannot drift apart? | grilling | human | 4 |
 
 ## Decisions so far
 
@@ -57,6 +56,7 @@ Engineers, AI agents and CI pipelines log in to any XME environment and list, cr
 - Login for people plus environment-variable override for agents and CI → [`idea-brief.md §7 Recommendation`](idea-brief.md)
 - Generated API client from the published spec, hand-written commands on top → [`idea-brief.md §7 Recommendation`](idea-brief.md)
 - Login uses the password grant (no PKCE / device grant in the auth server); client credentials and refresh tokens are on by default → [xm-uaa application.yml](https://github.com/xm-online/xm-uaa/blob/f200a623ad1de829462fd701de07111bf086b92a/src/main/resources/config/application.yml#L204)
+- `--interactive` and flags-only share one input path: one options struct per command, prompts fill the same struct, one run function → [ADR-0002](adr/0002-internal-package-layout.md) (closes D5)
 - Tenant API spec to generate from → [xm-commons swagger-tenant-spec.yaml](https://github.com/xm-online/xm-commons/blob/master/xm-commons-tenant-endpoint/src/main/resources/swagger-spec/tenant/swagger-tenant-spec.yaml)
 
 ## Dependency graph
@@ -77,8 +77,8 @@ flowchart LR
 | 1 | 1 | project root, `cmd/` (new) | 2 |
 | 2 | 2 | `internal/config/` (new) | 3 |
 | 3 | 3 | `internal/auth/` (new), `internal/config/` (new) | 4 |
-| 4 | 4 | `internal/api/` (new), `cmd/tenant/` (new) | 5, 6 |
-| 5 | 5 | `cmd/tenant/` (new) | — |
+| 4 | 4 | `internal/api/` (new), `internal/cli/tenant/` (new) | 5, 6 |
+| 5 | 5 | `internal/cli/tenant/` (new) | — |
 
 ## Shipped
 
