@@ -3,7 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -34,7 +36,7 @@ jobs:
       - name: Vet and lint
         run: make lint
 
-  # Profile suite (and the rest of the tests, including the latency test) on
+  # Profile suite (and the rest of the tests) on
   # six OS/arch targets: macOS, Linux, Windows x amd64, arm64.
   test:
     name: test (${{ matrix.name }})
@@ -58,4 +60,10 @@ jobs:
 
       - name: Test
         run: make test
+        shell: bash
+
+      # Built-binary latency NFR: pre-release only (main, tags, manual), not on pull requests.
+      - name: Profile command latency
+        if: github.event_name != 'pull_request'
+        run: make test-latency
         shell: bash
