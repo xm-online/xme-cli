@@ -39,7 +39,8 @@ func run() int {
 	return clierr.ExitCode(err)
 }
 
-// configDir is ~/.xme-cli on every OS (env-profiles ADR-0003); empty when the home dir is unknown.
+// configDir is ~/.xme-cli on every OS (env-profiles ADR-0003). It is empty when the home dir is
+// unknown; config.Load and config.Save then refuse instead of using the working directory.
 func configDir() string {
 	d, err := os.UserHomeDir()
 	if err != nil {

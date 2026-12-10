@@ -328,3 +328,20 @@ func TestLoadNormalizesHandEditedAddress(t *testing.T) {
 		t.Errorf("identity = %+v, want %+v", env.Identity, want)
 	}
 }
+
+func TestUnknownHomeIsRefusedNotWorkingDir(t *testing.T) {
+	wd := t.TempDir()
+	must(t, os.WriteFile(filepath.Join(wd, "config.yaml"), []byte("version: 1\ncurrent: dev\nprofiles:\n  - name: dev\n    base_url: https://stray.example.test\n"), 0o600))
+	t.Chdir(wd)
+
+	_, err := Load("")
+	ce := wantReason(t, err, ReasonFileUnreadable)
+	if !strings.Contains(ce.Msg, "home folder") {
+		t.Errorf("message must name the cause: %s", ce.Msg)
+	}
+	_, err = Save("", &File{})
+	_ = wantReason(t, err, ReasonFileWriteFailed)
+	if entries, _ := os.ReadDir(wd); len(entries) != 1 {
+		t.Errorf("working directory touched: %v", entries)
+	}
+}

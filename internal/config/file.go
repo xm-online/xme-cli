@@ -37,6 +37,9 @@ type File struct {
 // Path returns the profile file location inside dir.
 func Path(dir string) string { return filepath.Join(dir, fileName) }
 
+// homeUnknown explains an empty profile folder: the caller could not find the home folder.
+const homeUnknown = "the home folder is unknown, so the profile folder ~/.xme-cli cannot be located; set HOME (USERPROFILE on Windows) or target an address with --base-url"
+
 func fileErr(reason, format string, args ...any) *Error {
 	return &Error{Kind: KindGeneral, Reason: reason, Msg: fmt.Sprintf(format, args...)}
 }
@@ -44,6 +47,9 @@ func fileErr(reason, format string, args ...any) *Error {
 // Load reads the profile file in dir. An absent folder or file yields an empty File.
 // It never modifies the file; unreadable, malformed or newer-format files are refused.
 func Load(dir string) (*File, error) {
+	if dir == "" {
+		return nil, fileErr(ReasonFileUnreadable, "cannot read profile file: %s", homeUnknown)
+	}
 	path := Path(dir)
 	data, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -100,6 +106,9 @@ func Load(dir string) (*File, error) {
 // Save writes f to dir atomically in the current format (temp file, fsync, rename).
 // upgraded reports that the file on disk was in an older format.
 func Save(dir string, f *File) (upgraded bool, err error) {
+	if dir == "" {
+		return false, fileErr(ReasonFileWriteFailed, "cannot write profile file: %s", homeUnknown)
+	}
 	fail := func(cause error) (bool, error) {
 		e := fileErr(ReasonFileWriteFailed, "cannot write profile file %s: %v", Path(dir), cause)
 		e.Err = cause

@@ -22,7 +22,7 @@
 | T15 | Update CLAUDE.md for saved-profile location, env vars and error reasons | docs | <TBD lead> | S | T8 | done |
 | T16 | Validate and normalize saved addresses when loading the profile file | infra | <TBD lead> | S | T4 | done |
 | T17 | Report a file upgrade from profile use and profile remove | ports | <TBD lead> | S | T16 | done |
-| T18 | Refuse a missing home folder instead of reading the working directory | wiring | <TBD lead> | S | T8 | todo |
+| T18 | Refuse a missing home folder instead of reading the working directory | wiring | <TBD lead> | S | T8 | done |
 | T19 | Hide credentials embedded in an address from messages | domain | <TBD lead> | S | T17 | todo |
 | T20 | Store-level concurrency test and Windows-safe atomic replace | infra | <TBD lead> | S | T16 | todo |
 | T21 | Move latency timing to an opt-in built-binary run and assert resolution p95 | tests | <TBD lead> | S | T14 | todo |
