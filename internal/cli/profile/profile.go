@@ -19,9 +19,11 @@ type Deps struct {
 }
 
 // NewCmd builds the profile command group; subcommands are added by later tasks.
-func NewCmd(_ Deps) *cobra.Command {
-	return &cobra.Command{
+func NewCmd(deps Deps) *cobra.Command {
+	cmd := &cobra.Command{
 		Use:   "profile",
 		Short: "Manage saved environment profiles",
 	}
+	cmd.AddCommand(newAddCmd(deps))
+	return cmd
 }
