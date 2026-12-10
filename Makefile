@@ -21,7 +21,7 @@ test:
 
 # Profile command latency on the built binary (pre-release; spec env-profiles §6).
 test-latency:
-	go test -tags latency -run TestProfileCommandLatency -v ./internal/cli
+	go test -tags latency -count=1 -run TestProfileCommandLatency -v ./internal/cli
 
 test-integration:
 	go test -tags integration ./test/integration/...
