@@ -115,7 +115,7 @@ Committed approach: a profile is a named entry pointing at one environment's gat
 ### AC-05b (US-02) — domain invariant
 **Given** a valid profile file in an older format version, or one edited by hand
 **When** a newer xme reads it
-**Then** the system uses it without changing it; the first change made through the CLI saves it in the current format and tells the user the file was upgraded
+**Then** the system uses it without changing it; the first change made through the CLI saves it in the current format, and tells the user the file was upgraded only when its format version was older (a hand-edited address in a current-version file is normalized and saved without the notice)
 
 ### AC-06 (US-03) — happy path
 **Given** profiles "dev" and "stage" exist and "dev" is current
@@ -227,7 +227,7 @@ Committed approach: a profile is a named entry pointing at one environment's gat
 - [ ] Missing tests: AC-16 hand-edited address does not reuse credentials; AC-10 re-added profile starts logged out; AC-11 ad-hoc resolve ignores a malformed file present (e2e); AC-18 single reader of selection sources (review #11-#13) — owner: CLI lead, due: before the step 3 (login) spec
 - [x] Redaction gap (fixed by T23): a password containing `#`, `?` or `/` (e.g. `https://u:p#s3cret@h`) is still printed in invalid-address errors and the `profile.current_overridden` warning, which in JSON mode goes to stdout (profile.go:87, use.go:49; re-review 2026-12-10 R1) — owner: CLI lead, due: before sdd:ship env-profiles
 - [ ] The Windows rename retry (rename_windows.go) has not run on a Windows runner yet; push the branch and confirm the 6-target matrix, then add a read retry to Load if Windows reads are flaky (re-review R3) — owner: CLI lead, due: before sdd:ship env-profiles
-- [ ] AC-05b says a hand-edited file gets the `profile.file_upgraded` notice when the CLI rewrites it, but an address normalized on load is rewritten without one (file.go:95,102). Show the notice, or reword AC-05b to cover older format versions only? (re-review R4) — owner: CLI lead, due: before sdd:ship env-profiles
+- [x] AC-05b upgrade notice vs a hand-edited address normalized on load (re-review R4). Resolved 2026-12-10 (T26): the notice is for older format versions only; AC-05b reworded. — owner: CLI lead
 - [x] ADR-0004 says env vars always win, stores profiles in the OS config directory, and lists neither the address variable, the API key variable nor the address flag; amend it for flag-first precedence, `~/.xme-cli/`, `XME_BASE_URL` and `XME_API_KEY`? Resolved in design: root ADR-0004 marked superseded in part by env-profiles ADR-0003. — owner: CLI lead, due: before sdd:design
 - [x] Do XME environments issue long-lived API keys, and how does the gateway accept them (header, scheme)? Resolved in design: yes, sent in a request header (exact header name due before the step 4 spec). — owner: CLI lead, due: before sdd:design
 
@@ -258,7 +258,7 @@ Committed approach: a profile is a named entry pointing at one environment's gat
 | AC-05 | newer format version is refused read-only | integration | version above 1 fails naming file and version; bytes unchanged |
 | AC-05 | missing folder or file means no profiles | integration | list returns empty, no error, nothing created |
 | AC-05b | valid older or hand-edited file is used unchanged | integration | each released-format fixture and a hand-edited fixture load; bytes unchanged after read-only commands |
-| AC-05b | first CLI change upgrades the file and says so | integration | after one write the file is in the current format, unknown keys preserved, upgrade notice returned |
+| AC-05b | first CLI change upgrades the file and says so | integration | after one write the file is in the current format, unknown keys preserved, upgrade notice returned for an older-version file only; a hand-edited current-version file gets no notice |
 | AC-06 | engineer switches profile and later commands follow (US-03 scenario) | e2e | switch confirms; resolve then reports "stage"; with profile variable set, switch warns naming that variable |
 | AC-06 | override warning names the active higher-priority source | unit | each of profile flag, address flag, address variable, profile variable produces a warning naming it; none active gives no warning |
 | AC-07 | switch to an unknown profile is refused | integration | not-found failure listing existing names; current pointer and file unchanged |

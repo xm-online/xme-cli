@@ -30,6 +30,6 @@
 | T23 | Hide passwords containing / ? # in redacted addresses | domain | <TBD lead> | S | T19 | done |
 | T24 | List invalid base_url and unknown-home refusals in cli.md and data-model.md | docs | <TBD lead> | S | T16, T18 | done |
 | T25 | Disable the test cache for make test-latency | tests | <TBD lead> | S | T21 | done |
-| T26 | Narrow AC-05b's upgrade notice to older format versions | docs | <TBD lead> | S | T17 | todo |
+| T26 | Narrow AC-05b's upgrade notice to older format versions | docs | <TBD lead> | S | T17 | done |
 
 **Total:** 26 tasks (T16-T22 from review 2026-12-10; T23-T26 from re-review 2026-12-10).
