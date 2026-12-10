@@ -29,11 +29,12 @@ architecture: `docs/architecture-map.md` and `docs/adr/`. This file restates the
 - `--interactive` runs prompts (`internal/prompt`) that fill **the same struct**; the same run function executes. No separate interactive implementation.
 - Without `--interactive`, missing required input fails with `clierr.Usage` (exit 2). Never prompt implicitly.
 - Destructive commands: confirmation under `--interactive`, `--yes` otherwise, and support `--dry-run`.
+- Environment-targeting commands obtain the environment only via `cli.ResolveTarget(cmd, deps, g)`; no command group resolves profiles, addresses or env vars itself.
 - Dependencies (streams, config, token source, API client factory) come through `Deps`; no package globals.
 
 ## Errors and exit codes
 
-Wrap with `%w`. Return typed errors from `clierr`: 0 ok, 1 general (untyped), 2 `Usage`, 3 `Auth`, 4 `NotFound`, 5 `Conflict` (also failed precondition). Errors go to stderr; with `--output json` as `{"error":{"code","message"}}`. `cli.Execute` renders them; commands only return them.
+Wrap with `%w`. Return typed errors from `clierr`: 0 ok, 1 general (untyped), 2 `Usage`, 3 `Auth`, 4 `NotFound`, 5 `Conflict` (also failed precondition). Errors go to stderr; with `--output json` as `{"error":{"code","reason","message"}}` (`reason` optional, omitted when empty; stable machine code such as `env.api_key_missing`, `env.invalid_address`, `env.api_key_unused`). `cli.Execute` renders them; commands only return them.
 
 ## Output
 
@@ -41,7 +42,7 @@ Wrap with `%w`. Return typed errors from `clierr`: 0 ok, 1 general (untyped), 2 
 
 ## Local state
 
-Profiles in `<user config dir>/xme/config.yaml` (non-secret only). Tokens in the OS keychain, `0600` file fallback. Env overrides: `XME_PROFILE`, `XME_TOKEN`, `XME_CLIENT_ID`, `XME_CLIENT_SECRET`. Never store passwords.
+Saved profiles (name + address, non-secret only) in `~/.xme-cli/config.yaml`. Environment precedence: `--profile` > `--base-url` > `XME_BASE_URL` > `XME_PROFILE` > current profile. Ad-hoc targets (`--base-url`/`XME_BASE_URL`) need an API key via `XME_API_KEY` or `--api-key`; the key is never stored. Tokens in the OS keychain, `0600` file fallback. Other env overrides: `XME_TOKEN`, `XME_CLIENT_ID`, `XME_CLIENT_SECRET` (precedence vs. profiles is an open decision). Never store passwords.
 
 ## API clients
 
