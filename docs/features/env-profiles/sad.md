@@ -99,7 +99,7 @@ Summary: three roles drive the CLI; the only external system is the environment 
 
 1. **One lazy resolver, injected through `Deps`** — root builds a resolver from global flags and env vars; environment-targeting commands call it once. The profile file is opened only if resolution falls through to a saved profile, which keeps CI ad-hoc runs independent of stray files (spec AC-05, AC-11) and gives later command groups one entry point (AC-18). → [ADR-0001](./adr/0001-resolve-environment-lazily-through-an-injected-resolver.md)
 2. **Saved profiles in `~/.xme-cli/config.yaml`, flag-first precedence** — one versioned YAML file in a home dot-folder on every OS; precedence `--profile` > `--base-url` > `XME_BASE_URL` > `XME_PROFILE` > current profile; ad-hoc profiles carry an API key in memory only. Supersedes the location and "env vars always win" parts of root ADR-0004. → [ADR-0003](./adr/0003-store-saved-profiles-in-home-dot-folder-with-flag-first-precedence.md)
-3. **Credential contract owned by config, implemented by auth** — `config` defines the environment `Identity` and a `CredentialStore` interface (`Discard`); profile remove calls it in the same operation; step 2 wires a no-op, step 3 the keychain store. Determinism and the binding rule are testable now. → [ADR-0002](./adr/0002-define-credential-store-contract-in-config-with-no-op-until-login.md)
+3. **Credential contract owned by config, implemented by auth** — `config` defines the environment `Identity` and a `CredentialStore` interface (`Has`, `Discard`); profile remove calls it in the same operation; step 2 wires a no-op, step 3 the keychain store. Determinism and the binding rule are testable now. → [ADR-0002](./adr/0002-define-credential-store-contract-in-config-with-no-op-until-login.md)
 
 ## 5. Building block view
 
@@ -114,11 +114,11 @@ internal/
 │   ├── file.go         versioned YAML load/save, atomic replace, upgrade-on-write, lazy open
 │   ├── store.go        ProfileStore: Add, List, Get, SetCurrent, Remove (calls CredentialStore.Discard)
 │   ├── resolve.go      Sources (flags + env), Resolver.Resolve() -> Environment, precedence
-│   └── identity.go     Identity {Kind: saved|ad-hoc, Name, Address}, CredentialStore interface, NoopCredentialStore
+│   └── identity.go     Identity {Kind: saved|ad-hoc, Name, Address}, CredentialStore {Has, Discard}, NoopCredentialStore
 ├── cli/
 │   ├── root.go         + --base-url, --api-key persistent flags; builds Resolver + ProfileStore into Deps
 │   ├── envtarget.go    ResolveTarget(deps) helper: Resolve + table-mode diagnostic line
-│   └── profile/        add | list | show | use (switch) | remove | current
+│   └── profile/        add | list | show | use (switch) | remove | resolve
 └── output/
     └── target.go       diagnostic line renderer (profile/ad-hoc · address · source, http warning)
 ```
@@ -132,9 +132,8 @@ C4Container
     Person(engineer, "Engineer")
     Person(automation, "AI agent / CI pipeline")
 
-    Container_Boundary(xme, "xme CLI") {
-        Container(cli, "Command layer", "Go, Cobra", "Root flags, profile command group, target diagnostic")
-        Container(config, "Profile and resolution core", "Go package internal/config", "Profile rules, store, resolver, identity and credential contract")
+    Container_Boundary(host, "User machine") {
+        Container(cli, "xme CLI", "Go, Cobra, single binary", "Command layer plus the profile and resolution core (internal/config)")
         ContainerDb(file, "Saved profiles", "YAML file ~/.xme-cli/config.yaml", "Versioned profiles and current pointer, non-secret")
     }
 
@@ -142,12 +141,11 @@ C4Container
 
     Rel(engineer, cli, "runs profile and other commands", "terminal")
     Rel(automation, cli, "runs commands with flags and env vars", "shell")
-    Rel(cli, config, "resolves environment, manages profiles", "Go calls")
-    Rel(config, file, "reads lazily, writes atomically", "filesystem")
+    Rel(cli, file, "reads lazily, writes atomically", "filesystem")
     Rel(cli, gateway, "later steps call the resolved address", "HTTPS or HTTP")
 ```
 
-Summary: the command layer owns flags and rendering; one core package owns rules, storage and resolution; the YAML file is the only store. The single surface is the `cli` container.
+Summary: one `xme CLI` container (the single `cli` surface) holds the command layer and the core package; the YAML file is the only store. The package split (command layer, `internal/config` resolver / profile store / credential contract) is component-level and shown in the decomposition above; §6 flows use those component names inside the `xme CLI` container.
 
 ## 6. Runtime view
 
@@ -156,9 +154,9 @@ Summary: the command layer owns flags and rendering; one core package owns rules
 ```mermaid
 sequenceDiagram
     actor Caller as Engineer / AI agent / CI pipeline
-    participant CLI as Command layer
-    participant Resolver as Resolver (config)
-    participant File as Saved profiles file
+    participant CLI as xme CLI: command layer
+    participant Resolver as xme CLI: resolver
+    participant File as Saved profiles
     Caller->>CLI: runs a command (flags, env vars)
     CLI->>Resolver: resolve target
     alt profile flag set
@@ -173,6 +171,9 @@ sequenceDiagram
     alt resolved
         Resolver-->>CLI: environment (identity, address, source)
         CLI-->>Caller: table mode: diagnostic line on stderr, then command output
+    else file unreadable, malformed or newer format
+        Resolver-->>CLI: file error naming file and problem
+        CLI-->>Caller: error on stderr, exit 1, file untouched
     else nothing selected / invalid / missing
         Resolver-->>CLI: usage or not-found error naming the source
         CLI-->>Caller: error on stderr, exit 2 or 4
@@ -184,15 +185,17 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor Engineer
-    participant CLI as Command layer
-    participant Store as Profile store (config)
-    participant Creds as Credential store (no-op until step 3)
-    participant File as Saved profiles file
+    participant CLI as xme CLI: command layer
+    participant Store as xme CLI: profile store
+    participant Creds as xme CLI: credential store (no-op until step 3)
+    participant File as Saved profiles
     Engineer->>CLI: remove profile (confirmation, --yes or --dry-run)
     CLI->>Store: remove name
     Store->>File: load, check profile exists
     alt dry run
-        Store-->>CLI: what would be removed
+        Store->>Creds: has credentials for identity?
+        Creds-->>Store: yes or no
+        Store-->>CLI: profile and credentials that would be removed
     else confirmed
         Store->>File: write without profile, clear current if it was current
         Store->>Creds: discard credentials for identity
@@ -217,7 +220,7 @@ The `sequences` stage extends these to cover every spec §5 AC.
 
 | Concept | Convention | Where defined |
 |---|---|---|
-| Errors and exit codes | `clierr`: invalid input / nothing selected / missing API key → Usage (2); named profile missing → NotFound (4); unreadable/malformed/newer-format file → general (1) naming file and problem; credential discard failure after remove → general (1) with warning | CLAUDE.md, here |
+| Errors and exit codes | `clierr`: invalid input / nothing selected / missing API key / remove without confirmation in flags-only mode → Usage (2); named profile missing → NotFound (4); duplicate name incl. case-insensitive collision → Conflict (5); unreadable/malformed/newer-format file → general (1) naming file and problem; credential discard failure after remove → general (1) with warning | CLAUDE.md, here |
 | Output | Data on stdout (`table`/`json`); target diagnostic and http warning on stderr in table mode only; nothing extra in JSON mode | spec AC-17, here |
 | Input modes | One options struct per profile command; `--interactive` fills missing name/address via prompts; `remove` needs confirmation / `--yes`, supports `--dry-run` | root ADR-0002, CLAUDE.md |
 | Secrets | API key held in memory only, never written, never logged or printed; `--api-key` help text recommends `XME_API_KEY` | spec §6.1 |
@@ -253,20 +256,21 @@ ADR files live under `docs/features/env-profiles/adr/NNNN-<title>.md`. ADR-0003 
 
 **QG-3. Low overhead**
 - **When:** any command resolves its environment; any profile command runs
-- **Then:** environment resolution overhead p95 ≤ 20 ms per command; profile command latency p95 (add/list/show/switch/remove) ≤ 100 ms, no network
-- **How verify:** Go benchmark for `Resolve` in CI; end-to-end test timing in CI; 100% of the profile test suite passes on 6 OS/arch targets (macOS, Linux, Windows × amd64, arm64) via the CI matrix
+- **Then:** environment resolution overhead p95 ≤ 20 ms per command; profile command latency p95 (add/list/show/switch/remove) ≤ 100 ms, no network; 100% of the profile test suite passes on 6 OS/arch targets (macOS, Linux, Windows × amd64, arm64)
+- **How verify:** Go benchmark for `Resolve` in CI; end-to-end test timing in CI; CI matrix
 
 ## 11. Risks and technical debt
 
 | Risk / debt | Severity | Mitigation | Owner |
 |---|---|---|---|
-| XME may not issue long-lived API keys, or accept them in an unknown way; ad-hoc mode then has no credential | High | Spec §8 question; resolver only carries the key; how it is sent is decided in step 3/4 | CLI lead |
-| Plain-http profiles send tokens, API keys and the login password unencrypted | Medium | Warning on add and on every table-mode command; security review (spec §6.1) | Security Lead |
-| Lost profile entries when parallel writes race (accepted, no lock) | Low | Atomic replace keeps the file valid; documented; revisit if reported | CLI lead |
-| A stale `XME_BASE_URL` silently overrides `XME_PROFILE` and the current profile | Medium | Diagnostic line names the source; `switch` warns on active overrides; `profile current` for agents | CLI lead |
-| Root ADR-0004, CLAUDE.md and architecture-map still describe the OS config dir and "env vars always win" | Medium | ADR-0003 supersedes in part; mark ADR-0004 and update CLAUDE.md + map in the implementation change (task) | CLI lead |
-| Service/auth paths may not derive from one gateway address (roadmap D4) | Medium | Format leaves room for optional overrides (additive); decide before step 3 spec | CLI lead |
-| architecture-map.md is stale (greenfield mode) | Low | Run `/sdd:survey` after this feature lands | CLI lead |
+| API key: XME issues long-lived API keys and the gateway accepts them in a request header (CLI lead, design); exact header name and scheme not yet recorded | Low | Resolver carries the key in memory; header name fixed when the first API-calling command is built, due before the step 4 spec | CLI lead |
+| Plain-http profiles send tokens, API keys and the login password unencrypted | Medium | Warning on add and on every table-mode command; security review (spec §6.1), due before sdd:review | Security Lead |
+| Lost profile entries when parallel writes race (accepted, no lock) | Low | Atomic replace keeps the file valid; documented; revisit if reported (no due, accepted debt) | CLI lead |
+| A stale `XME_BASE_URL` silently overrides `XME_PROFILE` and the current profile | Medium | Diagnostic line names the source; `switch` warns on active overrides; `profile resolve` for agents | CLI lead |
+| CLAUDE.md and architecture-map still describe the OS config dir and "env vars always win" (root ADR-0004 already marked superseded in part) | Medium | Update CLAUDE.md in the implementation change; refresh the map with `/sdd:survey`; due before sdd:review | CLI lead |
+| Service/auth paths may not derive from one gateway address (roadmap D4) | Medium | Format leaves room for optional overrides (additive); due before the step 3 spec | CLI lead |
+| architecture-map.md is stale (greenfield mode) | Low | Run `/sdd:survey`; due before sdd:review | CLI lead |
+| Open architectural decision: how `XME_TOKEN`, `XME_CLIENT_ID`, `XME_CLIENT_SECRET` fit precedence and identity binding | Open question | Resolve before the step 3 spec; an env-supplied token is bound to no identity today (spec AC-16) | CLI lead |
 | Open architectural decision: production guard for destructive commands | Open question | Resolve before the step 5 spec; v1 relies on visibility | CLI lead |
 | Open architectural decision: rename / change-address commands | Open question | Resolve before sdd:tasks; default remove and re-add | CLI lead |
 
@@ -278,6 +282,7 @@ ADR files live under `docs/features/env-profiles/adr/NNNN-<title>.md`. ADR-0003 
 
 | Term | Meaning |
 |---|---|
+| `profile resolve` | Command reporting the environment the next command would target (name or ad-hoc, address, source); NOT the current profile |
 | Profile | Named local entry pointing at one environment's gateway base URL (CONTEXT) |
 | Saved profile | A profile stored in `~/.xme-cli/config.yaml` |
 | Ad-hoc profile | A profile built in memory for one command from an address flag or variable, never saved (CONTEXT) |

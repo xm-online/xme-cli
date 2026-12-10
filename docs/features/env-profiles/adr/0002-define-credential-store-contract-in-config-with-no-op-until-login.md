@@ -25,7 +25,7 @@ Removing a profile must actively discard its stored credentials (spec AC-10), an
 
 ## Considered options
 
-1. **Interface in `config`, no-op until step 3** — `config` defines `Identity {Kind, Name, Address}` and `CredentialStore { Discard(Identity) error }`; profile remove calls it; step 2 wires `NoopCredentialStore`.
+1. **Interface in `config`, no-op until step 3** — `config` defines `Identity {Kind, Name, Address}` and `CredentialStore { Has(Identity) (bool, error); Discard(Identity) error }`; profile remove calls `Discard`, `remove --dry-run` calls `Has` (spec AC-08); step 2 wires `NoopCredentialStore` (Has → false).
 2. **Removal hooks registry** — `config` exposes "on profile removed" callbacks that packages register at startup.
 
 ## Decision outcome
@@ -36,7 +36,7 @@ Removing a profile must actively discard its stored credentials (spec AC-10), an
 
 **Positive**
 - AC-10 and AC-16 are verifiable in step 2
-- Step 3 implements one small interface; identity is already normalized
+- Step 3 implements one small two-method interface; identity is already normalized
 
 **Negative**
 - If several stores need removal events later, the interface grows or becomes a composite
