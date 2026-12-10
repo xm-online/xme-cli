@@ -121,3 +121,33 @@ func TestErrorFormat(t *testing.T) {
 		t.Fatal("Unwrap missing")
 	}
 }
+
+func TestInvalidAddressMessageHidesCredentials(t *testing.T) {
+	for _, raw := range []string{"https://u:s3cret@h.example.test", "ftp://s3cret@h.example.test", "https://u:s3cret@h.example.test/?q#f", "u:s3cret@h.example.test"} {
+		_, _, err := NormalizeAddress(raw)
+		if err == nil {
+			t.Fatalf("%s accepted", raw)
+		}
+		if strings.Contains(err.Error(), "s3cret") {
+			t.Errorf("message leaks credentials: %s", err)
+		}
+		if !strings.Contains(err.Error(), "h.example.test") {
+			t.Errorf("message must still name the host: %s", err)
+		}
+	}
+}
+
+func TestRedactAddress(t *testing.T) {
+	tests := map[string]string{
+		"https://u:s3cret@h.example.test/p?x=a@b": "https://***@h.example.test/p?x=a@b",
+		"https://h.example.test/a@b":              "https://h.example.test/a@b",
+		"https://h.example.test":                  "https://h.example.test",
+		"u:s3cret@h.example.test":                 "***@h.example.test",
+		"":                                        "",
+	}
+	for in, want := range tests {
+		if got := RedactAddress(in); got != want {
+			t.Errorf("RedactAddress(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

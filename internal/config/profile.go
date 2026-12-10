@@ -34,7 +34,7 @@ func NormalizeAddress(raw string) (addr string, insecure bool, err error) {
 		return "", false, &Error{
 			Kind:   KindUsage,
 			Reason: ReasonInvalidAddress,
-			Msg:    "invalid address " + quote(raw) + ": " + why + "; expected " + addressForm,
+			Msg:    "invalid address " + quote(RedactAddress(raw)) + ": " + why + "; expected " + addressForm,
 		}
 	}
 	return addr, insecure, nil
@@ -80,6 +80,24 @@ func normalizeAddress(raw string) (addr string, insecure bool, why string) {
 	}
 	out += strings.TrimRight(u.EscapedPath(), "/")
 	return out, scheme == "http", ""
+}
+
+// RedactAddress hides credentials embedded in an address (user:secret@) so it can be
+// printed in messages. The rest of the address is kept as typed.
+func RedactAddress(raw string) string {
+	prefix, rest := "", raw
+	if i := strings.Index(raw, "://"); i >= 0 {
+		prefix, rest = raw[:i+3], raw[i+3:]
+	}
+	end := len(rest)
+	if j := strings.IndexAny(rest, "/?#"); j >= 0 {
+		end = j
+	}
+	at := strings.LastIndex(rest[:end], "@")
+	if at < 0 {
+		return raw
+	}
+	return prefix + "***@" + rest[at+1:]
 }
 
 func quote(s string) string { return `"` + s + `"` }

@@ -1,6 +1,7 @@
 package profile
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/xme-digital/xme-cli/internal/config"
@@ -27,5 +28,15 @@ func TestOverrideMessage(t *testing.T) {
 				t.Errorf("got %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestOverrideMessageHidesCredentials(t *testing.T) {
+	s := config.Sources{BaseURLFlag: "https://u:s3cret@a.example.test", BaseURLEnv: "https://u:s3cret@b.example.test"}
+	for _, src := range []config.Source{config.SourceAddressFlag, config.SourceAddressEnv} {
+		msg := overrideMessage(src, s)
+		if strings.Contains(msg, "s3cret") {
+			t.Errorf("%s: message leaks credentials: %s", src, msg)
+		}
 	}
 }

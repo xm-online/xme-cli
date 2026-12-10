@@ -46,9 +46,9 @@ func overrideMessage(src config.Source, s config.Sources) string {
 	case config.SourceProfileFlag:
 		return fmt.Sprintf("--profile %s overrides the current profile for this command", s.ProfileFlag)
 	case config.SourceAddressFlag:
-		return fmt.Sprintf("--base-url %s overrides the current profile for this command", s.BaseURLFlag)
+		return fmt.Sprintf("--base-url %s overrides the current profile for this command", config.RedactAddress(s.BaseURLFlag))
 	case config.SourceAddressEnv:
-		return fmt.Sprintf("XME_BASE_URL=%s overrides the current profile for commands in this shell", s.BaseURLEnv)
+		return fmt.Sprintf("XME_BASE_URL=%s overrides the current profile for commands in this shell", config.RedactAddress(s.BaseURLEnv))
 	case config.SourceProfileEnv:
 		return fmt.Sprintf("XME_PROFILE=%s overrides the current profile for commands in this shell", s.ProfileEnv)
 	}
