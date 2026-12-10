@@ -1,305 +1,289 @@
 ---
 status: Draft
 owner: "XME CLI lead"
-reviewers: ["<Tech Lead>", "<Security Lead>"]
+reviewers: ["Tech Lead", "Security Lead"]
 updated_at: "2026-12-10"
 feature_size: "S"
-target_surfaces: []  # filled in §4 — subset of: backend-service | web-frontend | mobile-app | desktop-app | cli | worker | library-sdk. Read (never re-derived) by api/sequences/tasks/plan-tests/review → _shared/surfaces.md
+target_surfaces: [cli]  # filled in §4 — subset of: backend-service | web-frontend | mobile-app | desktop-app | cli | worker | library-sdk. Read (never re-derived) by api/sequences/tasks/plan-tests/review → _shared/surfaces.md
 ---
 
-# Software Architecture Document — <slug>
+# Software Architecture Document — env-profiles
 
-<!-- 12 Arc42 sections. Empty section → <!-- N/A: <one-line reason> -->. -->
-<!-- C4 Context (L1) lives inline in §3. C4 Container (L2) lives inline in §5. -->
-<!-- Numbers in §10 come VERBATIM from spec.md §6 NFR — no inventing, no rounding. -->
+> **Spec:** [spec.md](./spec.md) · **Glossary:** [CONTEXT](../../../CONTEXT.md) · **Architecture map:** [architecture-map.md](../../architecture-map.md)
 
 ## 1. Introduction and goals
 
-<!-- 🎯 Why: durable memory of «what + the three dominant qualities + who cares». A year from
-     now nobody recalls which three qualities were critical for this system.
-     📋 Write: 1 ¶ intent + 3 lines of top-3 quality goals + a stakeholders table.
-     ¶4 is the override slot — critic `Override` resolutions emit «Decision override: <headline>
-     — rationale: <reason>» bullets here so downstream skills see the deliberate choice. -->
-
-**Intent.** <One paragraph from spec §2 Goals — what we're building and for whom.>
+**Intent.** Give every xme command one predictable way to know which XME environment it targets. Engineers manage saved profiles (name + gateway address) in `~/.xme-cli/` and keep a current one. AI agents and CI pipelines target an environment ad hoc with an address and API key from flags or environment variables, leaving nothing on disk. Later command groups (login, tenants) consume one shared resolution instead of re-implementing it.
 
 **Top-3 quality goals (1-liners; full scenarios in §10):**
 
-1. <e.g. "Availability under partial failure of a downstream module">
-2. <e.g. "Read performance for the dashboard under data-scale growth">
-3. <e.g. "Recoverability with <30 min RTO">
+1. **Determinism:** the same inputs always resolve to the same environment, by the documented precedence, with no silent fallback.
+2. **Format stability:** the saved-profile file and the resolution contract survive steps 3-5 without a breaking change and are never corrupted.
+3. **Low overhead:** resolution adds ≤ 20 ms p95 per command; profile commands finish in ≤ 100 ms p95 with no network.
 
 **Stakeholders.**
 
 | Role | Interest | Sign-off owner? |
 |---|---|---|
-| <author role from glossary> | <feature usage> | No |
-| <consumer role from glossary> | <read usage> | No |
+| Engineer | Manages saved profiles, reads the target diagnostic | No |
+| AI agent | Deterministic precedence, resolved-environment check in machine-readable form | No |
+| CI pipeline | Ad-hoc environment from flags/env vars, no files, reliable exit codes | No |
+| Engineer building later command groups | One resolver to consume; credential contract for step 3 | No |
+| Security Lead | Credential-to-environment binding, API key handling, plain-http acceptance | Yes (security review, spec §6.1) |
 | Tech Lead | SAD approval | Yes |
 
 <!-- Decision overrides (¶4) — populated by the critic resolution loop, empty otherwise. -->
 
 ## 2. Constraints
 
-<!-- 🎯 Why: §4 strategy only works when §2 has fixed WHAT IS ALREADY FIXED — stack, versions,
-     deadline, regulatory. This is an input, not an output.
-     📋 Write: four blocks — Technical / Organisational / Conventions / Regulatory.
-     📌 Pin versions («<datastore> 18», not «<datastore>»); «Q3 deadline — hard», not «ideally».
-     Never N/A — every feature inherits at least Conventions + Technical. -->
-
 **Technical.**
-- <Language + version>
-- <Framework(s) + version>
-- <Datastore(s) + version>
-- <Architecture convention — e.g. the layering style from the project convention file>
+- Go 1.27, module `github.com/xme-digital/xme-cli` → root [ADR-0001](../../adr/0001-use-go-and-cobra.md)
+- Cobra for commands; charmbracelet/huh for `--interactive` prompts only; YAML for the profile file (root [ADR-0004](../../adr/0004-profiles-file-and-os-keychain.md), format part kept)
+- No datastore; the only persistence is the local profile file (and, from step 3, the OS keychain)
+- Layout per root [ADR-0002](../../adr/0002-internal-package-layout.md): one options struct + one `run<Cmd>(deps, opts)` per command, dependencies through `Deps`, no package globals
 
 **Organisational.**
-- <Effort budget — e.g. 3 person-weeks>
-- <Deadline — e.g. 2026-Q3 hard>
-- <Team composition>
+- Size S, roadmap step 2, on the critical path to steps 3-5; no hard deadline
+- One team (CLI lead + contributors)
 
 **Conventions.**
-- <Link to the project's convention file>
-- <Naming, ID strategy, error-handling pattern>
+- [CLAUDE.md](../../../CLAUDE.md): typed errors and exit codes (`clierr`), `--output table|json`, data on stdout, diagnostics on stderr, destructive commands with confirmation / `--yes` / `--dry-run`, testscript end-to-end tests, golangci-lint v2
+- Saved-profile location and env/flag contract change per [ADR-0003](./adr/0003-store-saved-profiles-in-home-dot-folder-with-flag-first-precedence.md); CLAUDE.md "Local state" must be updated in the same change
 
 **Regulatory / external.**
-- <e.g. data-retention / deletion behaviour per ADR-NNNN>
-- <e.g. applicable compliance controls, or N/A with a reason>
+- No personal data. Gateway addresses are internal; API keys are confidential, never stored or printed (spec §6.1)
+- Security review required (spec §6.1)
 
 ## 3. Context and scope
 
-<!-- 🎯 Why: draws the SYSTEM BOUNDARY — who talks to it from outside, where the trust zone ends.
-     Without §3, §5 and §8 (authorization) blur — unclear what's «inside» vs «outside».
-     📋 Write: 2–3 sentences of business context + an external-systems table + a C4Context block.
-     📌 «External: none (deliberate, no third-party in v1)» is itself a decision worth stating.
-     Trust boundary — the line past which you don't trust data without checking it.
-     Never N/A — greenfield still draws the planned actors + external systems. -->
+xme runs on engineer laptops, in agent sandboxes and on CI runners. This feature adds no network calls: it decides which XME gateway later commands will call and with which identity. The trust boundary is the local machine: the profile file and environment variables are trusted input but validated (address rules, format version).
 
-<Business context in 2–3 sentences. What the system does for whom.>
-
-<!-- brownfield: <one-line scan summary> (or «N/A — greenfield repo» if no source existed) -->
+<!-- brownfield: skeleton only (7e26428): root command with global flags incl. a no-op --profile, empty internal/config and internal/auth packages, clierr exit codes, testscript harness. architecture-map.md is stale (greenfield-bootstrap mode, reflects c87e8a9) — run /sdd:survey to refresh. -->
 
 **External systems (in / out):**
 
 | Actor or system | Type | Interaction |
 |---|---|---|
-| <author role> | Person | <what they do> |
-| <external service> | System (internal/external) | <interaction> |
-| <identity provider> | System (external) | <provides auth tokens> |
+| Engineer | Person | Adds, lists, shows, switches, removes saved profiles; runs commands against them |
+| AI agent | Person (automated) | Chooses environment per command; queries the resolved environment |
+| CI pipeline | Person (automated) | Runs commands with address + API key from env vars |
+| Local profile file `~/.xme-cli/config.yaml` | Local store | Read when a saved profile is needed; written by profile commands |
+| Process environment | Local input | `XME_PROFILE`, `XME_BASE_URL`, `XME_API_KEY` |
+| XME environment gateway | System (internal) | Not called by this feature; target of later commands |
 
-**C4 Context (L1):** <!-- syntax → references/c4-mermaid-syntax.md. Real names, no <placeholder> stubs. -->
+**C4 Context (L1):**
 
 ```mermaid
 C4Context
-    title <feature> — System Context
+    title env-profiles — System Context
 
-    Person(actor, "<Actor role>", "<intent>")
-    System(app, "<Our system>", "<one-sentence description>")
-    System_Ext(ext, "<External system>", "<one-sentence description>")
+    Person(engineer, "Engineer", "Manages saved profiles, runs commands by hand")
+    Person(agent, "AI agent", "Runs commands flags-only, checks the resolved environment")
+    Person(ci, "CI pipeline", "Runs commands with address and API key from env vars")
+    System(xme, "xme CLI", "Resolves the target environment for every command")
+    System_Ext(gateway, "XME environment gateway", "dev / stage / prod gateways called by later commands")
 
-    Rel(actor, app, "<interaction>", "<protocol>")
-    Rel(app, ext, "<interaction>", "<protocol>")
+    Rel(engineer, xme, "manages profiles, runs commands", "terminal")
+    Rel(agent, xme, "runs commands, queries resolved environment", "shell, JSON")
+    Rel(ci, xme, "runs commands", "shell, env vars")
+    Rel(xme, gateway, "targets resolved address (later steps)", "HTTPS or HTTP")
 ```
+
+Summary: three roles drive the CLI; the only external system is the environment gateway, which this feature targets but does not call.
 
 ## 4. Solution strategy
 
-<!-- 🎯 Why: the 3–4 STRATEGIC PILLARS every ADR grows from. Without §4 each ADR looks random —
-     there's no umbrella. ⭐ The densest section — the blast-radius gate fires almost always here
-     (decisions are irreversible + multi-module).
-     📋 Write: 3–4 choices; each a heading + 2–3 sentences of rationale.
-     📌 «Store content as a table of typed blocks» is a pillar — ADR-0001 grows from it. -->
+**Target surface:** `cli` only. The feature is a console application concern (commands, flags, env vars, exit codes); no service, UI or worker is introduced. Single surface, so no surface ADR.
 
-**Top strategic choices (the seeds for ADRs):**
+**Top strategic choices:**
 
-1. **<e.g. Module isolation through events>** — <2–3 sentences citing quality goals + constraints>.
-2. **<e.g. Single-store persistence>** — <2–3 sentences>.
-3. **<e.g. Server-rendered read side>** — <2–3 sentences>.
-
-Each tactical decision in later sections should trace to one of these seeds. Tactical decisions that *contradict* a strategic choice are red flags — surface them in §11.
+1. **One lazy resolver, injected through `Deps`** — root builds a resolver from global flags and env vars; environment-targeting commands call it once. The profile file is opened only if resolution falls through to a saved profile, which keeps CI ad-hoc runs independent of stray files (spec AC-05, AC-11) and gives later command groups one entry point (AC-18). → [ADR-0001](./adr/0001-resolve-environment-lazily-through-an-injected-resolver.md)
+2. **Saved profiles in `~/.xme-cli/config.yaml`, flag-first precedence** — one versioned YAML file in a home dot-folder on every OS; precedence `--profile` > `--base-url` > `XME_BASE_URL` > `XME_PROFILE` > current profile; ad-hoc profiles carry an API key in memory only. Supersedes the location and "env vars always win" parts of root ADR-0004. → [ADR-0003](./adr/0003-store-saved-profiles-in-home-dot-folder-with-flag-first-precedence.md)
+3. **Credential contract owned by config, implemented by auth** — `config` defines the environment `Identity` and a `CredentialStore` interface (`Discard`); profile remove calls it in the same operation; step 2 wires a no-op, step 3 the keychain store. Determinism and the binding rule are testable now. → [ADR-0002](./adr/0002-define-credential-store-contract-in-config-with-no-op-until-login.md)
 
 ## 5. Building block view
 
-<!-- 🎯 Why: INTERNAL DECOMPOSITION — modules, containers, datastores. The static topology: who
-     may talk to whom. Without §5, §6 (the flows) has no vocabulary of participants.
-     📋 Write: 1 ¶ on the style (layered / hexagonal / clean / event-driven) + a folder tree + a
-     C4Container block.
-     📌 Draw ONE Container per declared `target_surface` (frontmatter): a fullstack
-     [backend-service, web-frontend] = a backend-API container + a web/SPA container; a
-     [backend-service, mobile-app] = the API + the mobile app. The Container(web, …) line below is
-     just one surface's container — swap/add per what was declared in §4. → _shared/surfaces.md
-     📌 e.g. «web app, content API, media worker, datastore, object store, CDN». -->
-
-<One paragraph: layered / hexagonal / clean / event-driven, and why.>
+Layering follows root ADR-0002: Cobra commands in `internal/cli/<group>/` (ports), domain + persistence in `internal/config/` (app + infra), rendering in `internal/output/`. `config` imports nothing from `cli`, `auth` or `api`; `auth` (step 3) will import `config` for `Identity`.
 
 **Internal decomposition:**
 
 ```
-<e.g. modules/<feature>/>
-├── domain/       <entities + sentinel errors>
-├── app/          <use cases / services>
-├── infra/        <repository + integration impl>
-├── ports/        <handlers, DTOs, error mapping>
-└── wiring        <self-wiring entry point>
+internal/
+├── config/
+│   ├── profile.go      Profile, name rules (ASCII, 1-64, case-insensitive match), address normalization
+│   ├── file.go         versioned YAML load/save, atomic replace, upgrade-on-write, lazy open
+│   ├── store.go        ProfileStore: Add, List, Get, SetCurrent, Remove (calls CredentialStore.Discard)
+│   ├── resolve.go      Sources (flags + env), Resolver.Resolve() -> Environment, precedence
+│   └── identity.go     Identity {Kind: saved|ad-hoc, Name, Address}, CredentialStore interface, NoopCredentialStore
+├── cli/
+│   ├── root.go         + --base-url, --api-key persistent flags; builds Resolver + ProfileStore into Deps
+│   ├── envtarget.go    ResolveTarget(deps) helper: Resolve + table-mode diagnostic line
+│   └── profile/        add | list | show | use (switch) | remove | current
+└── output/
+    └── target.go       diagnostic line renderer (profile/ad-hoc · address · source, http warning)
 ```
 
-**C4 Container (L2):** <!-- syntax → references/c4-mermaid-syntax.md. Real names, no <placeholder> stubs. ONE Container per declared target_surface (frontmatter); the web container below is one example surface. -->
+**C4 Container (L2):**
 
 ```mermaid
 C4Container
-    title <feature> — Containers
+    title env-profiles — Containers
 
-    Person(actor, "<Actor>")
+    Person(engineer, "Engineer")
+    Person(automation, "AI agent / CI pipeline")
 
-    Container_Boundary(app, "<Our system>") {
-        Container(web, "<Web/UI>", "<technology>", "<purpose>")
-        Container(api, "<API/handler>", "<technology>", "<purpose>")
-        ContainerDb(db, "<Datastore>", "<technology>", "<purpose>")
+    Container_Boundary(xme, "xme CLI") {
+        Container(cli, "Command layer", "Go, Cobra", "Root flags, profile command group, target diagnostic")
+        Container(config, "Profile and resolution core", "Go package internal/config", "Profile rules, store, resolver, identity and credential contract")
+        ContainerDb(file, "Saved profiles", "YAML file ~/.xme-cli/config.yaml", "Versioned profiles and current pointer, non-secret")
     }
 
-    System_Ext(ext, "<External>", "<purpose>")
+    System_Ext(gateway, "XME environment gateway", "Target of later commands")
 
-    Rel(actor, web, "<interaction>", "<protocol>")
-    Rel(web, api, "<calls>")
-    Rel(api, db, "<reads/writes>", "<driver>")
-    Rel(api, ext, "<emits>", "<protocol>")
+    Rel(engineer, cli, "runs profile and other commands", "terminal")
+    Rel(automation, cli, "runs commands with flags and env vars", "shell")
+    Rel(cli, config, "resolves environment, manages profiles", "Go calls")
+    Rel(config, file, "reads lazily, writes atomically", "filesystem")
+    Rel(cli, gateway, "later steps call the resolved address", "HTTPS or HTTP")
 ```
+
+Summary: the command layer owns flags and rendering; one core package owns rules, storage and resolution; the YAML file is the only store. The single surface is the `cli` container.
 
 ## 6. Runtime view
 
-<!-- 🎯 Why: the RUNTIME FLOW of 1–2 critical scenarios — who talks to whom, when, in what order.
-     Without §6, §5 is just boxes with no life.
-     📋 Write: a Mermaid sequenceDiagram. Participants are names from §5 (don't invent new ones).
-     Messages are semantic («saves a draft»), NO HTTP verbs / paths / status codes — endpoint-level
-     sequences arrive at the `api` stage.
-     📌 e.g. «author → web: composes draft → web → content API: save». Seed the primary flow(s) here;
-     the `sequences` stage then covers every §5 AC (no cap). Never N/A for M+; XS/S keeps ≥1 happy-path flow. -->
-
-**Critical flow 1: <flow name>**
+**Critical flow 1: resolve the target for an environment-targeting command**
 
 ```mermaid
 sequenceDiagram
-    actor Actor
-    participant Web
-    participant Service
-    participant Store
-    Actor->>Web: <action>
-    Web->>Service: <call>
-    Service->>Store: <write>
-    Store-->>Service: ok
-    Service-->>Web: result
-    Web-->>Actor: confirmation
+    actor Caller as Engineer / AI agent / CI pipeline
+    participant CLI as Command layer
+    participant Resolver as Resolver (config)
+    participant File as Saved profiles file
+    Caller->>CLI: runs a command (flags, env vars)
+    CLI->>Resolver: resolve target
+    alt profile flag set
+        Resolver->>File: load profile by name
+        File-->>Resolver: profile or missing
+    else address flag or address variable set
+        Resolver->>Resolver: validate address, require API key, build ad-hoc environment
+    else profile variable or current profile
+        Resolver->>File: load profile by name or current pointer
+        File-->>Resolver: profile or missing
+    end
+    alt resolved
+        Resolver-->>CLI: environment (identity, address, source)
+        CLI-->>Caller: table mode: diagnostic line on stderr, then command output
+    else nothing selected / invalid / missing
+        Resolver-->>CLI: usage or not-found error naming the source
+        CLI-->>Caller: error on stderr, exit 2 or 4
+    end
 ```
 
-**Critical flow 2: <e.g. async event propagation>** — <if applicable, otherwise N/A>.
+**Critical flow 2: remove a saved profile**
+
+```mermaid
+sequenceDiagram
+    actor Engineer
+    participant CLI as Command layer
+    participant Store as Profile store (config)
+    participant Creds as Credential store (no-op until step 3)
+    participant File as Saved profiles file
+    Engineer->>CLI: remove profile (confirmation, --yes or --dry-run)
+    CLI->>Store: remove name
+    Store->>File: load, check profile exists
+    alt dry run
+        Store-->>CLI: what would be removed
+    else confirmed
+        Store->>File: write without profile, clear current if it was current
+        Store->>Creds: discard credentials for identity
+        alt discard failed
+            Creds-->>Store: error
+            Store-->>CLI: removed, credentials left behind
+            CLI-->>Engineer: warning, exit 1
+        else ok
+            Store-->>CLI: removed
+            CLI-->>Engineer: confirmation
+        end
+    end
+```
+
+The `sequences` stage extends these to cover every spec §5 AC.
 
 ## 7. Deployment view
 
-<!-- 🎯 Why: the TOPOLOGY DevOps must know without reading the deploy charts — how many replicas,
-     where the background worker lives, AT WHAT NUMBERS we scale.
-     📋 Write: 2–3 sentences on topology + monitoring + concrete threshold numbers.
-     📌 e.g. «500 authors → partition by quarter» (not «we'll think about scale later»).
-     🎯 N/A allowed for XS/S that reuses an existing deployment unit with no change.
-     Deployment-diagram scaffold → templates/deployment.md. -->
-
-<Topology in 2–3 sentences. Where it runs, replicas, scaling thresholds.>
-
-**Monitoring:**
-- <Metrics — e.g. `<metric_name>`>
-- <Alerts — e.g. «worker lag > 10 min → page on-call»>
-- <Tracing — e.g. spans on the request boundary>
-
-**Scaling thresholds:**
-- <e.g. comfortable in one table up to N rows/year>
-- <e.g. partition by quarter above N rows/year>
-
-<!-- For XS/S with no deployment change: <!-- N/A: reuses existing deployment unit, no infra change --> -->
+<!-- N/A: reuses existing deployment unit, no infra change. The CLI ships as the existing GoReleaser binaries; this feature adds a per-user file under ~/.xme-cli/ created on first profile add. -->
 
 ## 8. Crosscutting concepts
 
-<!-- 🎯 Why: CROSS-CUTTING PATTERNS spanning several modules: logging, errors, authorization, ID
-     strategy, events, caching. ⭐ The second-densest section. A pattern inside one module is NOT
-     here; a project-wide convention belongs in the convention file.
-     📋 Write: a table — concept / convention / where defined. One row per concept.
-     📌 e.g. «sortable time-based IDs generated in the app layer» as a default from the convention file. -->
-
 | Concept | Convention | Where defined |
 |---|---|---|
-| Logging | <e.g. structured, fields `module=<name>`> | <convention file §X or here> |
-| Authentication | <e.g. token-based via middleware> | <convention file §X> |
-| Error handling | <e.g. domain sentinel → ports error mapping → JSON> | <convention file §X> |
-| ID strategy | <e.g. sortable time-based ID in the app layer> | <convention file §X> |
-| Internationalisation | <e.g. N/A, single language> | — |
-| Observability | <e.g. tracing on the request boundary> | — |
-| Events | <module-specific patterns, if any> | <here> |
+| Errors and exit codes | `clierr`: invalid input / nothing selected / missing API key → Usage (2); named profile missing → NotFound (4); unreadable/malformed/newer-format file → general (1) naming file and problem; credential discard failure after remove → general (1) with warning | CLAUDE.md, here |
+| Output | Data on stdout (`table`/`json`); target diagnostic and http warning on stderr in table mode only; nothing extra in JSON mode | spec AC-17, here |
+| Input modes | One options struct per profile command; `--interactive` fills missing name/address via prompts; `remove` needs confirmation / `--yes`, supports `--dry-run` | root ADR-0002, CLAUDE.md |
+| Secrets | API key held in memory only, never written, never logged or printed; `--api-key` help text recommends `XME_API_KEY` | spec §6.1 |
+| Address normalization | Parse; allow http/https, host, optional port and path; reject userinfo, query, fragment; lowercase scheme and host, drop default port and trailing slash | spec AC-02, AC-02c |
+| Profile names | `[A-Za-z0-9_-]{1,64}`, stored as typed, matched case-insensitively | spec AC-02, AC-03 |
+| File writes | Write temp file in `~/.xme-cli/`, fsync, rename over target; folder `0700`, file `0600`; no lock (lost entries under parallel writes accepted, spec §1) | here |
+| Format versioning | `version` field; unknown newer version refused read-only; older version read as-is, upgraded on the next CLI write with a one-line notice | spec AC-05, AC-05b |
+| Home directory | `os.UserHomeDir()` passed through `Deps` so tests point it at a temp dir | root ADR-0002 |
+| Logging / observability | None beyond stderr diagnostics (CLI has no telemetry) | — |
+| Internationalisation | N/A, English only | — |
 
 ## 9. Architecture decisions
 
-<!-- 🎯 Why: the REVERSE INDEX onto the adr/ folder. `ls adr/` gives the files; §9 gives the
-     semantics — why they exist, which SAD section they attach to, what status.
-     📋 Write: a 4-column table, one row per ADR. Mixed status is fine.
-     📌 e.g. «0001 | Store content as a table of typed blocks | Accepted | §4». -->
-
 | # | Title | Status | Section |
 |---|---|---|---|
-| <NNNN> | <imperative — e.g. "Use a sliding-window counter for rate limiting"> | Accepted | §<N> |
-| <NNNN> | <imperative — e.g. "Co-locate the worker in the API process"> | Accepted | §<N> |
+| 0001 | Resolve the environment lazily through an injected resolver | Accepted | §4 |
+| 0002 | Define the credential-store contract in config, with a no-op until login | Accepted | §4 |
+| 0003 | Store saved profiles in a home dot-folder with flag-first precedence | Accepted | §4 |
 
-ADR files live under `docs/features/<slug>/adr/NNNN-<title>.md`.
+ADR files live under `docs/features/env-profiles/adr/NNNN-<title>.md`. ADR-0003 supersedes in part root [ADR-0004](../../adr/0004-profiles-file-and-os-keychain.md).
 
 ## 10. Quality requirements
 
-<!-- 🎯 Why: the QUALITY TREE — take a goal from §1 and break it into concrete leaves: tests,
-     metrics, configs, drills. ⭐ Without §10, §1 is a manifesto. With §10 each declaration maps
-     to something PROVABLE.
-     📋 Write: per §1 goal — When / Then / How-verify. Numbers from spec §6 NFR VERBATIM (don't
-     round ≤250ms to ≤300ms — that's a critic F6 hit).
-     📌 e.g. «p95 ≤ 500 ms on a block update, verified by a 100 req/s load test». -->
+**QG-1. Determinism**
+- **When:** an AI agent runs a command with any combination of profile flag, address flag, address variable, profile variable and current profile
+- **Then:** the target follows the order profile flag → address flag → address variable → profile variable → current profile; only the winning source is checked; a missing named profile fails as not found with no fallback
+- **How verify:** table-driven resolver unit test over all 32 source combinations plus testscript cases for exit codes 2 and 4
 
-Each top-3 goal from §1 expanded into a full scenario:
+**QG-2. Format stability and integrity**
+- **When:** 50 parallel add/switch/remove invocations run against one profile file, and every released format fixture is loaded
+- **Then:** 0 corrupted or partly written profile files across 50 parallel add/switch/remove invocations (lost entries accepted); 100% of per-format fixture files load with 0 errors in every v1.x CLI release
+- **How verify:** concurrency test in CI; fixture tests in CI with one fixture per released format version
 
-**QG-1. <quality attribute>**
-- **When:** <trigger condition>
-- **Then:** <expected behaviour with numbers from spec §6 NFR>
-- **How verify:** <test / chaos drill / load test / metric>
-
-**QG-2. <quality attribute>**
-- **When:** <trigger>
-- **Then:** <expected>
-- **How verify:** <how>
-
-**QG-3. <quality attribute>**
-- **When:** <trigger>
-- **Then:** <expected>
-- **How verify:** <how>
+**QG-3. Low overhead**
+- **When:** any command resolves its environment; any profile command runs
+- **Then:** environment resolution overhead p95 ≤ 20 ms per command; profile command latency p95 (add/list/show/switch/remove) ≤ 100 ms, no network
+- **How verify:** Go benchmark for `Resolve` in CI; end-to-end test timing in CI; 100% of the profile test suite passes on 6 OS/arch targets (macOS, Linux, Windows × amd64, arm64) via the CI matrix
 
 ## 11. Risks and technical debt
 
-<!-- 🎯 Why: ⭐ collects EVERYTHING that can break — not only the technical. Without §11 risks get
-     discussed at standups and lost; debt lives only in the head of whoever accepted it.
-     📋 Write: a risk/debt table — severity — mitigation — owner. Accepted debt in its own block.
-     📌 The first risk is often a product risk, not a technical one. That's normal. -->
-
-<!-- Severity literals: Low / Medium / High for regular risks; "Open question" for rows created by
-     a Save-as-OQ resolution during the Socratic walk (see references/socratic.md). -->
-
 | Risk / debt | Severity | Mitigation | Owner |
 |---|---|---|---|
-| <e.g. Worker lag may reach hours during a downstream outage> | Medium | <alert >10 min, on-call playbook, retry backoff> | <DevOps> |
-| <e.g. No event-schema versioning in v1> | Medium | <ADR-NNNN planned for v2, tolerate unknown fields> | <Backend> |
-| Open architectural decision: <decision-headline> | Open question | Resolve before <stage trigger or YYYY-MM-DD>; <inline rationale from the Save-as-OQ> | <owner> |
+| XME may not issue long-lived API keys, or accept them in an unknown way; ad-hoc mode then has no credential | High | Spec §8 question; resolver only carries the key; how it is sent is decided in step 3/4 | CLI lead |
+| Plain-http profiles send tokens, API keys and the login password unencrypted | Medium | Warning on add and on every table-mode command; security review (spec §6.1) | Security Lead |
+| Lost profile entries when parallel writes race (accepted, no lock) | Low | Atomic replace keeps the file valid; documented; revisit if reported | CLI lead |
+| A stale `XME_BASE_URL` silently overrides `XME_PROFILE` and the current profile | Medium | Diagnostic line names the source; `switch` warns on active overrides; `profile current` for agents | CLI lead |
+| Root ADR-0004, CLAUDE.md and architecture-map still describe the OS config dir and "env vars always win" | Medium | ADR-0003 supersedes in part; mark ADR-0004 and update CLAUDE.md + map in the implementation change (task) | CLI lead |
+| Service/auth paths may not derive from one gateway address (roadmap D4) | Medium | Format leaves room for optional overrides (additive); decide before step 3 spec | CLI lead |
+| architecture-map.md is stale (greenfield mode) | Low | Run `/sdd:survey` after this feature lands | CLI lead |
+| Open architectural decision: production guard for destructive commands | Open question | Resolve before the step 5 spec; v1 relies on visibility | CLI lead |
+| Open architectural decision: rename / change-address commands | Open question | Resolve before sdd:tasks; default remove and re-add | CLI lead |
 
 **Accepted debt (acceptable in v1, plan to fix later):**
-- <e.g. the entity is immutable / unversioned — OK for v1, may need audit versioning in v2>
+- No file lock: integrity guaranteed, lost updates under parallel writes are not.
+- No telemetry: KPIs measured by tests and incident reports only.
 
 ## 12. Glossary
 
-<!-- 🎯 Why: ⭐ the DOMAIN GLOSSARY that ends arguments a year later («checkpoint — weekly or
-     biweekly? quarter — calendar or fiscal?»).
-     📋 Write: a term / meaning table. Business + technical terms mixed.
-     📌 e.g. «Lesson | a unit inside a course made of blocks (text, video)». -->
-
 | Term | Meaning |
 |---|---|
-| <e.g. domain object A> | <its meaning in this domain> |
-| <e.g. domain object B> | <its meaning> |
-| <e.g. domain invariant name> | <the rule, in plain language> |
+| Profile | Named local entry pointing at one environment's gateway base URL (CONTEXT) |
+| Saved profile | A profile stored in `~/.xme-cli/config.yaml` |
+| Ad-hoc profile | A profile built in memory for one command from an address flag or variable, never saved (CONTEXT) |
+| Current profile | Profile used when no flag or variable selects one (CONTEXT) |
+| API key | Long-lived XME secret authenticating ad-hoc calls; never stored (CONTEXT) |
+| Environment | One XME deployment reached through its gateway (CONTEXT) |
+| Identity | The (kind, name, normalized address) that stored credentials are bound to |
+| Source | Which input chose the environment: profile flag, address flag, address variable, profile variable, current profile |
+| Resolver | The single component that turns sources into an environment |
