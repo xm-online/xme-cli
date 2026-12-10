@@ -295,7 +295,9 @@
         ".github/workflows/ci.yml",
         "internal/cli/profile_latency_test.go"
       ],
-      "file": "docs/features/env-profiles/tasks/t14-cross-platform-ci-and-latency.md"
+      "file": "docs/features/env-profiles/tasks/t14-cross-platform-ci-and-latency.md",
+      "superseded_by": "T30",
+      "note": "Platform NFR narrowed to 3 targets (macOS arm64, Linux amd64, Linux arm64) by T30; the 6-target wording is historical."
     },
     {
       "id": "T15",
