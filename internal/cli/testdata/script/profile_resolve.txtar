@@ -1,0 +1,99 @@
+env HOME=$WORK/home
+env XME_PROFILE=
+env XME_BASE_URL=
+env XME_API_KEY=
+
+# AC-12: nothing selected, no profile file
+! exec xme profile resolve
+stderr 'no environment selected'
+! exists home/.config
+
+# AC-11: ad-hoc via env, clean HOME, nothing created, key never printed
+env XME_BASE_URL=https://adhoc-env.xme.example.test/gw
+env XME_API_KEY=secret-key-123
+exec xme profile resolve
+stdout 'PROFILE\s+ad-hoc'
+stdout 'ADDRESS\s+https://adhoc-env.xme.example.test/gw'
+stdout 'SOURCE\s+XME_BASE_URL'
+! stderr 'Target:'
+! stdout secret-key-123
+! stderr secret-key-123
+! exists home/.config
+! exists home/.xme-cli
+
+# AC-15: json shape for ad-hoc, no key
+exec xme -o json profile resolve
+stdout '"kind": "ad_hoc"'
+stdout '"name": null'
+stdout '"address": "https://adhoc-env.xme.example.test/gw"'
+stdout '"source": "address_env"'
+stdout '"warnings": \[\]'
+! stdout secret-key-123
+! stderr secret-key-123
+
+# AC-11b: missing key exit 2 naming source and options
+env XME_API_KEY=
+! exec xme profile resolve
+stderr 'XME_BASE_URL'
+stderr 'XME_API_KEY'
+stderr '--api-key'
+! exists home/.config
+
+# AC-11b: invalid address
+env XME_API_KEY=secret-key-123
+env XME_BASE_URL=ftp://nope
+! exec xme profile resolve
+stderr 'XME_BASE_URL'
+! stderr secret-key-123
+
+# http address warns on stderr
+env XME_BASE_URL=http://plain.xme.example.test
+exec xme profile resolve
+stderr 'Warning: http://plain.xme.example.test is not encrypted'
+exec xme -o json profile resolve
+stdout '"code": "profile.insecure_address"'
+env XME_BASE_URL=
+
+# set up saved profiles
+exec xme profile add cur https://cur.xme.example.test
+exec xme profile add penv https://penv.xme.example.test
+exec xme profile add pflag https://pflag.xme.example.test
+
+# AC-13: precedence walk, removing one source at a time
+env XME_PROFILE=penv
+env XME_BASE_URL=https://aenv.xme.example.test
+env XME_API_KEY=secret-key-123
+exec xme -o json --profile pflag --base-url https://aflag.xme.example.test profile resolve
+stdout '"name": "pflag"'
+stdout '"source": "profile_flag"'
+exec xme -o json --base-url https://aflag.xme.example.test profile resolve
+stdout '"address": "https://aflag.xme.example.test"'
+stdout '"source": "address_flag"'
+exec xme -o json profile resolve
+stdout '"source": "address_env"'
+env XME_BASE_URL=
+exec xme -o json profile resolve
+stdout '"name": "penv"'
+stdout '"kind": "saved"'
+stdout '"source": "profile_env"'
+env XME_PROFILE=
+exec xme -o json profile resolve
+stdout '"name": "cur"'
+stdout '"source": "current_profile"'
+exec xme profile resolve
+stdout 'PROFILE\s+cur'
+stdout 'SOURCE\s+current profile'
+
+# AC-14: missing named profile exit 4 naming source, no fallback
+! exec xme --profile qa profile resolve
+stderr 'qa'
+stderr '--profile'
+env XME_PROFILE=ghost
+! exec xme profile resolve
+stderr 'ghost'
+stderr 'XME_PROFILE'
+env XME_PROFILE=
+
+# --api-key with a saved winner is a usage error
+! exec xme --profile cur --api-key k profile resolve
+stderr 'api-key'

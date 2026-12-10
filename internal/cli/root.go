@@ -91,7 +91,7 @@ func NewRootCmd(deps Deps, g *GlobalOptions) *cobra.Command {
 		},
 		Prompter: deps.Prompter,
 		Resolve: func(cmd *cobra.Command) (config.Environment, error) {
-			return ResolveTarget(cmd, deps, g)
+			return resolveEnv(cmd, deps, g)
 		},
 		Sources: func() config.Sources { return deps.sources(g) },
 	}))

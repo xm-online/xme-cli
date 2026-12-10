@@ -14,7 +14,7 @@ type Deps struct {
 	Streams  output.Streams
 	Store    func() *config.ProfileStore
 	Prompter prompt.Prompter
-	// Resolve returns the environment through the shared target helper.
+	// Resolve returns the environment through the shared resolver, without the Target diagnostic.
 	Resolve func(*cobra.Command) (config.Environment, error)
 	// Sources returns the raw environment selectors from global flags and variables.
 	Sources func() config.Sources
@@ -26,6 +26,6 @@ func NewCmd(deps Deps) *cobra.Command {
 		Use:   "profile",
 		Short: "Manage saved environment profiles",
 	}
-	cmd.AddCommand(newAddCmd(deps), newListCmd(deps), newShowCmd(deps), newUseCmd(deps), newRemoveCmd(deps))
+	cmd.AddCommand(newAddCmd(deps), newListCmd(deps), newShowCmd(deps), newUseCmd(deps), newRemoveCmd(deps), newResolveCmd(deps))
 	return cmd
 }

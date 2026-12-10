@@ -35,13 +35,10 @@ func (d Deps) getenv(k string) string {
 
 // ResolveTarget is the one way a command obtains its environment. It resolves once, and in
 // table mode writes the Target diagnostic line (and http warning) to stderr before any data.
-func ResolveTarget(_ *cobra.Command, deps Deps, g *GlobalOptions) (config.Environment, error) {
-	r := config.NewResolver(deps.sources(g), func() (*config.File, error) {
-		return config.Load(deps.ConfigDir)
-	})
-	env, err := r.Resolve()
+func ResolveTarget(cmd *cobra.Command, deps Deps, g *GlobalOptions) (config.Environment, error) {
+	env, err := resolveEnv(cmd, deps, g)
 	if err != nil {
-		return config.Environment{}, mapError(err)
+		return config.Environment{}, err
 	}
 	label := env.Source.Label()
 	if env.Source == config.SourceCurrentProfile {
@@ -52,5 +49,17 @@ func ResolveTarget(_ *cobra.Command, deps Deps, g *GlobalOptions) (config.Enviro
 		name = env.Identity.Name
 	}
 	output.Target(deps.Streams.ErrOut, g.Format(), name, env.Identity.Address, label)
+	return env, nil
+}
+
+// resolveEnv runs the resolver with no output; ResolveTarget and `profile resolve` share it.
+func resolveEnv(_ *cobra.Command, deps Deps, g *GlobalOptions) (config.Environment, error) {
+	r := config.NewResolver(deps.sources(g), func() (*config.File, error) {
+		return config.Load(deps.ConfigDir)
+	})
+	env, err := r.Resolve()
+	if err != nil {
+		return config.Environment{}, mapError(err)
+	}
 	return env, nil
 }
