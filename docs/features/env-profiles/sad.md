@@ -210,7 +210,178 @@ sequenceDiagram
     end
 ```
 
-The `sequences` stage extends these to cover every spec §5 AC.
+### Flow 3: add a saved profile (US-01)
+
+```mermaid
+sequenceDiagram
+    actor Engineer
+    participant Client as <client>
+    participant Service as <service>
+    participant Store as <data-store>
+    Note over Engineer,Store: Precondition: profile file may be absent, current-format or older-format
+    Engineer->>Client: add profile with name and address
+    alt name or address missing, not interactive
+        Client-->>Engineer: usage error listing what is missing
+    else name or address missing, interactive
+        Client->>Engineer: prompt for missing values
+        Engineer-->>Client: values
+    end
+    Client->>Service: add profile
+    Service->>Service: validate name rules and address rules, normalize address
+    alt invalid name or address
+        Service-->>Client: rejection naming the wrong value and the required form
+        Client-->>Engineer: usage error, nothing saved
+    else valid
+        Service->>Store: load profiles (absent file means none)
+        Store-->>Service: profiles and format version
+        alt name already exists, any letter case
+            Service-->>Client: conflict, names are unique regardless of case
+            Client-->>Engineer: conflict error, existing profile unchanged
+        else new name
+            Note over Service,Store: persists profile (and current pointer if none), atomic replace, current format
+            Service->>Store: write profiles
+            Service-->>Client: added, became current or not, format upgraded or not
+            Client-->>Engineer: confirmation, upgrade notice if upgraded, unencrypted warning if http
+        end
+    end
+    Note over Engineer,Store: Postcondition: profile saved once, file valid, in current format
+```
+
+Summary: the Engineer adds a profile. Missing input fails as a usage error, or prompts under interactive mode. The name and address are validated and the address normalized. A duplicate name in any letter case is a conflict. Otherwise the profile is saved atomically, becoming current if there was none. An older file is upgraded with a notice, and an http address triggers the unencrypted warning.
+
+### Flow 4: list and show saved profiles (US-02)
+
+```mermaid
+sequenceDiagram
+    actor Engineer
+    participant Client as <client>
+    participant Service as <service>
+    participant Store as <data-store>
+    Engineer->>Client: list profiles, or show one profile by name
+    Client->>Service: read profiles
+    Service->>Store: load profiles
+    alt file unreadable, malformed or newer format
+        Store-->>Service: file problem
+        Service-->>Client: error naming file and problem
+        Client-->>Engineer: error, file untouched
+    else loaded or absent
+        Store-->>Service: profiles and current pointer (none if absent)
+        alt show, name not found
+            Service-->>Client: not found
+            Client-->>Engineer: not found naming the profile
+        else list or show found
+            Service-->>Client: names, addresses, current marker
+            Client-->>Engineer: table or machine-readable output
+        end
+    end
+```
+
+Summary: list and show read the file only. A broken or newer-format file is reported and left untouched. An absent file means no profiles. Showing an unknown name is not found. Otherwise names, addresses and the current marker are printed in the chosen format.
+
+### Flow 5: switch the current profile (US-03)
+
+```mermaid
+sequenceDiagram
+    actor Engineer
+    participant Client as <client>
+    participant Service as <service>
+    participant Store as <data-store>
+    Engineer->>Client: switch to profile by name
+    Client->>Service: set current profile
+    Service->>Store: load profiles
+    Store-->>Service: profiles
+    alt name not found
+        Service-->>Client: not found with existing names
+        Client-->>Engineer: refusal, current profile unchanged, list of names
+    else found
+        Note over Service,Store: persists current pointer, atomic replace
+        Service->>Store: write current pointer
+        Service-->>Client: switched
+        alt a higher-priority source is active (profile flag, address flag or variable, profile variable)
+            Client-->>Engineer: confirmation plus warning naming the overriding source
+        else no override
+            Client-->>Engineer: confirmation
+        end
+    end
+```
+
+Summary: switching to an unknown name is refused and the current profile stays unchanged. A known name is saved as current. If a flag or environment variable would still override it, the Engineer is warned and the source is named.
+
+### Flow 6: ad-hoc run with an API key (US-05)
+
+```mermaid
+sequenceDiagram
+    actor CI as CI pipeline
+    participant Client as <client>
+    participant Service as <service>
+    participant Target as <external-system>
+    Note over CI,Target: Precondition: address and API key given by flag or environment variable, no profile flag
+    CI->>Client: run a command
+    Client->>Service: resolve target
+    Service->>Service: take address from address flag, else address variable; validate and normalize
+    alt address invalid or API key missing
+        Service-->>Client: usage error naming the problem, the source and the ways to pass a key
+        Client-->>CI: error, exit code for usage
+    else valid
+        Service-->>Client: ad-hoc environment (identity ad-hoc plus address, key in memory)
+        Note over Service: profile file never opened, nothing written, key never printed
+        Client->>Target: later steps call the address with the key
+        Client-->>CI: command output, no extra diagnostic in machine-readable mode
+    end
+```
+
+Summary: with an address and API key from flags or environment variables, resolution builds an ad-hoc environment in memory. It never opens or writes the profile file and never prints the key. An invalid address or a missing key fails as a usage error naming the source.
+
+### Flow 7: query the resolved environment (US-06)
+
+```mermaid
+sequenceDiagram
+    actor Agent as AI agent
+    participant Client as <client>
+    participant Service as <service>
+    participant Store as <data-store>
+    Agent->>Client: profile resolve, machine-readable output
+    Client->>Service: resolve target (same rules as every command)
+    opt resolution falls through to a saved profile
+        Service->>Store: load profile
+        Store-->>Service: profile or missing
+    end
+    alt resolved
+        Service-->>Client: identity (saved name or ad-hoc), normalized address, winning source
+        Client-->>Agent: name or ad-hoc, address, source; no API key; no call to the environment
+    else resolution fails
+        Service-->>Client: same error as any other command
+        Client-->>Agent: same error and exit code a real command would return
+    end
+```
+
+Summary: the agent asks what the next command would target. The same resolver runs, reading the file only if a saved profile is needed. It returns the name (or ad-hoc), the normalized address and the winning source, which together form the identity credentials bind to. It never calls the environment or shows a key. On failure it returns exactly the error a real command would.
+
+### Coverage
+
+| User story | Flows |
+|---|---|
+| US-01 | Flow 3 |
+| US-02 | Flow 4 |
+| US-03 | Flow 5 |
+| US-04 | Flow 2 |
+| US-05 | Flow 6, Flow 1 |
+| US-06 | Flow 1, Flow 7 |
+| US-07 | Flow 1 (diagnostic line) |
+| US-08 | Flow 1 (shared resolver) |
+
+| AC | Shown in |
+|---|---|
+| AC-01, AC-01b, AC-02, AC-02b, AC-02c, AC-03, AC-05b | Flow 3 |
+| AC-04, AC-04b, AC-05 | Flow 4 (AC-05 also Flow 1 file-error branch) |
+| AC-06, AC-07 | Flow 5 |
+| AC-08, AC-09, AC-10 | Flow 2 |
+| AC-11, AC-11b | Flow 6 |
+| AC-12, AC-13, AC-14, AC-17 | Flow 1 |
+| AC-15, AC-16 | Flow 7 (AC-16 identity also in Flow 1 result) |
+| AC-18 | Non-runtime: architectural rule (ADR-0001, single resolver), verified in review; Flow 1 is the shared path |
+
+**Flags for design:** flows 3-7 use the generic participants (`<client>` = command layer, `<service>` = resolver / profile store, `<data-store>` = saved profiles file, `<external-system>` = XME environment gateway). No new participants, no new ADR-worthy decisions.
 
 ## 7. Deployment view
 
