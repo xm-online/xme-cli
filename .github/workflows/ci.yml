@@ -37,7 +37,8 @@ jobs:
         run: make lint
 
   # Profile suite (and the rest of the tests) on
-  # six OS/arch targets: macOS, Linux, Windows x amd64, arm64.
+  # three OS/arch targets: macOS arm64, Linux amd64, Linux arm64
+  # (Windows and macOS amd64 de-scoped, env-profiles review 2026-12-10-third).
   test:
     name: test (${{ matrix.name }})
     runs-on: ${{ matrix.runner }}
@@ -48,9 +49,6 @@ jobs:
           - { name: linux-amd64, runner: ubuntu-latest }
           - { name: linux-arm64, runner: ubuntu-24.04-arm }
           - { name: macos-arm64, runner: macos-latest }
-          - { name: macos-amd64, runner: macos-13 }
-          - { name: windows-amd64, runner: windows-latest }
-          - { name: windows-arm64, runner: windows-11-arm }
     steps:
       - uses: actions/checkout@v7
 

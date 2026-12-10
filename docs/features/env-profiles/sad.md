@@ -427,7 +427,7 @@ ADR files live under `docs/features/env-profiles/adr/NNNN-<title>.md`. ADR-0003 
 
 **QG-3. Low overhead**
 - **When:** any command resolves its environment; any profile command runs
-- **Then:** environment resolution overhead p95 ≤ 20 ms per command; profile command latency p95 (add/list/show/switch/remove) ≤ 100 ms, no network; 100% of the profile test suite passes on 6 OS/arch targets (macOS, Linux, Windows × amd64, arm64)
+- **Then:** environment resolution overhead p95 ≤ 20 ms per command; profile command latency p95 (add/list/show/switch/remove) ≤ 100 ms, no network; 100% of the profile test suite passes on 3 OS/arch targets (macOS arm64, Linux amd64, Linux arm64)
 - **How verify:** Go benchmark for `Resolve` in CI; end-to-end test timing in CI; CI matrix
 
 ## 11. Risks and technical debt

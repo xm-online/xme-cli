@@ -86,6 +86,6 @@ See [tracker.md](./tracker.md) for status. Machine contract: [tasks.json](../tas
 - `config` imports nothing from `cli`, `auth` or `api` (sad §5).
 - API key never written, logged or printed (spec §6.1, sad §8).
 - File never modified on a refused read; writes are temp + fsync + rename, `0700`/`0600` (data-model, sad §8).
-- Resolution p95 ≤ 20 ms; profile commands p95 ≤ 100 ms, no network; 6 OS/arch targets (spec §6).
+- Resolution p95 ≤ 20 ms; profile commands p95 ≤ 100 ms, no network; 3 OS/arch targets (spec §6).
 - Only `ResolveTarget` resolves environments (ADR-0001, AC-18).
 - Open upstream: OQ-1 (spec AC for API key with a saved winner), OQ-2 (write-failure branch in sad §6), spec §8 rename/change-address (default: none). Tasks follow the contract defaults.

@@ -195,7 +195,7 @@ Committed approach: a profile is a named entry pointing at one environment's gat
 | Profile command latency p95 (add/list/show/switch/remove) | ≤ 100 ms, no network | end-to-end test timing in CI |
 | Concurrent safety | 0 corrupted or partly written profile files across 5 parallel add/switch/remove operations (in-process) (lost entries accepted) | concurrency test in CI |
 | Format compatibility | 100% of per-format fixture files load with 0 errors in every v1.x CLI release | fixture tests in CI |
-| Platform coverage | 100% of the profile test suite passes on 6 OS/arch targets (macOS, Linux, Windows × amd64, arm64) | CI matrix |
+| Platform coverage | 100% of the profile test suite passes on 3 OS/arch targets (macOS arm64, Linux amd64, Linux arm64); Windows and macOS amd64 de-scoped (owner decision, review 2026-12-10-third) | CI matrix |
 
 ## 6.1 Security / privacy
 
@@ -221,12 +221,12 @@ Committed approach: a profile is a named entry pointing at one environment's gat
 - [ ] Can service and auth paths always be derived from one gateway address (roadmap D4)? Default now: yes, one address. — owner: CLI lead, due: before the step 3 (login) spec
 - [ ] Should a production guard (protected profile) ship with suspend? Default now: no, visibility only. — owner: CLI lead, due: before the step 5 spec
 - [x] Should rename / change-address commands exist? Resolved in review 2026-12-10: no, remove and re-add or edit by hand (a hand-edited address is validated and normalized on load). — owner: CLI lead, due: before sdd:tasks
-- [ ] CI uses the retired `macos-13` runner (ci.yml:49), so the macos-amd64 target cannot pass. Switch to `macos-15-intel`? (review 2026-12-10 #5) — owner: CLI lead, due: before sdd:ship env-profiles
+- [x] CI uses the retired `macos-13` runner (ci.yml:49), so the macos-amd64 target cannot pass. Closed: macos-amd64 de-scoped, target removed from the matrix (owner decision, review 2026-12-10-third; review 2026-12-10 #5) — owner: CLI lead, due: before sdd:ship env-profiles
 - [ ] Add a unit table pinning every cli.md §5 error reason to its exit code and JSON `code`; txtar scripts check only for a non-zero exit (review #8) — owner: CLI lead, due: before the step 3 (login) spec
 - [ ] Add a §5 AC for `env.api_key_unused` (API key given while a saved profile wins) and the write-failed branches in sad §6 flows 2/3/5; closes api-sync-report OQ-1/OQ-2 (review #9) — owner: CLI lead, due: before the step 3 (login) spec
 - [ ] Missing tests: AC-16 hand-edited address does not reuse credentials; AC-10 re-added profile starts logged out; AC-11 ad-hoc resolve ignores a malformed file present (e2e); AC-18 single reader of selection sources (review #11-#13) — owner: CLI lead, due: before the step 3 (login) spec
 - [x] Redaction gap (fixed by T23): a password containing `#`, `?` or `/` (e.g. `https://u:p#s3cret@h`) is still printed in invalid-address errors and the `profile.current_overridden` warning, which in JSON mode goes to stdout (profile.go:87, use.go:49; re-review 2026-12-10 R1) — owner: CLI lead, due: before sdd:ship env-profiles
-- [ ] The Windows rename retry (rename_windows.go) has not run on a Windows runner yet; push the branch and confirm the 6-target matrix, then add a read retry to Load if Windows reads are flaky (re-review R3) — owner: CLI lead, due: before sdd:ship env-profiles
+- [x] The Windows rename retry (rename_windows.go) has not run on a Windows runner yet. Closed: Windows de-scoped (owner decision, review 2026-12-10-third); code left in place, untested in CI (re-review R3) — owner: CLI lead, due: before sdd:ship env-profiles
 - [x] AC-05b upgrade notice vs a hand-edited address normalized on load (re-review R4). Resolved 2026-12-10 (T26): the notice is for older format versions only; AC-05b reworded. — owner: CLI lead
 - [x] ADR-0004 says env vars always win, stores profiles in the OS config directory, and lists neither the address variable, the API key variable nor the address flag; amend it for flag-first precedence, `~/.xme-cli/`, `XME_BASE_URL` and `XME_API_KEY`? Resolved in design: root ADR-0004 marked superseded in part by env-profiles ADR-0003. — owner: CLI lead, due: before sdd:design
 - [x] Do XME environments issue long-lived API keys, and how does the gateway accept them (header, scheme)? Resolved in design: yes, sent in a request header (exact header name due before the step 4 spec). — owner: CLI lead, due: before sdd:design
@@ -308,11 +308,11 @@ US-08 has no e2e scenario: no later command group exists yet; AC-18 is guarded a
 - Profile command latency p95 ≤ 100 ms, no network → run each of add, list, show, switch, remove 50 times as a built binary against a temp home, assert p95 ≤ 100 ms per command; pre-release and on the OS matrix.
 - Concurrent safety → 5 parallel in-process add/switch/remove operations against one file, repeated 20 times; assert every run leaves a parseable file with version 1 and no duplicate names (lost entries accepted); every PR.
 - Format compatibility → load every released-format fixture, assert 0 errors; every PR.
-- Platform coverage → full profile suite passes on macOS, Linux, Windows × amd64, arm64 (6 targets); pre-release matrix.
+- Platform coverage → full profile suite passes on macOS arm64, Linux amd64, Linux arm64 (3 targets); Windows and macOS amd64 de-scoped (owner decision, review 2026-12-10-third); pre-release matrix.
 
 Tool: the benchmark and timing facility already in the repo.
 
 ### CI placement
 
 - On every PR: unit, integration, e2e (in-process, fast), resolution benchmark, concurrency, fixture compatibility.
-- Pre-release / scheduled: built-binary latency timing and the 6-target OS/arch matrix.
+- Pre-release / scheduled: built-binary latency timing and the 3-target OS/arch matrix.
