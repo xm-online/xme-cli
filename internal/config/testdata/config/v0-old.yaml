@@ -1,0 +1,5 @@
+version: 0
+current: dev
+profiles:
+  - name: dev
+    base_url: https://dev.xme.example.test

@@ -1,0 +1,7 @@
+version: 1
+current: dev
+future_top: {a: 1}
+profiles:
+  - name: dev
+    base_url: https://dev.xme.example.test
+    future_field: hello

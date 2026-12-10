@@ -1,0 +1,6 @@
+version: 1
+profiles:
+  - name: dev
+    base_url: https://a.example.test
+  - name: Dev
+    base_url: https://b.example.test
