@@ -64,7 +64,7 @@ func (s Sources) HighestActive() (Source, bool) {
 type Environment struct {
 	Identity Identity
 	Source   Source
-	APIKey   string
+	APIKey   string `json:"-" yaml:"-"`
 }
 
 // String never includes the API key.

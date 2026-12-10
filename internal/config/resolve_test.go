@@ -1,12 +1,15 @@
 package config
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"go.yaml.in/yaml/v3"
 )
 
 type fakeLoader struct {
@@ -245,5 +248,32 @@ func TestResolveOverheadP95(t *testing.T) {
 	slices.Sort(ds)
 	if got := ds[len(ds)*95/100-1]; got > resolveBudget {
 		t.Errorf("resolution p95 = %v, want <= %v", got, resolveBudget)
+	}
+}
+
+func TestEnvironmentAPIKeyNotSerialized(t *testing.T) {
+	const secret = "s3cr3t-api-key-value"
+	env := Environment{
+		Identity: Identity{Kind: IdentityAdHoc, Address: "https://adhoc.example.com"},
+		Source:   SourceAddressFlag,
+		APIKey:   secret,
+	}
+	tests := []struct {
+		name    string
+		marshal func(any) ([]byte, error)
+	}{
+		{"json", json.Marshal},
+		{"yaml", yaml.Marshal},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			out, err := tt.marshal(env)
+			if err != nil {
+				t.Fatalf("marshal: %v", err)
+			}
+			if strings.Contains(string(out), secret) {
+				t.Fatalf("API key leaked in %s output: %s", tt.name, out)
+			}
+		})
 	}
 }
