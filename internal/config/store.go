@@ -173,7 +173,7 @@ func (s *ProfileStore) Remove(name string, dryRun bool) (RemoveResult, error) {
 	if dryRun {
 		has, err := s.creds.Has(identityOf(p))
 		if err != nil {
-			return res, fmt.Errorf("check stored credentials for profile %q: %w", p.Name, err)
+			return RemoveResult{}, fmt.Errorf("check stored credentials for profile %q: %w", p.Name, err)
 		}
 		res.CredentialsStored = has
 		return res, nil

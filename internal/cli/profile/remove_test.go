@@ -18,11 +18,12 @@ import (
 
 type fakeCreds struct {
 	has        bool
+	hasErr     error
 	discardErr error
 	discarded  []config.Identity
 }
 
-func (f *fakeCreds) Has(config.Identity) (bool, error) { return f.has, nil }
+func (f *fakeCreds) Has(config.Identity) (bool, error) { return f.has, f.hasErr }
 func (f *fakeCreds) Discard(i config.Identity) error {
 	f.discarded = append(f.discarded, i)
 	return f.discardErr
@@ -243,5 +244,25 @@ func TestRemoveNotFound(t *testing.T) {
 	_, _, err := runRemoveCmd(t, seedRemove(t), nil, nil, "remove", "qa", "--yes")
 	if reasonOf(err) != config.ReasonNotFound {
 		t.Errorf("reason=%q err=%v", reasonOf(err), err)
+	}
+}
+
+func TestRemoveDryRunUnknownCredentialsState(t *testing.T) {
+	for _, format := range []string{"table", "json"} {
+		dir := seedRemove(t)
+		creds := &fakeCreds{hasErr: errors.New("keychain locked")}
+		out, _, err := runRemoveCmd(t, dir, creds, nil, "-o", format, "remove", "old", "--dry-run")
+		if err == nil {
+			t.Fatalf("%s: want error", format)
+		}
+		if reasonOf(err) == config.ReasonCredentialsNotDiscarded {
+			t.Errorf("%s: wrong reason %q", format, reasonOf(err))
+		}
+		if out != "" {
+			t.Errorf("%s: stdout must be empty on error, got %q", format, out)
+		}
+		if got := names(t, dir); len(got) != 2 {
+			t.Errorf("%s: profiles changed: %v", format, got)
+		}
 	}
 }
