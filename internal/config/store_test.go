@@ -5,6 +5,8 @@ import (
 	"os"
 	"reflect"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 )
 
@@ -216,4 +218,65 @@ func TestRemove(t *testing.T) {
 			t.Fatal("no discard")
 		}
 	})
+}
+
+// TestConcurrentStoreChangesKeepFileIntact follows spec §6: 5 parallel add/use/remove
+// calls through the store, repeated 20 times. Lost changes are accepted; a corrupt file,
+// an older format or duplicate names are not.
+func TestConcurrentStoreChangesKeepFileIntact(t *testing.T) {
+	for run := range 20 {
+		s := NewProfileStore(t.TempDir(), nil)
+		mustAdd(t, s, "base", "https://base.xme.example.test")
+		var wg sync.WaitGroup
+		var ok atomic.Int32
+		for w := range 5 {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				name := []string{"dev", "Dev", "stage", "DEV", "stage"}[w]
+				var err error
+				switch w % 3 {
+				case 0:
+					_, err = s.Add(name, "https://"+strings.ToLower(name)+".xme.example.test")
+				case 1:
+					_, err = s.SetCurrent("base")
+				case 2:
+					_, err = s.Remove(name, false)
+				}
+				var ce *Error
+				switch {
+				case err == nil:
+					ok.Add(1)
+				case errors.As(err, &ce) && (ce.Reason == ReasonNameTaken || ce.Reason == ReasonNotFound || ce.Reason == ReasonFileWriteFailed):
+				default:
+					t.Errorf("run %d worker %d: unexpected error %v", run, w, err)
+				}
+			}()
+		}
+		wg.Wait()
+		if ok.Load() == 0 {
+			t.Fatalf("run %d: no change succeeded", run)
+		}
+		raw, err := os.ReadFile(Path(s.dir))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.HasPrefix(string(raw), "version: 1\n") {
+			t.Fatalf("run %d: not version 1:\n%s", run, raw)
+		}
+		f, err := Load(s.dir)
+		if err != nil {
+			t.Fatalf("run %d: file unreadable after concurrent changes: %v", run, err)
+		}
+		for i, p := range f.Profiles {
+			for _, q := range f.Profiles[:i] {
+				if SameName(p.Name, q.Name) {
+					t.Fatalf("run %d: duplicate names %q and %q", run, q.Name, p.Name)
+				}
+			}
+		}
+		if entries, _ := os.ReadDir(s.dir); len(entries) != 1 {
+			t.Fatalf("run %d: temp files left: %v", run, entries)
+		}
+	}
 }

@@ -260,7 +260,8 @@ func TestConcurrentSavesNeverCorrupt(t *testing.T) {
 			if i%2 == 0 {
 				f.Profiles = append(f.Profiles, Profile{Name: "p", BaseURL: "https://p.xme.example.test"})
 			}
-			if _, err := Save(dir, f); err != nil {
+			// Lost writes are accepted (spec §6); on Windows a rename can still lose to open readers.
+			if _, err := Save(dir, f); err != nil && !lostWriteOK(err) {
 				t.Error(err)
 			}
 			if _, err := Load(dir); err != nil {
@@ -344,4 +345,9 @@ func TestUnknownHomeIsRefusedNotWorkingDir(t *testing.T) {
 	if entries, _ := os.ReadDir(wd); len(entries) != 1 {
 		t.Errorf("working directory touched: %v", entries)
 	}
+}
+
+func lostWriteOK(err error) bool {
+	var ce *Error
+	return runtime.GOOS == "windows" && errors.As(err, &ce) && ce.Reason == ReasonFileWriteFailed
 }

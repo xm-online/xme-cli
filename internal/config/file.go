@@ -147,7 +147,7 @@ func Save(dir string, f *File) (upgraded bool, err error) {
 	if err := tmp.Close(); err != nil {
 		return fail(err)
 	}
-	if err := os.Rename(tmpName, Path(dir)); err != nil {
+	if err := replaceFile(tmpName, Path(dir)); err != nil {
 		return fail(err)
 	}
 	committed = true
