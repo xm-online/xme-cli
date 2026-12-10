@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -115,8 +116,8 @@ func TestLoadInvalidProfileNameMalformed(t *testing.T) {
 }
 
 func TestLoadUnreadable(t *testing.T) {
-	if os.Geteuid() == 0 {
-		t.Skip("root ignores permissions")
+	if os.Geteuid() == 0 || runtime.GOOS == "windows" {
+		t.Skip("root ignores permissions; Windows has no POSIX modes")
 	}
 	dir := dirWith(t, "v1-valid.yaml")
 	path := filepath.Join(dir, "config.yaml")
@@ -146,6 +147,9 @@ func TestSaveCreatesWithModes(t *testing.T) {
 	fi, err := os.Stat(filepath.Join(dir, "config.yaml"))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if runtime.GOOS == "windows" {
+		return // POSIX mode bits are not meaningful on Windows
 	}
 	if di.Mode().Perm() != 0o700 || fi.Mode().Perm() != 0o600 {
 		t.Errorf("modes dir=%v file=%v", di.Mode().Perm(), fi.Mode().Perm())
@@ -212,8 +216,8 @@ func TestUnknownKeysSurviveRoundTrip(t *testing.T) {
 }
 
 func TestSaveFailureLeavesOriginal(t *testing.T) {
-	if os.Geteuid() == 0 {
-		t.Skip("root ignores permissions")
+	if os.Geteuid() == 0 || runtime.GOOS == "windows" {
+		t.Skip("root ignores permissions; Windows has no POSIX modes")
 	}
 	dir := dirWith(t, "v1-valid.yaml")
 	path := filepath.Join(dir, "config.yaml")

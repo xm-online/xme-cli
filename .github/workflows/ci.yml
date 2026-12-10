@@ -9,6 +9,7 @@ permissions:
   contents: read
 
 jobs:
+  # Full pipeline once: generated code freshness, build, vet and lint.
   ci:
     runs-on: ubuntu-latest
     steps:
@@ -33,5 +34,28 @@ jobs:
       - name: Vet and lint
         run: make lint
 
+  # Profile suite (and the rest of the tests, including the latency test) on
+  # six OS/arch targets: macOS, Linux, Windows x amd64, arm64.
+  test:
+    name: test (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-amd64, runner: ubuntu-latest }
+          - { name: linux-arm64, runner: ubuntu-24.04-arm }
+          - { name: macos-arm64, runner: macos-latest }
+          - { name: macos-amd64, runner: macos-13 }
+          - { name: windows-amd64, runner: windows-latest }
+          - { name: windows-arm64, runner: windows-11-arm }
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
       - name: Test
         run: make test
+        shell: bash
