@@ -1,0 +1,56 @@
+package cli
+
+import (
+	"github.com/spf13/cobra"
+
+	"github.com/xme-digital/xme-cli/internal/config"
+	"github.com/xme-digital/xme-cli/internal/output"
+)
+
+// Environment variables that select the target environment.
+const (
+	envProfile = "XME_PROFILE"
+	envBaseURL = "XME_BASE_URL"
+	envAPIKey  = "XME_API_KEY"
+)
+
+// Sources collects the raw environment selectors from global flags and environment variables.
+func (d Deps) sources(g *GlobalOptions) config.Sources {
+	return config.Sources{
+		ProfileFlag: g.Profile,
+		BaseURLFlag: g.BaseURL,
+		APIKeyFlag:  g.APIKey,
+		BaseURLEnv:  d.getenv(envBaseURL),
+		ProfileEnv:  d.getenv(envProfile),
+		APIKeyEnv:   d.getenv(envAPIKey),
+	}
+}
+
+func (d Deps) getenv(k string) string {
+	if d.Getenv == nil {
+		return ""
+	}
+	return d.Getenv(k)
+}
+
+// ResolveTarget is the one way a command obtains its environment. It resolves once, and in
+// table mode writes the Target diagnostic line (and http warning) to stderr before any data.
+func ResolveTarget(_ *cobra.Command, deps Deps, g *GlobalOptions) (config.Environment, error) {
+	r := config.NewResolver(deps.sources(g), func() (*config.File, error) {
+		return config.Load(deps.ConfigDir)
+	})
+	env, err := r.Resolve()
+	if err != nil {
+		return config.Environment{}, mapError(err)
+	}
+	label := env.Source.Label()
+	if env.Source == config.SourceCurrentProfile {
+		label = "current profile"
+	}
+	name := ""
+	if env.Identity.Kind == config.IdentitySaved {
+		name = env.Identity.Name
+	}
+	output.Target(deps.Streams.ErrOut, g.Format(), name, env.Identity.Address, label)
+	return env, nil
+}

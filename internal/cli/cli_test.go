@@ -3,6 +3,7 @@ package cli_test
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/rogpeppe/go-internal/testscript"
@@ -17,8 +18,10 @@ func TestMain(m *testing.M) {
 	testscript.Main(m, map[string]func(){
 		"xme": func() {
 			err := cli.Execute(context.Background(), os.Args[1:], cli.Deps{
-				Streams: output.StdStreams(),
-				Build:   cli.BuildInfo{Version: "test", Commit: "testcommit", Date: "testdate"},
+				Streams:   output.StdStreams(),
+				Build:     cli.BuildInfo{Version: "test", Commit: "testcommit", Date: "testdate"},
+				Getenv:    os.Getenv,
+				ConfigDir: filepath.Join(os.Getenv("HOME"), ".config", "xme"),
 			})
 			os.Exit(clierr.ExitCode(err))
 		},

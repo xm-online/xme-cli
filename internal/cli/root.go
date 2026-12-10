@@ -8,7 +8,10 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/xme-digital/xme-cli/internal/cli/clierr"
+	"github.com/xme-digital/xme-cli/internal/cli/profile"
+	"github.com/xme-digital/xme-cli/internal/config"
 	"github.com/xme-digital/xme-cli/internal/output"
+	"github.com/xme-digital/xme-cli/internal/prompt"
 )
 
 // BuildInfo is injected into the binary at build time.
@@ -22,11 +25,21 @@ type BuildInfo struct {
 type Deps struct {
 	Streams output.Streams
 	Build   BuildInfo
+	// Getenv reads environment variables (os.Getenv in production).
+	Getenv func(string) string
+	// ConfigDir is the directory holding the profile file.
+	ConfigDir string
+	// Creds is the credential store profile commands consult; nil holds none.
+	Creds config.CredentialStore
+	// Prompter asks for input under --interactive.
+	Prompter prompt.Prompter
 }
 
 // GlobalOptions hold the values of the persistent root flags.
 type GlobalOptions struct {
 	Profile     string
+	BaseURL     string
+	APIKey      string
 	Output      string
 	Interactive bool
 	NoColor     bool
@@ -63,12 +76,24 @@ func NewRootCmd(deps Deps, g *GlobalOptions) *cobra.Command {
 	})
 
 	pf := root.PersistentFlags()
-	pf.StringVar(&g.Profile, "profile", "", "configuration profile to use (env XME_PROFILE)")
+	pf.StringVar(&g.Profile, "profile", "", "saved profile to use (env XME_PROFILE)")
+	pf.StringVar(&g.BaseURL, "base-url", "", "ad-hoc environment address, needs an API key (env XME_BASE_URL)")
+	pf.StringVar(&g.APIKey, "api-key", "", "API key for an ad-hoc environment; prefer XME_API_KEY, the flag is visible in shell history and process lists")
 	pf.StringVarP(&g.Output, "output", "o", string(output.FormatTable), "output format: table|json")
 	pf.BoolVar(&g.Interactive, "interactive", false, "prompt for missing input instead of failing")
 	pf.BoolVar(&g.NoColor, "no-color", false, "disable colored output")
 
 	root.AddCommand(newVersionCmd(deps, g))
+	root.AddCommand(profile.NewCmd(profile.Deps{
+		Streams: deps.Streams,
+		Store: func() *config.ProfileStore {
+			return config.NewProfileStore(deps.ConfigDir, deps.Creds)
+		},
+		Prompter: deps.Prompter,
+		Resolve: func(cmd *cobra.Command) (config.Environment, error) {
+			return ResolveTarget(cmd, deps, g)
+		},
+	}))
 	return root
 }
 
@@ -78,7 +103,7 @@ func Execute(ctx context.Context, args []string, deps Deps) error {
 	g := &GlobalOptions{}
 	root := NewRootCmd(deps, g)
 	root.SetArgs(args)
-	err := root.ExecuteContext(ctx)
+	err := mapError(root.ExecuteContext(ctx))
 	if err != nil {
 		output.Error(deps.Streams.ErrOut, g.Format(), clierr.Kind(err), clierr.Reason(err), err)
 	}

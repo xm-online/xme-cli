@@ -1,0 +1,27 @@
+// Package profile holds the `xme profile` command group.
+package profile
+
+import (
+	"github.com/spf13/cobra"
+
+	"github.com/xme-digital/xme-cli/internal/config"
+	"github.com/xme-digital/xme-cli/internal/output"
+	"github.com/xme-digital/xme-cli/internal/prompt"
+)
+
+// Deps are what profile commands need, supplied by the root command.
+type Deps struct {
+	Streams  output.Streams
+	Store    func() *config.ProfileStore
+	Prompter prompt.Prompter
+	// Resolve returns the environment through the shared target helper.
+	Resolve func(*cobra.Command) (config.Environment, error)
+}
+
+// NewCmd builds the profile command group; subcommands are added by later tasks.
+func NewCmd(_ Deps) *cobra.Command {
+	return &cobra.Command{
+		Use:   "profile",
+		Short: "Manage saved environment profiles",
+	}
+}
