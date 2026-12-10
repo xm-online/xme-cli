@@ -1,0 +1,68 @@
+{
+  "slug": "_scaffold",
+  "tasks": [
+    {
+      "id": "S1",
+      "title": "Create module, folder structure and entry point with `xme version`",
+      "layer": "scaffold",
+      "deps": [],
+      "acs": [],
+      "dod": "`go build ./...` succeeds; `xme version` prints version, commit and date injected via -ldflags; layout matches docs/architecture-map.md module inventory",
+      "files_hint": ["go.mod", "cmd/xme/main.go", "internal/cli/root.go", "internal/cli/version.go", "internal/output/", "internal/config/", "internal/auth/", "internal/api/", "internal/prompt/"]
+    },
+    {
+      "id": "S2",
+      "title": "Wire the test harness and the skeleton smoke test",
+      "layer": "scaffold",
+      "deps": ["S1"],
+      "acs": [],
+      "dod": "`go test ./...` runs green; a testscript test runs `xme version` and `xme --help` end to end; an `integration` build tag is reserved and its suite runs empty",
+      "files_hint": ["internal/cli/cli_test.go", "internal/cli/testdata/script/version.txtar"]
+    },
+    {
+      "id": "S3",
+      "title": "Set up API client generation (spec converter + oapi-codegen) on the vendored tenant spec",
+      "layer": "scaffold",
+      "deps": ["S1"],
+      "acs": [],
+      "dod": "`go generate ./...` converts api/tenant/swagger.yaml to OpenAPI 3 and generates internal/api/gen/tenant; the generated package compiles; re-running generate yields no diff",
+      "files_hint": ["api/tenant/swagger.yaml", "tools/specconv/main.go", "internal/api/generate.go", "go.mod"]
+    },
+    {
+      "id": "S4",
+      "title": "Add lint config and Makefile",
+      "layer": "scaffold",
+      "deps": ["S2"],
+      "acs": [],
+      "dod": "`golangci-lint run` and `go vet ./...` pass; `make build test lint generate` all succeed",
+      "files_hint": [".golangci.yml", "Makefile"]
+    },
+    {
+      "id": "S5",
+      "title": "Add GitHub Actions CI workflow",
+      "layer": "scaffold",
+      "deps": ["S3", "S4"],
+      "acs": [],
+      "dod": "workflow YAML is valid; it runs build, vet, lint, test and a generate-is-clean check with the same commands as the Makefile",
+      "files_hint": [".github/workflows/ci.yml"]
+    },
+    {
+      "id": "S6",
+      "title": "Add GoReleaser config",
+      "layer": "scaffold",
+      "deps": ["S1"],
+      "acs": [],
+      "dod": "`goreleaser check` passes; `goreleaser build --snapshot --clean` produces darwin/linux/windows amd64/arm64 binaries whose `xme version` shows the injected version",
+      "files_hint": [".goreleaser.yaml"]
+    },
+    {
+      "id": "S7",
+      "title": "Write CLAUDE.md from the chosen conventions",
+      "layer": "scaffold",
+      "deps": ["S1"],
+      "acs": [],
+      "dod": "CLAUDE.md states layout, command shape (options struct + flags/--interactive), exit codes, output, error, test and generate conventions, consistent with docs/architecture-map.md",
+      "files_hint": ["CLAUDE.md"]
+    }
+  ]
+}
