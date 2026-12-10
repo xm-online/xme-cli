@@ -510,6 +510,78 @@
       ],
       "file": "docs/features/env-profiles/_review/review-2026-12-10-rereview.md",
       "origin": "review-2026-12-10-rereview"
+    },
+    {
+      "id": "T27",
+      "title": "Report an unknown credentials state as a failed dry run in profile remove",
+      "layer": "cli",
+      "deps": [
+        "T12"
+      ],
+      "acs": [
+        "AC-08"
+      ],
+      "dod": "When Has() fails, Store.Remove returns an empty result (or runRemove takes the partial-success branch only for profile.credentials_not_discarded); dry run never prints 'Would remove' or credentials_stored:false on that error; unit test with a failing credential store",
+      "files_hint": [
+        "internal/config/store.go",
+        "internal/cli/profile/remove.go",
+        "internal/cli/profile/remove_test.go"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10-third.md",
+      "origin": "review-2026-12-10-third"
+    },
+    {
+      "id": "T28",
+      "title": "Use the contract's profile.insecure_address code in the Target diagnostic",
+      "layer": "cli",
+      "deps": [
+        "T8"
+      ],
+      "acs": [
+        "AC-17"
+      ],
+      "dod": "output/target.go emits profile.insecure_address from one shared constant also used by profile add/resolve; no env.insecure_address left; test asserts the code",
+      "files_hint": [
+        "internal/output/target.go",
+        "internal/output/target_test.go"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10-third.md",
+      "origin": "review-2026-12-10-third"
+    },
+    {
+      "id": "T29",
+      "title": "Keep the API key out of JSON and YAML encoding of Environment",
+      "layer": "domain",
+      "deps": [
+        "T6"
+      ],
+      "acs": [
+        "AC-11",
+        "AC-15"
+      ],
+      "dod": "Environment.APIKey carries json:\"-\" yaml:\"-\"; a test marshals an ad-hoc Environment to JSON and YAML and asserts the key is absent",
+      "files_hint": [
+        "internal/config/resolve.go",
+        "internal/config/resolve_test.go"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10-third.md",
+      "origin": "review-2026-12-10-third"
+    },
+    {
+      "id": "T30",
+      "title": "De-scope the platform-coverage NFR to the targets CI can run now",
+      "layer": "docs",
+      "deps": [
+        "T14"
+      ],
+      "acs": [],
+      "dod": "spec §6 platform NFR and the test-plan row drop Windows and macOS amd64 (owner decision, review 2026-12-10-third); spec §8 items for macos-13 (#5) and the Windows rename retry (R3) are closed with that reason; ci.yml matrix matches the narrowed NFR",
+      "files_hint": [
+        "docs/features/env-profiles/spec.md",
+        ".github/workflows/ci.yml"
+      ],
+      "file": "docs/features/env-profiles/_review/review-2026-12-10-third.md",
+      "origin": "review-2026-12-10-third"
     }
   ]
 }
