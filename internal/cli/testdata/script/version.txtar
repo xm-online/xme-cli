@@ -1,0 +1,18 @@
+# Skeleton smoke test: the binary boots, prints its version and help.
+
+exec xme version
+stdout '^xme test$'
+stdout '^commit: testcommit$'
+! stderr .
+
+exec xme version --output json
+stdout '"version": "test"'
+
+exec xme --help
+stdout 'Usage:'
+stdout 'version'
+stdout '--interactive'
+
+# Usage errors exit with code 2 and render as JSON under --output json.
+! exec xme version --output json --bogus
+stderr '"code": "usage"'

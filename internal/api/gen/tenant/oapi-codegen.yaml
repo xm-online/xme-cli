@@ -1,0 +1,4 @@
+package: tenant
+generate:
+  client: true
+  models: true

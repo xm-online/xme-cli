@@ -51,6 +51,7 @@ C4Container
 |---|---|---|---|---|
 | entry point | `cmd/xme/` | main | `cmd/xme/main.go` (new) | Calls `cli.Execute()`, maps the returned error to an exit code |
 | commands | `internal/cli/` | ports (Cobra) | `internal/cli/root.go` (new) | Root command, global flags (`--profile`, `--output`, `--interactive`, `--no-color`), one sub-package per command group (`internal/cli/tenant/`) |
+| errors | `internal/cli/clierr/` | ports | returned by every command, mapped in `cmd/xme/main.go` | Typed errors (`Usage`, `Auth`, `NotFound`, `Conflict`) and exit-code mapping |
 | config | `internal/config/` | infra | root `PersistentPreRunE` (new) | Profiles file, active profile resolution, env overrides |
 | auth | `internal/auth/` | app + infra | root `PersistentPreRunE` (new) | Token acquisition (password, client_credentials), refresh, keychain store with file fallback |
 | api | `internal/api/` | infra | constructed per command from profile + token source (new) | Generated client in `internal/api/gen/<service>/`, thin wrapper adding auth transport and error mapping |
@@ -58,6 +59,7 @@ C4Container
 | prompt | `internal/prompt/` | ports | used only when `--interactive` (new) | huh forms and pickers that fill the same input struct as flags |
 | API specs | `api/` | — | `go generate` directives in `internal/api/` (new) | Vendored upstream specs (Swagger 2.0 source + converted OpenAPI 3) |
 | tools | `tools/specconv/` | — | `go generate` (new) | Converts Swagger 2.0 to OpenAPI 3 via kin-openapi `openapi2conv` |
+| integration tests | `test/integration/` | — | build tag `integration` | Opt-in tests against a real environment; empty until the first feature needs it |
 
 ## Conventions (cited — the rules a new feature must match)
 

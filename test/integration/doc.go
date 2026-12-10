@@ -1,0 +1,3 @@
+// Package integration holds opt-in tests against a real XME environment.
+// They compile only with the `integration` build tag: go test -tags integration ./test/integration/...
+package integration
