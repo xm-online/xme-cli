@@ -26,6 +26,6 @@ func NewCmd(deps Deps) *cobra.Command {
 		Use:   "profile",
 		Short: "Manage saved environment profiles",
 	}
-	cmd.AddCommand(newAddCmd(deps), newListCmd(deps), newShowCmd(deps), newUseCmd(deps))
+	cmd.AddCommand(newAddCmd(deps), newListCmd(deps), newShowCmd(deps), newUseCmd(deps), newRemoveCmd(deps))
 	return cmd
 }

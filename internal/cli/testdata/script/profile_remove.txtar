@@ -1,0 +1,39 @@
+env HOME=$WORK/home
+
+exec xme profile add dev https://dev.xme.example.test
+exec xme profile add old https://old.xme.example.test
+
+# AC-08: flags-only without confirmation refuses, exit 2, explains --yes
+! exec xme profile remove old
+stderr '--yes'
+exec xme profile show old
+
+# AC-08: --dry-run reports and leaves the file bytes unchanged; wins over --yes
+cp $HOME/.config/xme/config.yaml before.yaml
+exec xme profile remove old --dry-run
+stdout 'Would remove profile "old" \(https://old.xme.example.test\)'
+exec xme profile remove old --dry-run --yes
+stdout 'Would remove profile "old"'
+cmp $HOME/.config/xme/config.yaml before.yaml
+
+# AC-08: --yes removes and confirms
+exec xme profile remove old --yes
+stdout 'Removed profile "old" \(https://old.xme.example.test\)'
+! stderr .
+! exec xme profile show old
+
+# AC-09: removing the current profile clears it and warns
+exec xme -o json profile remove dev --yes
+stdout '"was_current": true'
+stdout '"code": "profile.current_cleared"'
+exec xme profile list
+! stdout '\*'
+
+# not found, exit 4
+! exec xme profile remove nope --yes
+stderr 'nope'
+
+# AC-09 table warning
+exec xme profile add dev https://dev.xme.example.test
+exec xme profile remove dev --yes
+stderr 'Warning: no current profile; name one with --profile or run "xme profile use <name>"'
