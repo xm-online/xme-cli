@@ -16,6 +16,8 @@ type Deps struct {
 	Prompter prompt.Prompter
 	// Resolve returns the environment through the shared target helper.
 	Resolve func(*cobra.Command) (config.Environment, error)
+	// Sources returns the raw environment selectors from global flags and variables.
+	Sources func() config.Sources
 }
 
 // NewCmd builds the profile command group; subcommands are added by later tasks.
@@ -24,6 +26,6 @@ func NewCmd(deps Deps) *cobra.Command {
 		Use:   "profile",
 		Short: "Manage saved environment profiles",
 	}
-	cmd.AddCommand(newAddCmd(deps), newListCmd(deps), newShowCmd(deps))
+	cmd.AddCommand(newAddCmd(deps), newListCmd(deps), newShowCmd(deps), newUseCmd(deps))
 	return cmd
 }

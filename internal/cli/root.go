@@ -93,6 +93,7 @@ func NewRootCmd(deps Deps, g *GlobalOptions) *cobra.Command {
 		Resolve: func(cmd *cobra.Command) (config.Environment, error) {
 			return ResolveTarget(cmd, deps, g)
 		},
+		Sources: func() config.Sources { return deps.sources(g) },
 	}))
 	return root
 }
