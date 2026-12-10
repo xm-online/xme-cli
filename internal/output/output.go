@@ -90,3 +90,6 @@ func Error(w io.Writer, f Format, code, reason string, err error) {
 	}
 	_, _ = fmt.Fprintf(w, "Error: %v\n", err)
 }
+
+// WarnInsecureAddress is the warning code for an unencrypted (http://) environment address.
+const WarnInsecureAddress = "profile.insecure_address"

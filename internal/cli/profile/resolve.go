@@ -2,7 +2,6 @@ package profile
 
 import (
 	"fmt"
-	"strings"
 	"text/tabwriter"
 
 	"github.com/spf13/cobra"
@@ -44,11 +43,8 @@ func newResolveCmd(deps Deps) *cobra.Command {
 
 func runResolve(deps Deps, opts resolveOptions, env config.Environment) error {
 	var warnings []output.Warning
-	if strings.HasPrefix(strings.ToLower(env.Identity.Address), "http://") {
-		warnings = append(warnings, output.Warning{
-			Code:    warnInsecureAddress,
-			Message: env.Identity.Address + " is not encrypted; credentials sent to it travel in plain text",
-		})
+	if warn, ok := output.InsecureAddressWarning(env.Identity.Address); ok {
+		warnings = append(warnings, warn)
 	}
 	if opts.Format == output.FormatJSON {
 		var name *string

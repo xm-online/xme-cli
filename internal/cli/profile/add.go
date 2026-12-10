@@ -13,8 +13,7 @@ import (
 
 // Warning codes carried in the result's warnings array.
 const (
-	warnInsecureAddress = "profile.insecure_address"
-	warnFileUpgraded    = "profile.file_upgraded"
+	warnFileUpgraded = "profile.file_upgraded"
 )
 
 // fileUpgradedWarning is emitted by every command that rewrote an older-format file (AC-05b).
@@ -113,7 +112,7 @@ func runAdd(deps Deps, opts addOptions) error {
 	var warnings []output.Warning
 	if res.Insecure {
 		warnings = append(warnings, output.Warning{
-			Code:    warnInsecureAddress,
+			Code:    output.WarnInsecureAddress,
 			Message: res.Profile.BaseURL + " is not encrypted; credentials sent to it travel in plain text",
 		})
 	}

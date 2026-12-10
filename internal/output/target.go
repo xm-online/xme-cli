@@ -17,10 +17,18 @@ func Target(w io.Writer, f Format, name, address, sourceLabel string) {
 		name = "ad-hoc"
 	}
 	_, _ = fmt.Fprintf(w, "Target: %s (%s) via %s\n", name, address, sourceLabel)
-	if strings.HasPrefix(strings.ToLower(address), "http://") {
-		Warnings(w, f, []Warning{{
-			Code:    "env.insecure_address",
-			Message: address + " is not encrypted; credentials sent to it travel in plain text",
-		}})
+	if warn, ok := InsecureAddressWarning(address); ok {
+		Warnings(w, f, []Warning{warn})
 	}
+}
+
+// InsecureAddressWarning returns the unencrypted-address warning when address uses http://.
+func InsecureAddressWarning(address string) (Warning, bool) {
+	if !strings.HasPrefix(strings.ToLower(address), "http://") {
+		return Warning{}, false
+	}
+	return Warning{
+		Code:    WarnInsecureAddress,
+		Message: address + " is not encrypted; credentials sent to it travel in plain text",
+	}, true
 }
