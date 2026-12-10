@@ -123,7 +123,7 @@ func TestErrorFormat(t *testing.T) {
 }
 
 func TestInvalidAddressMessageHidesCredentials(t *testing.T) {
-	for _, raw := range []string{"https://u:s3cret@h.example.test", "ftp://s3cret@h.example.test", "https://u:s3cret@h.example.test/?q#f", "u:s3cret@h.example.test"} {
+	for _, raw := range []string{"https://u:s3cret@h.example.test", "ftp://s3cret@h.example.test", "https://u:s3cret@h.example.test/?q#f", "u:s3cret@h.example.test", "https://u:p#s3cret@h.example.test", "https://u:p/s3cret@h.example.test"} {
 		_, _, err := NormalizeAddress(raw)
 		if err == nil {
 			t.Fatalf("%s accepted", raw)
@@ -144,6 +144,16 @@ func TestRedactAddress(t *testing.T) {
 		"https://h.example.test":                  "https://h.example.test",
 		"u:s3cret@h.example.test":                 "***@h.example.test",
 		"":                                        "",
+		// A password holding / ? or # (re-review R1) must still be hidden.
+		"https://u:p#s3cret@h.example.test":        "https://***@h.example.test",
+		"https://u:p?s3cret@h.example.test/gw":     "https://***@h.example.test/gw",
+		"https://u:p/s3cret@h.example.test":        "https://***@h.example.test",
+		"https://u:/s3cret@h.example.test":         "https://***@h.example.test",
+		"https://u:p/a@b#s3cret@h.example.test/gw": "https://***@h.example.test/gw",
+		"https://u#s3cret@h.example.test":          "https://***@h.example.test",
+		"https://h.example.test:8443/a@b":          "https://h.example.test:8443/a@b",
+		"https://[::1]/a@b":                        "https://[::1]/a@b",
+		"https://[::1]:8443/a@b":                   "https://[::1]:8443/a@b",
 	}
 	for in, want := range tests {
 		if got := RedactAddress(in); got != want {

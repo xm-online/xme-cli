@@ -32,7 +32,16 @@ func TestOverrideMessage(t *testing.T) {
 }
 
 func TestOverrideMessageHidesCredentials(t *testing.T) {
-	s := config.Sources{BaseURLFlag: "https://u:s3cret@a.example.test", BaseURLEnv: "https://u:s3cret@b.example.test"}
+	for _, s := range []config.Sources{
+		{BaseURLFlag: "https://u:s3cret@a.example.test", BaseURLEnv: "https://u:s3cret@b.example.test"},
+		{BaseURLFlag: "https://u:p#s3cret@a.example.test", BaseURLEnv: "https://u:p?s3cret@b.example.test"},
+	} {
+		assertOverrideHidesCredentials(t, s)
+	}
+}
+
+func assertOverrideHidesCredentials(t *testing.T, s config.Sources) {
+	t.Helper()
 	for _, src := range []config.Source{config.SourceAddressFlag, config.SourceAddressEnv} {
 		msg := overrideMessage(src, s)
 		if strings.Contains(msg, "s3cret") {

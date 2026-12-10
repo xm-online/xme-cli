@@ -84,20 +84,50 @@ func normalizeAddress(raw string) (addr string, insecure bool, why string) {
 
 // RedactAddress hides credentials embedded in an address (user:secret@) so it can be
 // printed in messages. The rest of the address is kept as typed.
+//
+// A typed secret may contain '/', '?' or '#', which would otherwise end the authority
+// early. When the text before the first '@' cannot be a host[:port] followed by a path
+// (it holds '?' or '#', or its "port" is not a number), it is treated as credentials and
+// everything up to the last '@' is hidden: over-hiding beats leaking.
 func RedactAddress(raw string) string {
 	prefix, rest := "", raw
 	if i := strings.Index(raw, "://"); i >= 0 {
 		prefix, rest = raw[:i+3], raw[i+3:]
 	}
-	end := len(rest)
+	authority := rest
 	if j := strings.IndexAny(rest, "/?#"); j >= 0 {
-		end = j
+		authority = rest[:j]
 	}
-	at := strings.LastIndex(rest[:end], "@")
-	if at < 0 {
+	if at := strings.LastIndex(authority, "@"); at >= 0 {
+		return prefix + "***@" + rest[at+1:]
+	}
+	first := strings.Index(rest, "@")
+	if first < 0 || !looksLikeCredentials(rest[:first], authority) {
 		return raw
 	}
-	return prefix + "***@" + rest[at+1:]
+	return prefix + "***@" + rest[strings.LastIndex(rest, "@")+1:]
+}
+
+// looksLikeCredentials reports whether the text before an '@' found past the authority
+// is a mistyped user:secret rather than host[:port]/path.
+func looksLikeCredentials(beforeAt, authority string) bool {
+	if strings.ContainsAny(beforeAt, "?#") {
+		return true
+	}
+	i := strings.LastIndex(authority, ":")
+	if i < 0 || i < strings.LastIndex(authority, "]") { // no port, or a colon inside an IPv6 literal
+		return false
+	}
+	port := authority[i+1:]
+	if port == "" {
+		return true
+	}
+	for _, r := range port {
+		if r < '0' || r > '9' {
+			return true
+		}
+	}
+	return false
 }
 
 func quote(s string) string { return `"` + s + `"` }

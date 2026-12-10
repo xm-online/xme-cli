@@ -27,7 +27,7 @@
 | T20 | Store-level concurrency test and Windows-safe atomic replace | infra | <TBD lead> | S | T16 | done |
 | T21 | Move latency timing to an opt-in built-binary run and assert resolution p95 | tests | <TBD lead> | S | T14 | done |
 | T22 | Align architecture map with ADR-0003 and close the rename open question | docs | <TBD lead> | S | — | done |
-| T23 | Hide passwords containing / ? # in redacted addresses | domain | <TBD lead> | S | T19 | todo |
+| T23 | Hide passwords containing / ? # in redacted addresses | domain | <TBD lead> | S | T19 | done |
 | T24 | List invalid base_url and unknown-home refusals in cli.md and data-model.md | docs | <TBD lead> | S | T16, T18 | todo |
 | T25 | Disable the test cache for make test-latency | tests | <TBD lead> | S | T21 | todo |
 | T26 | Narrow AC-05b's upgrade notice to older format versions | docs | <TBD lead> | S | T17 | todo |
