@@ -124,7 +124,7 @@ internal/
 ├── cli/
 │   ├── root.go         Deps.Creds removed, Deps.Now added; redactor built from all keys known in this run (flag, env, every stored key); --api-key help: env var for profiles
 │   │                   without a stored key, the flag as the only way to override a stored key (spec §6.1)
-│   ├── envtarget.go    ResolveTarget unchanged; RequireKey(env) → clierr.Auth (auth.key_missing | auth.key_invalid) for callers of the environment
+│   ├── envtarget.go    ResolveTarget unchanged; the key hand-off lives in internal/cli/envkey: envkey.Require(env) → clierr.Auth (auth.key_missing | auth.key_invalid) for callers of the environment
 │   └── profile/        add: all checks, then key prompt under --interactive; profile.key_not_saved warning on --api-key (any mode);
 │                       list/show/resolve: key object; remove: dry-run key line from the entry
 ├── output/

@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/xme-digital/xme-cli/internal/cli/clierr"
+	"github.com/xme-digital/xme-cli/internal/cli/envkey"
 	"github.com/xme-digital/xme-cli/internal/config"
 	"github.com/xme-digital/xme-cli/internal/output"
 )
@@ -126,18 +127,18 @@ func TestReasonPinTable(t *testing.T) {
 		})
 	}
 
-	// login §5: auth reasons come from RequireKey, which commands that call the environment use.
+	// login §5: auth reasons come from envkey.Require, which commands that call the environment use.
 	saved := config.Identity{Kind: config.IdentitySaved, Name: "stage", Address: "https://stage.xme.example.test"}
 	for _, tc := range []struct {
 		reason string
 		env    config.Environment
 	}{
-		{ReasonKeyMissing, config.Environment{Identity: saved, KeyState: config.KeyNone}},
-		{ReasonKeyInvalid, config.Environment{Identity: saved, KeyState: config.KeyInvalid}},
+		{envkey.ReasonMissing, config.Environment{Identity: saved, KeyState: config.KeyNone}},
+		{envkey.ReasonInvalid, config.Environment{Identity: saved, KeyState: config.KeyInvalid}},
 	} {
 		pinned[tc.reason] = true
 		t.Run(tc.reason, func(t *testing.T) {
-			err := RequireKey(tc.env)
+			err := envkey.Require(tc.env)
 			var buf bytes.Buffer
 			output.Error(&buf, output.FormatJSON, clierr.Kind(err), clierr.Reason(err), err)
 			var body struct {
@@ -153,7 +154,7 @@ func TestReasonPinTable(t *testing.T) {
 	}
 
 	// Every reason constant in the code must have a pin row; removed reasons must be gone.
-	declared := declaredReasons(t, "../config/errors.go", "envtarget.go")
+	declared := declaredReasons(t, "../config/errors.go", "envkey/envkey.go")
 	for _, r := range declared {
 		if !pinned[r] {
 			t.Errorf("reason %q is declared in code but has no pin row", r)

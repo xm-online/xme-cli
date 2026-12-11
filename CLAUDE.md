@@ -29,12 +29,12 @@ architecture: `docs/architecture-map.md` and `docs/adr/`. This file restates the
 - `--interactive` runs prompts (`internal/prompt`) that fill **the same struct**; the same run function executes. No separate interactive implementation.
 - Without `--interactive`, missing required input fails with `clierr.Usage` (exit 2). Never prompt implicitly.
 - Destructive commands: confirmation under `--interactive`, `--yes` otherwise, and support `--dry-run`.
-- Environment-targeting commands obtain the environment only via `cli.ResolveTarget(cmd, deps, g)` and the key via `cli.RequireKey(env)`; no command group resolves profiles, addresses, keys or env vars itself.
+- Environment-targeting commands obtain the environment only via `cli.ResolveTarget(cmd, deps, g)` and the key via `envkey.Require(env)` (`internal/cli/envkey`, a leaf package, because groups cannot import `internal/cli`). A group receives `Target func(*cobra.Command) (config.Environment, error)` in its own `Deps`, wired in `root.go` to `cli.ResolveTarget`. No command group resolves profiles, addresses, keys or env vars itself.
 - Dependencies (streams, config, clock `Now`, API client factory) come through `Deps`; no package globals.
 
 ## Errors and exit codes
 
-Wrap with `%w`. Return typed errors from `clierr`: 0 ok, 1 general (untyped), 2 `Usage`, 3 `Auth`, 4 `NotFound`, 5 `Conflict` (also failed precondition). Errors go to stderr; with `--output json` as `{"error":{"code","reason","message"}}` (`reason` optional, omitted when empty; stable machine code such as `env.api_key_missing`, `env.invalid_address`, `auth.key_missing`, `auth.key_invalid`; the two `auth.*` reasons exit 3). Warnings (stderr) include `profile.key_unused` and `profile.key_not_saved`. Known keys are redacted from every error and warning. `cli.Execute` renders them; commands only return them.
+Wrap with `%w`. Return typed errors from `clierr`: 0 ok, 1 general (untyped), 2 `Usage`, 3 `Auth`, 4 `NotFound`, 5 `Conflict` (also failed precondition). Errors go to stderr; with `--output json` as `{"error":{"code","reason","message"}}` (`reason` optional, omitted when empty; stable machine code such as `env.api_key_missing`, `env.invalid_address`, `auth.key_missing`, `auth.key_invalid`; the two `auth.*` reasons exit 3). Warnings go to stderr in table mode and to the `warnings` array of the stdout envelope with `--output json`; they include `profile.key_unused` and `profile.key_not_saved`. Known keys are redacted from every error and warning. `cli.Execute` renders them; commands only return them.
 
 ## Output
 
