@@ -1,0 +1,125 @@
+# xme-cli
+
+`xme` is a command-line interface for XME platform APIs. It is built for three kinds of users:
+
+- **Engineers**: day-to-day work against dev, stage and prod environments.
+- **AI agents**: flags-only input and a stable JSON output contract.
+- **CI pipelines**: no implicit prompts, typed exit codes, keys from environment variables.
+
+Status: early foundation. Environment profiles and API key login are shipped; tenant commands (list, suspend/resume, create) are next. See [docs/roadmap.md](docs/roadmap.md).
+
+## Install
+
+Requires Go 1.27+.
+
+```sh
+make build            # binary at bin/xme
+make install          # go install into $GOBIN
+xme version
+```
+
+## Quick start
+
+```sh
+# Save an environment and its API key (generated in the XME Admin UI).
+# The key is accepted only through the interactive prompt or a pipe, never from a flag.
+xme profile add --interactive
+
+# Or save an address only and provide the key per run
+xme profile add dev https://dev.xme.example.com
+XME_API_KEY=... xme --profile dev profile resolve
+
+# Switch the current profile and inspect the target
+xme profile use dev
+xme profile resolve
+xme profile list -o json
+```
+
+Piped (non-interactive) key setup, one answer per line: name, address, key:
+
+```sh
+printf 'dev\nhttps://dev.xme.example.com\n%s\n' "$KEY" | xme profile add --interactive
+```
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `xme profile add <name> <base-url>` | Save a named environment (`--interactive` also stores a key) |
+| `xme profile list` | List saved profiles |
+| `xme profile show <name>` | Show one profile |
+| `xme profile use <name>` | Make a profile current |
+| `xme profile resolve` | Show the environment commands would target, without calling it |
+| `xme profile remove <name>` | Remove a profile and its stored key (`--yes`, `--dry-run`) |
+| `xme version` | Version, commit and build date |
+| `xme completion <shell>` | Shell completion script |
+
+### Global flags
+
+| Flag | Env | Meaning |
+|---|---|---|
+| `--profile` | `XME_PROFILE` | Saved profile to use |
+| `--base-url` | `XME_BASE_URL` | Ad-hoc environment address (needs an API key) |
+| `--api-key` | `XME_API_KEY` | API key for this run; prefer the env var, the flag is visible in shell history |
+| `-o, --output` | | `table` (default) or `json` |
+| `--interactive` | | Prompt for missing input instead of failing |
+| `--no-color` | | Disable colored output |
+
+## Environments and keys
+
+Profiles live in `~/.xme-cli/config.yaml` (mode `0600`): name, address and, optionally, a stored API key. No keychain, no passwords stored.
+
+Environment precedence: `--profile` > `--base-url` > `XME_BASE_URL` > `XME_PROFILE` > current profile.
+
+Key precedence: `--api-key` > stored key > `XME_API_KEY` (env var used only when the profile has no stored key). Ad-hoc targets (`--base-url` / `XME_BASE_URL`) need `XME_API_KEY` or `--api-key`; that key is never saved.
+
+## Scripting and CI
+
+- **Never prompts implicitly.** Without `--interactive`, missing input fails with exit code 2.
+- **Destructive commands** require `--yes` (or confirmation under `--interactive`) and support `--dry-run`.
+- **Output:** data to stdout, diagnostics to stderr. `-o json` is a stable contract.
+- **Errors** with `-o json` are written to stderr as:
+
+  ```json
+  {"error": {"code": "usage", "reason": "env.api_key_missing", "message": "..."}}
+  ```
+
+  Warnings go to the `warnings` array of the stdout envelope. Known keys are redacted from every error and warning.
+
+| Exit code | Meaning |
+|:---:|---|
+| 0 | OK |
+| 1 | General error |
+| 2 | Usage error (bad or missing input) |
+| 3 | Auth error (`auth.key_missing`, `auth.key_invalid`) |
+| 4 | Not found |
+| 5 | Conflict / failed precondition |
+
+## Development
+
+| Task | Command |
+|---|---|
+| Build | `make build` |
+| Unit + CLI script tests | `make test` |
+| Integration tests (real env, opt-in) | `make test-integration` |
+| Vet + lint | `make lint` |
+| Regenerate API clients | `make generate` |
+| Check generated code is fresh | `make generate-check` |
+| Release snapshot | `make snapshot` |
+
+Layout:
+
+```
+cmd/xme/            entry point, exit code mapping
+internal/cli/       root command, global flags, one sub-package per command group
+internal/config/    profiles file + env overrides
+internal/api/       wrappers over generated clients (internal/api/gen/<service>/)
+internal/output/    table/JSON printers, error rendering
+internal/prompt/    --interactive forms
+api/<service>/      vendored upstream OpenAPI specs
+tools/specconv/     Swagger 2.0 → OpenAPI 3 converter
+```
+
+API clients are generated with oapi-codegen and committed; never edit them by hand. Tests run against `httptest` fakes and testscript files in `internal/cli/testdata/script/`; no real network in `go test ./...`.
+
+Contributor rules: [CLAUDE.md](CLAUDE.md). Architecture: [docs/architecture-map.md](docs/architecture-map.md), decisions in [docs/adr/](docs/adr/).
