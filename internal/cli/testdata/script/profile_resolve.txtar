@@ -5,6 +5,7 @@ env XME_API_KEY=
 
 # AC-12: nothing selected, no profile file
 ! exec xme profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stderr 'no environment selected'
 ! exists home/.xme-cli
 
@@ -12,6 +13,7 @@ stderr 'no environment selected'
 env XME_BASE_URL=https://adhoc-env.xme.example.test/gw
 env XME_API_KEY=secret-key-123
 exec xme profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout 'PROFILE\s+ad-hoc'
 stdout 'ADDRESS\s+https://adhoc-env.xme.example.test/gw'
 stdout 'SOURCE\s+XME_BASE_URL'
@@ -23,6 +25,7 @@ stdout 'SOURCE\s+XME_BASE_URL'
 
 # AC-15: json shape for ad-hoc, no key
 exec xme -o json profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout '"kind": "ad_hoc"'
 stdout '"name": null'
 stdout '"address": "https://adhoc-env.xme.example.test/gw"'
@@ -34,6 +37,7 @@ stdout '"warnings": \[\]'
 # AC-11b: missing key exit 2 naming source and options
 env XME_API_KEY=
 ! exec xme profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stderr 'XME_BASE_URL'
 stderr 'XME_API_KEY'
 stderr '--api-key'
@@ -43,85 +47,110 @@ stderr '--api-key'
 env XME_API_KEY=secret-key-123
 env XME_BASE_URL=ftp://nope
 ! exec xme profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stderr 'XME_BASE_URL'
 ! stderr secret-key-123
 
 # http address warns on stderr
 env XME_BASE_URL=http://plain.xme.example.test
 exec xme profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stderr 'Warning: http://plain.xme.example.test is not encrypted'
 exec xme -o json profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout '"code": "profile.insecure_address"'
 env XME_BASE_URL=
 
 # set up saved profiles
 exec xme profile add cur https://cur.xme.example.test
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 exec xme profile add penv https://penv.xme.example.test
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 exec xme profile add pflag https://pflag.xme.example.test
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 
 # AC-13: precedence walk, removing one source at a time
 env XME_PROFILE=penv
 env XME_BASE_URL=https://aenv.xme.example.test
 env XME_API_KEY=secret-key-123
 exec xme -o json --profile pflag --base-url https://aflag.xme.example.test profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout '"name": "pflag"'
 stdout '"source": "profile_flag"'
 exec xme -o json --base-url https://aflag.xme.example.test profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout '"address": "https://aflag.xme.example.test"'
 stdout '"source": "address_flag"'
 exec xme -o json profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout '"source": "address_env"'
 env XME_BASE_URL=
 exec xme -o json profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout '"name": "penv"'
 stdout '"kind": "saved"'
 stdout '"source": "profile_env"'
 env XME_PROFILE=
 exec xme -o json profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout '"name": "cur"'
 stdout '"source": "current_profile"'
 exec xme profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout 'PROFILE\s+cur'
 stdout 'SOURCE\s+current profile'
 
 # AC-14: missing named profile exit 4 naming source, no fallback
 ! exec xme --profile qa profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stderr 'qa'
 stderr '--profile'
 env XME_PROFILE=ghost
 ! exec xme profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stderr 'ghost'
 stderr 'XME_PROFILE'
 env XME_PROFILE=
 
 # --api-key with a saved winner is valid (login spec §1)
 exec xme --profile cur --api-key k profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 ! stdout 'k$'
 
 # AC-08: key source, state and tail, table and JSON
 cp keys.yaml $HOME/.xme-cli/config.yaml
 env XME_API_KEY=
 exec xme --profile kdev profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout 'KEY\s+stored \x{2026}dev1'
 exec xme -o json --profile kdev profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout '(?s)"key": \{\s+"source": "stored",\s+"state": "stored",\s+"tail": "dev1"'
 exec xme --profile keight profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout 'KEY\s+stored$'
 exec xme -o json --profile keight profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout '(?s)"source": "stored",\s+"state": "stored",\s+"tail": null'
 exec xme --profile kbare profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout 'KEY\s+none$'
 exec xme -o json --profile kbare profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout '(?s)"source": "none",\s+"state": "none",\s+"tail": null'
 # invalid stored key, no flag: succeeds with source none
 exec xme --profile kbad profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout 'KEY\s+none \(stored key invalid\)'
 exec xme -o json --profile kbad profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout '(?s)"source": "none",\s+"state": "invalid",\s+"tail": null'
 # flag wins over stored and over invalid, tail of the flag key, never warned
 exec xme --profile kdev --api-key Fq2Lw8RtYu5Hn4Jc profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout 'KEY\s+flag \x{2026}n4Jc'
 exec xme -o json --profile kbad --api-key Fq2Lw8RtYu5Hn4Jc profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout '(?s)"source": "flag",\s+"state": "invalid",\s+"tail": "n4Jc"'
 ! stdout 'key_unused'
 ! stderr 'key_unused'
@@ -130,26 +159,33 @@ stdout '(?s)"source": "flag",\s+"state": "invalid",\s+"tail": "n4Jc"'
 # XME_API_KEY fills in only when the stored state is none
 env XME_API_KEY=Xv3Bn6Mk9Pq2Wd7Z
 exec xme --profile kbare profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout 'KEY\s+XME_API_KEY \x{2026}Wd7Z'
 exec xme -o json --profile kbare profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout '(?s)"source": "env",\s+"state": "none",\s+"tail": "Wd7Z"'
 exec xme --profile kdev profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout 'KEY\s+stored \x{2026}dev1'
 exec xme --profile kbad profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout 'KEY\s+none \(stored key invalid\)'
 ! stdout 'Xv3Bn6'
 ! stderr 'Xv3Bn6'
 # ad-hoc: state none, tail of the per-run key
 env XME_BASE_URL=https://adhoc2.xme.example.test
 exec xme -o json profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout '(?s)"source": "env",\s+"state": "none",\s+"tail": "Wd7Z"'
 env XME_BASE_URL=
 env XME_API_KEY=
 exec xme --base-url https://adhoc3.xme.example.test --api-key abcd5678 profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout 'KEY\s+flag$'
 ! stdout 'abcd56'
 ! stderr 'abcd56'
 exec xme -o json --base-url https://adhoc3.xme.example.test --api-key abcd5678 profile resolve
+keyleak secret-key-123 Zq7mNp3xK9vdev1 abcde1234 abcd5678 Fq2Lw8RtYu5Hn4Jc Xv3Bn6Mk9Pq2Wd7Z
 stdout '(?s)"source": "flag",\s+"state": "none",\s+"tail": null'
 ! stdout 'abcd56'
 

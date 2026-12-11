@@ -4,6 +4,8 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -35,5 +37,51 @@ func TestMain(m *testing.M) {
 
 // TestScripts runs the end-to-end CLI scripts in testdata/script.
 func TestScripts(t *testing.T) {
-	testscript.Run(t, testscript.Params{Dir: "testdata/script"})
+	testscript.Run(t, testscript.Params{
+		Dir:  "testdata/script",
+		Cmds: map[string]func(ts *testscript.TestScript, neg bool, args []string){"keyleak": cmdKeyLeak},
+	})
+}
+
+// minLeakLen is the shortest key fragment that counts as a leak; the 4-character
+// tail shown in list, show and resolve stays below it (login spec AC-08, NFR key leakage).
+const minLeakLen = 6
+
+// cmdKeyLeak implements `keyleak <key>...`: it fails when any substring of
+// minLeakLen or more characters of a key is in the last stdout or stderr.
+// `! keyleak` inverts it and is used only to self-test the scan.
+func cmdKeyLeak(ts *testscript.TestScript, neg bool, args []string) {
+	if len(args) == 0 {
+		ts.Fatalf("usage: keyleak key...")
+	}
+	var found []string
+	for _, name := range []string{"stdout", "stderr"} {
+		out := ts.ReadFile(name)
+		for _, key := range args {
+			if frag := leakedFragment(out, key); frag != "" {
+				found = append(found, name+" contains a "+strconv.Itoa(len(frag))+"-character fragment of a key")
+			}
+		}
+	}
+	if neg {
+		if len(found) == 0 {
+			ts.Fatalf("keyleak: expected a leak, found none")
+		}
+		return
+	}
+	if len(found) > 0 {
+		ts.Fatalf("keyleak: %s", strings.Join(found, "; "))
+	}
+}
+
+// leakedFragment returns a substring of key, at least minLeakLen long, present
+// in out, or "". Checking every window of minLeakLen suffices: any longer
+// shared substring contains one.
+func leakedFragment(out, key string) string {
+	for i := 0; i+minLeakLen <= len(key); i++ {
+		if frag := key[i : i+minLeakLen]; strings.Contains(out, frag) {
+			return frag
+		}
+	}
+	return ""
 }

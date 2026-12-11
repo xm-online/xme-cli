@@ -7,6 +7,7 @@ cp bad.yaml before.yaml
 env XME_BASE_URL=https://stage.xme.example.test/gw
 env XME_API_KEY=adhoc-key-1234567
 exec xme profile resolve -o json
+keyleak adhoc-key-1234567
 stdout '"kind": "ad_hoc"'
 stdout '"address": "https://stage.xme.example.test/gw"'
 stdout '"source": "address_env"'
@@ -17,6 +18,7 @@ cmp $HOME/.xme-cli/config.yaml before.yaml
 env XME_BASE_URL=
 env XME_API_KEY=
 ! exec xme profile list -o json
+keyleak adhoc-key-1234567
 stderr '"reason": "profile.file_malformed"'
 cmp $HOME/.xme-cli/config.yaml before.yaml
 
