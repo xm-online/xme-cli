@@ -223,6 +223,173 @@ sequenceDiagram
 
 Summary: interactive add always ends with the hidden key prompt, repeated until the key is one unbroken line. Aborting saves nothing. The store writes the key with its binding atomically, and the confirmation never shows the key.
 
+### Flow 3: add a profile in flags-only mode (US-01, AC-03)
+
+```mermaid
+sequenceDiagram
+    actor Caller as Engineer / AI agent
+    participant Client as <client>
+    participant Service as <service>
+    participant Store as <data-store>
+    Note over Caller,Store: Precondition: no interactive flag, name and address given
+    Caller->>Client: add profile with name and address, maybe with key flag
+    Client->>Service: add profile without key
+    Service->>Store: load profiles
+    Store-->>Service: profiles
+    alt name taken or input invalid
+        Service-->>Client: rejection as in env-profiles
+        Client-->>Caller: error, nothing saved
+    else valid
+        Note over Service,Store: persists profile without key, atomic replace
+        Service->>Store: write profiles
+        Service-->>Client: added
+        alt key flag was given
+            Client-->>Caller: added, plus warning that keys are saved only in interactive mode
+        else no key flag (env var set or not)
+            Client-->>Caller: added, no key warning
+        end
+    end
+    Note over Caller,Store: Postcondition: profile saved without key, key flag value never written
+```
+
+Summary: flags-only add saves the profile without a key, as in env-profiles. A key given by flag is never saved; the command still succeeds and returns the "keys are saved only in interactive mode" warning, also in machine-readable output. A set environment variable does not trigger that warning.
+
+### Flow 4: list, show and resolve with key state (US-04, AC-08)
+
+```mermaid
+sequenceDiagram
+    actor Caller as Engineer / AI agent
+    participant Client as <client>
+    participant Service as <service>
+    participant Store as <data-store>
+    alt list or show
+        Caller->>Client: list profiles, or show one by name
+        Client->>Service: read profiles
+        Service->>Store: load profiles
+        Store-->>Service: entries with key and binding
+        Service->>Service: derive key state per profile (binding check, Flow 6)
+        Service-->>Client: names, addresses, key state, tail if stored and longer than 8, unbound reason
+        Client-->>Caller: table or machine-readable output, no other key characters
+    else resolve
+        Caller->>Client: resolve, with any flags and env vars
+        Client->>Service: resolve target (Flow 1)
+        Service-->>Client: environment, key source, key state, chosen key
+        Client->>Client: compute tail of the chosen key
+        Client-->>Caller: identity, address, source, state, tail, an unbound key gives source none and succeeds
+    end
+```
+
+Summary: list and show load the file, derive each profile's key state through the binding check, and print stored, unbound (with its reason) or none, with the last 4 characters only for a stored key longer than 8 characters. Resolve runs the same resolver as every command and shows the key source, the state and the tail of whichever key was chosen; a profile with an unbound key resolves successfully with source none.
+
+### Flow 5: remove a profile with a stored key (US-05, AC-10)
+
+```mermaid
+sequenceDiagram
+    actor Engineer
+    participant Client as <client>
+    participant Service as <service>
+    participant Store as <data-store>
+    Engineer->>Client: remove profile (confirmation, yes flag or dry-run flag)
+    Client->>Service: remove name
+    Service->>Store: load profiles
+    Store-->>Service: profiles
+    alt name not found
+        Service-->>Client: not found
+        Client-->>Engineer: not found naming the profile
+    else dry run
+        Service-->>Client: profile and whether a stored key would be removed (read from the entry)
+        Client-->>Engineer: preview, nothing changed
+    else confirmed
+        Note over Service,Store: persists profiles without the entry (key goes with it), atomic replace, temp file removed
+        Service->>Store: write profiles
+        Service-->>Client: removed, key removed with it
+        Client-->>Engineer: confirmation
+    end
+    Note over Engineer,Store: Postcondition: no copy of the key left in the profile folder
+```
+
+Summary: removing a profile rewrites the file without its entry, so the key goes in the same atomic write and no temporary copy is left. The dry run reads the entry, reports that a stored key would be removed and changes nothing. There is no separate credential store and no "not discarded" failure branch (ADR-0001).
+
+### Flow 6: binding check of a stored key (US-06, AC-11, AC-12)
+
+```mermaid
+sequenceDiagram
+    participant Service as <service>
+    participant Store as <data-store>
+    Service->>Store: load winning profile entry
+    Store-->>Service: name, address, key, saved-for record
+    alt key blank or absent
+        Service->>Service: state none, env var may fill in
+    else no saved-for record (written by hand)
+        Service->>Service: state unbound, reason no binding record
+    else key breaks the key rules
+        Service->>Service: state unbound, reason invalid key
+    else saved-for name differs ignoring letter case (rename or copy)
+        Service->>Service: state unbound, reason saved for a different name
+    else saved-for address differs after normalization (address edit or copy)
+        Service->>Service: state unbound, reason saved for a different address
+    else record matches (key text may have been replaced by hand)
+        Service->>Service: state stored, key usable
+    end
+    Note over Service: only the state and reason leave this step, never the key text
+```
+
+Summary: the binding check runs in memory on every load of an entry. A blank key means no key. A missing saved-for record, a key breaking the key rules, a different name (compared ignoring letter case) or a different normalized address make the key unbound, each with its own reason. A matching record keeps the key usable even when the key text was replaced by hand. Only the state and reason leave the check; other profiles are unaffected.
+
+### Cross-cutting: redaction on error paths (US-04, AC-09)
+
+```mermaid
+sequenceDiagram
+    actor Caller as Engineer / AI agent / CI pipeline
+    participant Client as <client>
+    participant Service as <service>
+    participant Store as <data-store>
+    participant Target as <external-system>
+    Caller->>Client: runs any command
+    Client->>Service: resolve or read profiles
+    Service->>Store: load profiles
+    alt file unreadable, malformed or rejected
+        Store-->>Service: parse problem
+        Service-->>Client: error with line, profile name and rule only, no parser text
+        Client-->>Caller: error, no key characters
+    else loaded
+        Store-->>Service: profiles
+        Service-->>Client: environment with chosen key
+        opt command calls the environment (step 4)
+            Client->>Target: request with the key
+            Target-->>Client: failure whose text may echo the key
+        end
+        Client->>Client: redact every full key known in this run from error and warning text
+        Client-->>Caller: output or error, no key characters beyond the allowed tail
+    end
+```
+
+Summary: file problems are reported by line, profile name and rule, never with the parser's own message, so a file that fails to parse cannot leak a key the run does not know. Otherwise every error and warning passes through the redactor, which removes each full key value known in this run (flag, env var, stored), including a key echoed back by the environment. The key-leak scan in CI checks all of these paths.
+
+### Coverage
+
+| User story | Flows |
+|---|---|
+| US-01 | Flow 2, Flow 3 |
+| US-02 | Flow 1 |
+| US-03 | Flow 1 |
+| US-04 | Flow 4, Cross-cutting: redaction |
+| US-05 | Flow 5 |
+| US-06 | Flow 6, Flow 1 (unbound branch) |
+
+| AC | Shown in |
+|---|---|
+| AC-01, AC-02 | Flow 2 (key prompt loop, abort branch) |
+| AC-03 | Flow 3 |
+| AC-04, AC-05, AC-06, AC-07 | Flow 1 (stored, flag, env var, no-key branches) |
+| AC-08 | Flow 4 |
+| AC-09 | Cross-cutting: redaction |
+| AC-10 | Flow 5 |
+| AC-11, AC-12 | Flow 6 (plus Flow 1 unbound branch) |
+| AC-13 | Non-runtime: architectural rule (ADR-0003, single resolver through `ResolveTarget`), verified in review; Flow 1 is the shared path |
+
+**Flags for design:** flows 3 to 7 use the generic participants (`<client>` = command layer, `<service>` = resolver / profile store, `<data-store>` = saved profiles file, `<external-system>` = XME environment gateway). No new participants, no new ADR-worthy decisions. Data-model hint: the only persisted change is the optional key and saved-for fields on the profile entry (Flows 2, 3, 5); no index concept applies (small YAML file, whole-file load).
+
 ## 7. Deployment view
 
 <!-- N/A: reuses existing deployment unit, no infra change. The CLI ships as the existing GoReleaser binaries (darwin/linux/windows × amd64/arm64); the profile file it already creates now also holds keys. -->
