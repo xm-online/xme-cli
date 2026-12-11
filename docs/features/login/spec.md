@@ -175,3 +175,62 @@ Committed approach: an Engineer saves the API key of a profile once, as the last
 - [ ] Are partial or truncated echoes of a key in environment responses also removed before printing, and how? Default now: only full key values are removed. — owner: CLI lead, due: before the step 4 (list tenants) spec, when the gateway's error format is known
 - [x] Resolved in api 2026-12-11: warning `profile.key_unused`, exit unchanged ([contracts/cli.md](./contracts/cli.md) §3). Was: What does `--api-key` do on profile commands that target no environment (list, show, use, remove): ignored silently or a warning? Default now: ignored silently. — owner: CLI lead, due: before sdd:api login
 - [ ] Carried from env-profiles §8 (due "before the step 3 spec"): error-reason pin table; `env.api_key_unused` AC (now reversed by this spec); missing tests for env-profiles AC-10, AC-11, AC-16, AC-18; typed reason for a failed dry-run credentials check (T4-1). Default now: resolve in this feature's tasks; T4-1 no longer applies (credential store retired, ADR-0001). — owner: CLI lead, due: before sdd:tasks login
+
+## Test plan
+
+> Size S, route standard: inline plan. Surface `cli` only (no UI tiers). `implement` reads the Level column as authoritative. Levels in this repo (same as env-profiles): **unit** = pure rules and command logic with injected streams and a scripted prompter, no file or network I/O; **integration** = profile store and file layer against a real throwaway home folder per test (never a mocked file); **e2e** = one scripted in-process `xme` scenario per user story, asserting stdout, stderr, exit code and JSON fields (JSON shape checks folded in, no separate contract suite); **load** = timing benchmark for the numeric §6 NFR. Every e2e scenario that uses a test key runs the shared key-leak scan after each command (QG-1).
+
+### AC coverage
+
+| AC (spec.md §5) | Test name (intent-based) | Level | Expected outcome |
+|---|---|---|---|
+| AC-01 | interactive add stores the key after all other checks | unit | scripted name, address, key: profile saved with key; key prompt shown even when name and address were given up front; confirmation says a key is stored; key never written to any stream |
+| AC-01 | duplicate or invalid input fails before the key prompt | unit | duplicate name, invalid name or address, unreadable file each fail with the env-profiles outcome and the key prompt is never shown |
+| AC-01 | aborting at the key prompt saves nothing | unit | abort and end of input both exit non-zero, untyped; file absent or byte-identical |
+| AC-01 | engineer adds a profile with a piped key (US-01 scenario) | e2e | key piped on input is accepted; list shows key stored with its tail; key flag given alongside is not saved and the "saved only in interactive mode" warning appears |
+| AC-02 | blank or broken key is rejected and asked again | unit | blank, inner space, tab, line break, control and non-printable characters rejected with the "one unbroken line" message and re-asked; surrounding spaces and line breaks trimmed and accepted |
+| AC-03 | flags-only add never saves a key | unit | profile saved without key; with the key flag: success plus the warning, also in machine-readable output; with only the environment variable set: no warning |
+| AC-03 | AI agent adds a profile flags-only with a key flag (US-01 scenario) | e2e | JSON result carries the warning; file holds no key |
+| AC-04 | stored key wins over the environment variable | unit | for profile flag, profile variable and current profile: stored key presented, source stored, no warning, environment variable ignored |
+| AC-04 | engineer targets a keyed profile with a different key exported (US-02 scenario) | e2e | resolve in table and JSON reports source stored and the stored key's tail, not the exported key's |
+| AC-05 | key flag wins for any winner and is used as given | unit | saved (keyed, keyless, invalid) and ad-hoc winners: flag key presented unchanged even with inner spaces, source flag, file unchanged |
+| AC-06 | environment variable fills in for a profile without a stored key | unit | keyless profile: environment key presented as given, source environment variable |
+| AC-07 | no key at all fails as an authentication problem | unit | a command that calls the environment fails as authentication, names the profile, lists re-add interactively, key flag and environment variable; list, show, use and resolve still succeed |
+| AC-08 | key state, tail and source are shown and nothing more | unit | stored key longer than 8: tail of last 4; 8 or fewer: no tail; invalid: no tail; ad-hoc: state none; resolve tail follows the chosen key for every source; invalid key without flag resolves with source none |
+| AC-08 | engineer lists, shows and resolves keyed and keyless profiles (US-04 scenario) | e2e | table and JSON match the contract; key flag on list, show, use and remove gives the "not used by this command" warning |
+| AC-09 | redactor removes every known key | unit | flag key, environment key and every stored key (valid or invalid) replaced in error and warning text, also when repeated or when one key contains another |
+| AC-09 | file errors never quote the parser or a key | integration | malformed, unreadable and rejected files with keys on the broken line: message names file, line, profile and rule; no 6+ character substring of any key |
+| AC-09 | no key reaches any output on any path (US-04 scenario) | e2e | key-leak scan over malformed file, invalid key, failing command with flag key, environment response echoing the key: zero hits in both formats |
+| AC-10 | removal drops the key with the profile | integration | after removal no file in the profile folder contains the key; dry run reports a stored key would be removed (also for an invalid key) and changes nothing |
+| AC-10 | engineer removes a keyed profile (US-05 scenario) | e2e | dry run reports the stored key; removal confirms; re-added flags-only profile has key state none |
+| AC-13 | only the shared resolver hands out the key | unit | the resolver is constructed only by the shared target helper; a test command receives the key with the environment |
+| AC-14 | invalid stored key is never presented | unit | hand-edited key with inner space or non-text value: not presented, environment variable does not fill in, key flag still wins; a command calling the environment fails as authentication saying the stored key is invalid with remedies; blank stored key counts as no key |
+| AC-14 | invalid key affects only its own profile | integration | file with one invalid and one valid key loads with 0 errors; the other profile keeps its stored key |
+| AC-15 | add writes exactly the four fields | integration | interactive and flags-only add write name, address, key when saved and the creation date in UTC from a fixed clock; unknown keys kept on rewrite; creation date in no output |
+| AC-15 | creation date and hand-edited keys on load | integration | missing or unparsable date ignored, never back-filled; hand-replaced or hand-added valid key used as stored |
+
+### Edge cases / error paths
+
+- Every error reason in both CLI contracts maps to its exit code and machine-readable envelope, including the two new authentication reasons; removed reasons are absent → unit table (env-profiles carried item).
+- Key of exactly 8 vs 9 characters → no tail vs tail → unit.
+- Piped input: blank line then a valid key → second line accepted; input ends before a valid key → nothing saved → unit.
+- File with stored keys loaded and rewritten by a loader shaped like the shipped env-profiles release → 0 errors, key and date kept unchanged → integration.
+- Ad-hoc target with a malformed profile file present → file not read, command succeeds (env-profiles carried AC-11) → e2e.
+- Interrupted save while adding a keyed profile → original file unchanged, no leftover temporary file → integration.
+- Folder and file permissions owner-only after adding a key → integration (skipped where the OS has no such modes).
+
+### Test data
+
+- Seed: fixture files `v1-with-keys.yaml` and `v1-hand-edited-key.yaml` (data-model.md §Test fixtures) plus the env-profiles v1 fixtures unchanged; keys are obvious test strings, addresses on `example.test`; fixed clock injected for creation dates.
+- Integration dependency: a real throwaway home folder per test, never a mocked file.
+- Cleanup boundary: per test (temporary folder removed by the test harness).
+
+### NFR validation (load)
+
+- Key resolution overhead p95 ≤ 20 ms per command, no network → scenario: 1,000 in-process resolutions across saved keyed, keyless, invalid and ad-hoc winners with a 20-profile file; assert p95 ≤ 20 ms and zero network calls (extends the existing latency benchmark).
+- Key leakage, file protection and format compatibility carry numbers but are correctness checks, covered above (unit, integration, e2e), not load.
+
+### CI placement
+
+- On every PR: unit, integration, e2e (in-process, seconds) and the key-leak scan.
+- On every PR as well: the p95 benchmark (cheap, in-process); permission tests on the 3 OS/arch targets in the existing matrix.
