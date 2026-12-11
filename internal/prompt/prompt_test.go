@@ -182,6 +182,114 @@ func TestFakeSecret(t *testing.T) {
 	}
 }
 
+func pipedHuh(input string) (*prompt.Huh, *strings.Builder, *strings.Builder) {
+	var out, errOut strings.Builder
+	return prompt.NewHuh(output.Streams{In: strings.NewReader(input), Out: &out, ErrOut: &errOut}), &out, &errOut
+}
+
+func TestHuhPipedSharedReader(t *testing.T) {
+	h, out, errOut := pipedHuh("dev\nhttps://dev.example.test\nbeta\nYES\nSecretKey123\n")
+	name, err := h.Text("Profile name", nonEmpty)
+	if err != nil || name != "dev" {
+		t.Fatalf("name = %q, %v", name, err)
+	}
+	addr, err := h.Text("Address", nil)
+	if err != nil || addr != "https://dev.example.test" {
+		t.Fatalf("addr = %q, %v", addr, err)
+	}
+	sel, err := h.Select("Profile", []string{"alpha", "beta"})
+	if err != nil || sel != "beta" {
+		t.Fatalf("select = %q, %v", sel, err)
+	}
+	ok, err := h.Confirm("Sure?")
+	if err != nil || !ok {
+		t.Fatalf("confirm = %v, %v", ok, err)
+	}
+	key, err := h.Secret("API key", noSpaces)
+	if err != nil || key != "SecretKey123" {
+		t.Fatalf("key = %q, %v", key, err)
+	}
+	for _, v := range []string{"dev", "https://dev.example.test", "beta", "SecretKey123"} {
+		if strings.Contains(out.String(), v) || strings.Contains(errOut.String(), v) {
+			t.Fatalf("answer %q echoed: Out=%q ErrOut=%q", v, out.String(), errOut.String())
+		}
+	}
+}
+
+func TestHuhPipedTextRetry(t *testing.T) {
+	h, _, errOut := pipedHuh("\ngood\n")
+	got, err := h.Text("Name", nonEmpty)
+	if err != nil || got != "good" {
+		t.Fatalf("got %q, %v", got, err)
+	}
+	if errOut.Len() == 0 {
+		t.Fatal("validation error not printed to ErrOut")
+	}
+}
+
+func TestHuhPipedSelectRetry(t *testing.T) {
+	h, _, errOut := pipedHuh("nope\nalpha\n")
+	got, err := h.Select("Profile", []string{"alpha", "beta"})
+	if err != nil || got != "alpha" {
+		t.Fatalf("got %q, %v", got, err)
+	}
+	if errOut.Len() == 0 {
+		t.Fatal("error line not printed to ErrOut")
+	}
+}
+
+func TestHuhPipedConfirm(t *testing.T) {
+	tests := []struct {
+		input string
+		want  bool
+	}{{"y\n", true}, {"Yes\n", true}, {"n\n", false}, {"NO\n", false}, {"maybe\nn\n", false}, {"maybe\ny\n", true}}
+	for _, tt := range tests {
+		h, _, _ := pipedHuh(tt.input)
+		got, err := h.Confirm("Sure?")
+		if err != nil || got != tt.want {
+			t.Fatalf("%q: got %v, %v", tt.input, got, err)
+		}
+	}
+}
+
+func TestHuhPipedEOFAborts(t *testing.T) {
+	h, _, _ := pipedHuh("")
+	if _, err := h.Text("Name", nil); !errors.Is(err, prompt.ErrAborted) {
+		t.Fatalf("Text err = %v", err)
+	}
+	if _, err := h.Select("P", []string{"a"}); !errors.Is(err, prompt.ErrAborted) {
+		t.Fatalf("Select err = %v", err)
+	}
+	if _, err := h.Confirm("?"); !errors.Is(err, prompt.ErrAborted) {
+		t.Fatalf("Confirm err = %v", err)
+	}
+	h, _, _ = pipedHuh("bad\n")
+	if _, err := h.Text("Name", func(string) error { return errors.New("no") }); !errors.Is(err, prompt.ErrAborted) {
+		t.Fatalf("Text rejected then EOF err = %v", err)
+	}
+}
+
+func TestHuhPipedLineTooLong(t *testing.T) {
+	long := strings.Repeat("k", 4097)
+	for name, call := range map[string]func(h *prompt.Huh) error{
+		"secret": func(h *prompt.Huh) error { _, err := h.Secret("K", nil); return err },
+		"text":   func(h *prompt.Huh) error { _, err := h.Text("T", nil); return err },
+	} {
+		h, out, errOut := pipedHuh(long + "\n")
+		err := call(h)
+		if !errors.Is(err, prompt.ErrLineTooLong) {
+			t.Fatalf("%s: err = %v", name, err)
+		}
+		if strings.Contains(err.Error(), "kkkk") || strings.Contains(out.String()+errOut.String(), "kkkk") {
+			t.Fatalf("%s: line content leaked", name)
+		}
+	}
+	h, _, _ := pipedHuh(strings.Repeat("k", 4096) + "\n")
+	if got, err := h.Text("T", nil); err != nil || len(got) != 4096 {
+		t.Fatalf("exactly at cap: len=%d err=%v", len(got), err)
+	}
+}
+
 func TestFakeSecretConsumesInOrderAndAbort(t *testing.T) {
 	f := &prompt.Fake{Secrets: []string{"one", "two"}}
 	for _, want := range []string{"one", "two"} {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/charmbracelet/huh"
@@ -38,6 +39,9 @@ func (h *Huh) run(f huh.Field) error {
 
 // Text asks for free text; huh re-asks with the validation message while validate rejects.
 func (h *Huh) Text(title string, validate func(string) error) (string, error) {
+	if !isTerminal(h.streams.In) {
+		return h.pipedLine(validate)
+	}
 	var v string
 	in := huh.NewInput().Title(title).Value(&v)
 	if validate != nil {
@@ -54,6 +58,14 @@ func (h *Huh) Select(title string, options []string) (string, error) {
 	if len(options) == 0 {
 		return "", errors.New("prompt: no options to select from")
 	}
+	if !isTerminal(h.streams.In) {
+		return h.pipedLine(func(s string) error {
+			if slices.Contains(options, s) {
+				return nil
+			}
+			return fmt.Errorf("answer must be one of: %s", strings.Join(options, ", "))
+		})
+	}
 	var v string
 	sel := huh.NewSelect[string]().Title(title).Options(huh.NewOptions(options...)...).Value(&v)
 	if err := h.run(sel); err != nil {
@@ -64,6 +76,19 @@ func (h *Huh) Select(title string, options []string) (string, error) {
 
 // Confirm asks a yes/no question.
 func (h *Huh) Confirm(title string) (bool, error) {
+	if !isTerminal(h.streams.In) {
+		a, err := h.pipedLine(func(s string) error {
+			switch strings.ToLower(s) {
+			case "y", "yes", "n", "no":
+				return nil
+			}
+			return errors.New("answer y or n")
+		})
+		if err != nil {
+			return false, err
+		}
+		return strings.HasPrefix(strings.ToLower(a), "y"), nil
+	}
 	var v bool
 	if err := h.run(huh.NewConfirm().Title(title).Value(&v)); err != nil {
 		return false, err
@@ -86,6 +111,12 @@ func (h *Huh) Secret(title string, validate func(string) error) (string, error) 
 		}
 		return v, nil
 	}
+	return h.pipedLine(validate)
+}
+
+// pipedLine reads one line at a time from a non-terminal In until validate (may be nil)
+// accepts one; a rejection is printed to ErrOut. Nothing read is echoed. End of input aborts.
+func (h *Huh) pipedLine(validate func(string) error) (string, error) {
 	for {
 		line, ok, err := readLine(h.streams.In)
 		if err != nil {
@@ -109,6 +140,9 @@ func isTerminal(r io.Reader) bool {
 	return ok && term.IsTerminal(f.Fd())
 }
 
+// maxLineBytes caps one piped line.
+const maxLineBytes = 4096
+
 // readLine reads one line byte by byte so later lines stay unread on a shared reader.
 // ok is false when the input ended with nothing read.
 func readLine(r io.Reader) (line string, ok bool, err error) {
@@ -120,6 +154,9 @@ func readLine(r io.Reader) (line string, ok bool, err error) {
 			ok = true
 			if buf[0] == '\n' {
 				break
+			}
+			if sb.Len() >= maxLineBytes {
+				return "", false, ErrLineTooLong
 			}
 			sb.WriteByte(buf[0])
 		}

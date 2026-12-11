@@ -6,6 +6,10 @@ import "errors"
 // Callers exit non-zero and save nothing.
 var ErrAborted = errors.New("prompt aborted")
 
+// ErrLineTooLong is returned when a piped answer exceeds the line length cap (4 KiB).
+// Its message never contains the line.
+var ErrLineTooLong = errors.New("input line too long")
+
 // Prompter asks for interactive input. It is only used under --interactive and
 // fills the same options structs that flags fill.
 type Prompter interface {

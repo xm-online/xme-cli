@@ -11,8 +11,7 @@ stdout 'Added profile "dev" \(https://dev.xme.example.test\) with a stored key, 
 grep 'api_key: zq81-Lm0Tx7vBd3Rk' $HOME/.xme-cli/config.yaml
 grep 'create_date: 2026-12-11T10:00:00Z' $HOME/.xme-cli/config.yaml
 
-# AC-01: with name and address as arguments, the piped key is read and stored (JSON output).
-# Name and address prompts are terminal-only (huh form), so they are not piped.
+# AC-01: with name and address as arguments, the piped key is read and stored (JSON output). Name and address given as arguments.
 stdin json_key.txt
 exec xme -o json profile add prompted https://prompted.xme.example.test --interactive
 keyleak zq81-Lm0Tx7vBd3Rk qp7R-vXc5Yh8Tk2Nw mB6s-Dz4Gu1Ea9Lf uV3c-Pq8Rn5Jd0Ae gH5t-Ys1Wb6Lm4Qc fl4g-Ww9Hy2NcPe6u en7v-Zk2Ms6Bq1Tx
