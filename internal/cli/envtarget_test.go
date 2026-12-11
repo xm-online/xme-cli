@@ -16,7 +16,7 @@ import (
 func targetDeps(t *testing.T, env map[string]string) (Deps, *bytes.Buffer) {
 	t.Helper()
 	dir := t.TempDir()
-	st := config.NewProfileStore(dir, nil)
+	st := config.NewProfileStore(dir)
 	if _, err := st.Add("dev", "https://dev.xme.example.test"); err != nil {
 		t.Fatal(err)
 	}

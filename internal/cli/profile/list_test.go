@@ -11,7 +11,7 @@ import (
 
 func seed(t *testing.T, h *harness) {
 	t.Helper()
-	s := config.NewProfileStore(h.dir, nil)
+	s := config.NewProfileStore(h.dir)
 	for _, p := range [][2]string{{"dev", "https://dev.xme.example.test"}, {"prod", "https://prod.xme.example.test"}} {
 		if _, err := s.Add(p[0], p[1]); err != nil {
 			t.Fatal(err)

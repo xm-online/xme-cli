@@ -29,8 +29,6 @@ type Deps struct {
 	Getenv func(string) string
 	// ConfigDir is the directory holding the profile file.
 	ConfigDir string
-	// Creds is the credential store profile commands consult; nil holds none.
-	Creds config.CredentialStore
 	// Prompter asks for input under --interactive.
 	Prompter prompt.Prompter
 }
@@ -87,7 +85,7 @@ func NewRootCmd(deps Deps, g *GlobalOptions) *cobra.Command {
 	root.AddCommand(profile.NewCmd(profile.Deps{
 		Streams: deps.Streams,
 		Store: func() *config.ProfileStore {
-			return config.NewProfileStore(deps.ConfigDir, deps.Creds)
+			return config.NewProfileStore(deps.ConfigDir)
 		},
 		Prompter: deps.Prompter,
 		Resolve: func(cmd *cobra.Command) (config.Environment, error) {

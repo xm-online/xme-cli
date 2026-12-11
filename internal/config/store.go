@@ -7,16 +7,12 @@ import (
 
 // ProfileStore is the use-case layer over the profile file in dir.
 type ProfileStore struct {
-	dir   string
-	creds CredentialStore
+	dir string
 }
 
-// NewProfileStore returns a store for the profile file in dir. A nil creds holds no credentials.
-func NewProfileStore(dir string, creds CredentialStore) *ProfileStore {
-	if creds == nil {
-		creds = NoopCredentialStore{}
-	}
-	return &ProfileStore{dir: dir, creds: creds}
+// NewProfileStore returns a store for the profile file in dir.
+func NewProfileStore(dir string) *ProfileStore {
+	return &ProfileStore{dir: dir}
 }
 
 // AddResult describes a saved profile.
@@ -75,10 +71,6 @@ func notFound(name string, f *File) *Error {
 		msg += "; existing profiles: " + strings.Join(names, ", ")
 	}
 	return &Error{Kind: KindNotFound, Reason: ReasonNotFound, Msg: msg}
-}
-
-func identityOf(p Profile) Identity {
-	return Identity{Kind: IdentitySaved, Name: p.Name, Address: p.BaseURL}
 }
 
 // Add validates and saves a new profile; the first profile becomes current.
@@ -156,9 +148,8 @@ func (s *ProfileStore) SetCurrent(name string) (SetCurrentResult, error) {
 	return SetCurrentResult{Profile: f.Profiles[i], Upgraded: upgraded}, nil
 }
 
-// Remove deletes a profile and discards its credentials. With dryRun it only reports
-// the profile and whether credentials exist. If the discard fails after the profile
-// was removed, the result is still returned together with a credentials_not_discarded error.
+// Remove deletes a profile; its key is part of the entry and goes in the same write.
+// With dryRun it only reports the profile and whether a stored key would be removed.
 func (s *ProfileStore) Remove(name string, dryRun bool) (RemoveResult, error) {
 	f, err := Load(s.dir)
 	if err != nil {
@@ -171,11 +162,8 @@ func (s *ProfileStore) Remove(name string, dryRun bool) (RemoveResult, error) {
 	p := f.Profiles[i]
 	res := RemoveResult{Profile: p, WasCurrent: SameName(f.Current, p.Name), DryRun: dryRun}
 	if dryRun {
-		has, err := s.creds.Has(identityOf(p))
-		if err != nil {
-			return RemoveResult{}, fmt.Errorf("check stored credentials for profile %q: %w", p.Name, err)
-		}
-		res.CredentialsStored = has
+		_, state := p.Key()
+		res.CredentialsStored = state == KeyStored || state == KeyInvalid
 		return res, nil
 	}
 	f.Profiles = append(f.Profiles[:i:i], f.Profiles[i+1:]...)
@@ -187,14 +175,5 @@ func (s *ProfileStore) Remove(name string, dryRun bool) (RemoveResult, error) {
 		return RemoveResult{}, err
 	}
 	res.Upgraded = upgraded
-	if err := s.creds.Discard(identityOf(p)); err != nil {
-		return res, &Error{
-			Kind:   KindGeneral,
-			Reason: ReasonCredentialsNotDiscarded,
-			Msg: fmt.Sprintf("profile %q was removed but its stored credentials could not be discarded and were left behind: %v",
-				p.Name, err),
-			Err: err,
-		}
-	}
 	return res, nil
 }

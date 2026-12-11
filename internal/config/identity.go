@@ -24,22 +24,3 @@ type Identity struct {
 func (i Identity) Key() string {
 	return string(i.Kind) + "\x00" + strings.ToLower(i.Name) + "\x00" + i.Address
 }
-
-// CredentialStore is implemented by the auth layer; config depends only on this contract.
-type CredentialStore interface {
-	// Has reports whether credentials are stored for the identity.
-	Has(Identity) (bool, error)
-	// Discard removes credentials stored for the identity.
-	Discard(Identity) error
-}
-
-// NoopCredentialStore holds no credentials until login exists.
-type NoopCredentialStore struct{}
-
-var _ CredentialStore = NoopCredentialStore{}
-
-// Has always reports false.
-func (NoopCredentialStore) Has(Identity) (bool, error) { return false, nil }
-
-// Discard does nothing.
-func (NoopCredentialStore) Discard(Identity) error { return nil }

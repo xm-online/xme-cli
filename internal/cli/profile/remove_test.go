@@ -3,7 +3,7 @@ package profile
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,19 +16,6 @@ import (
 	"github.com/xme-digital/xme-cli/internal/prompt"
 )
 
-type fakeCreds struct {
-	has        bool
-	hasErr     error
-	discardErr error
-	discarded  []config.Identity
-}
-
-func (f *fakeCreds) Has(config.Identity) (bool, error) { return f.has, f.hasErr }
-func (f *fakeCreds) Discard(i config.Identity) error {
-	f.discarded = append(f.discarded, i)
-	return f.discardErr
-}
-
 type confirmPrompter struct {
 	prompt.Prompter
 	answer bool
@@ -40,12 +27,12 @@ func (c *confirmPrompter) Confirm(title string) (bool, error) {
 	return c.answer, nil
 }
 
-func runRemoveCmd(t *testing.T, dir string, creds config.CredentialStore, p prompt.Prompter, args ...string) (string, string, error) {
+func runRemoveCmd(t *testing.T, dir string, p prompt.Prompter, args ...string) (string, string, error) {
 	t.Helper()
 	out, errOut := &bytes.Buffer{}, &bytes.Buffer{}
 	deps := Deps{
 		Streams:  output.Streams{In: strings.NewReader(""), Out: out, ErrOut: errOut},
-		Store:    func() *config.ProfileStore { return config.NewProfileStore(dir, creds) },
+		Store:    func() *config.ProfileStore { return config.NewProfileStore(dir) },
 		Prompter: p,
 	}
 	root := &cobra.Command{Use: "xme", SilenceUsage: true, SilenceErrors: true}
@@ -60,7 +47,7 @@ func runRemoveCmd(t *testing.T, dir string, creds config.CredentialStore, p prom
 func seedRemove(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
-	s := config.NewProfileStore(dir, nil)
+	s := config.NewProfileStore(dir)
 	for _, a := range [][2]string{{"dev", "https://dev.xme.example.test"}, {"old", "https://old.xme.example.test"}} {
 		if _, err := s.Add(a[0], a[1]); err != nil {
 			t.Fatal(err)
@@ -69,9 +56,22 @@ func seedRemove(t *testing.T) string {
 	return dir
 }
 
+// seedWithKey writes a v1 file where "old" holds apiKey (a raw YAML scalar) and "dev" holds none.
+func seedWithKey(t *testing.T, apiKey string) string {
+	t.Helper()
+	dir := t.TempDir()
+	content := "version: 1\ncurrent: dev\nprofiles:\n" +
+		"  - name: dev\n    base_url: https://dev.xme.example.test\n" +
+		"  - name: old\n    base_url: https://old.xme.example.test\n    api_key: " + apiKey + "\n"
+	if err := os.WriteFile(filepath.Join(dir, "config.yaml"), []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
 func names(t *testing.T, dir string) []string {
 	t.Helper()
-	l, err := config.NewProfileStore(dir, nil).List()
+	l, err := config.NewProfileStore(dir).List()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +84,7 @@ func names(t *testing.T, dir string) []string {
 
 func TestRemoveRequiresConfirmation(t *testing.T) {
 	dir := seedRemove(t)
-	_, _, err := runRemoveCmd(t, dir, nil, nil, "remove", "old")
+	_, _, err := runRemoveCmd(t, dir, nil, "remove", "old")
 	if reasonOf(err) != config.ReasonConfirmationRequired {
 		t.Fatalf("reason = %q, err = %v", reasonOf(err), err)
 	}
@@ -98,8 +98,7 @@ func TestRemoveRequiresConfirmation(t *testing.T) {
 
 func TestRemoveYes(t *testing.T) {
 	dir := seedRemove(t)
-	creds := &fakeCreds{}
-	out, errOut, err := runRemoveCmd(t, dir, creds, nil, "remove", "old", "--yes")
+	out, errOut, err := runRemoveCmd(t, dir, nil, "remove", "old", "--yes")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,14 +108,39 @@ func TestRemoveYes(t *testing.T) {
 	if got := names(t, dir); len(got) != 1 || got[0] != "dev" {
 		t.Errorf("profiles = %v", got)
 	}
-	if len(creds.discarded) != 1 || creds.discarded[0].Name != "old" {
-		t.Errorf("discarded = %v", creds.discarded)
+}
+
+func TestRemoveDropsKeyFromProfileFolder(t *testing.T) {
+	const key = "test-key-gone-5521"
+	dir := seedWithKey(t, key)
+	out, errOut, err := runRemoveCmd(t, dir, nil, "remove", "old", "--yes")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out != "Removed profile \"old\" (https://old.xme.example.test)\n" || errOut != "" {
+		t.Errorf("out=%q err=%q", out, errOut)
+	}
+	if got := names(t, dir); len(got) != 1 || got[0] != "dev" {
+		t.Errorf("profiles = %v", got)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		raw, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(raw), key) {
+			t.Errorf("file %s still holds the key", e.Name())
+		}
 	}
 }
 
 func TestRemoveCurrentWarns(t *testing.T) {
 	dir := seedRemove(t)
-	out, errOut, err := runRemoveCmd(t, dir, nil, nil, "remove", "dev", "--yes")
+	out, errOut, err := runRemoveCmd(t, dir, nil, "remove", "dev", "--yes")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +151,7 @@ func TestRemoveCurrentWarns(t *testing.T) {
 	if errOut != want {
 		t.Errorf("errOut=%q", errOut)
 	}
-	l, _ := config.NewProfileStore(dir, nil).List()
+	l, _ := config.NewProfileStore(dir).List()
 	if l.Current != "" {
 		t.Errorf("current = %q", l.Current)
 	}
@@ -135,21 +159,25 @@ func TestRemoveCurrentWarns(t *testing.T) {
 
 func TestRemoveDryRun(t *testing.T) {
 	tests := []struct {
-		name string
-		has  bool
-		args []string
-		want string
+		name   string
+		apiKey string
+		args   []string
+		want   string
 	}{
-		{"no creds", false, []string{"--dry-run"}, "Would remove profile \"old\" (https://old.xme.example.test)\n"},
-		{"creds", true, []string{"--dry-run"}, "Would remove profile \"old\" (https://old.xme.example.test) and its stored credentials\n"},
-		{"wins over yes", true, []string{"--dry-run", "--yes"}, "Would remove profile \"old\" (https://old.xme.example.test) and its stored credentials\n"},
+		{"no key", "", []string{"--dry-run"}, "Would remove profile \"old\" (https://old.xme.example.test)\n"},
+		{"blank key", `""`, []string{"--dry-run"}, "Would remove profile \"old\" (https://old.xme.example.test)\n"},
+		{"stored key", "test-key-dry-6601", []string{"--dry-run"}, "Would remove profile \"old\" (https://old.xme.example.test) and its stored key\n"},
+		{"invalid key", `"test-key-dry\tbad-6602"`, []string{"--dry-run"}, "Would remove profile \"old\" (https://old.xme.example.test) and its stored key\n"},
+		{"wins over yes", "test-key-dry-6601", []string{"--dry-run", "--yes"}, "Would remove profile \"old\" (https://old.xme.example.test) and its stored key\n"},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+	for i, tt := range tests {
+		t.Run(fmt.Sprintf("case%d", i), func(t *testing.T) {
 			dir := seedRemove(t)
+			if tt.apiKey != "" {
+				dir = seedWithKey(t, tt.apiKey)
+			}
 			before, _ := os.ReadFile(filepath.Join(dir, "config.yaml"))
-			creds := &fakeCreds{has: tt.has}
-			out, _, err := runRemoveCmd(t, dir, creds, nil, append([]string{"remove", "old"}, tt.args...)...)
+			out, _, err := runRemoveCmd(t, dir, nil, append([]string{"remove", "old"}, tt.args...)...)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -163,16 +191,13 @@ func TestRemoveDryRun(t *testing.T) {
 			if !bytes.Equal(before, after) {
 				t.Error("file bytes changed")
 			}
-			if len(creds.discarded) != 0 {
-				t.Error("discard called on dry run")
-			}
 		})
 	}
 }
 
 func TestRemoveJSON(t *testing.T) {
 	dir := seedRemove(t)
-	out, _, err := runRemoveCmd(t, dir, nil, nil, "-o", "json", "remove", "dev", "--yes")
+	out, _, err := runRemoveCmd(t, dir, nil, "-o", "json", "remove", "dev", "--yes")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,24 +216,19 @@ func TestRemoveJSON(t *testing.T) {
 	if len(got.Warnings) != 1 || got.Warnings[0]["code"] != "profile.current_cleared" {
 		t.Errorf("warnings %v", got.Warnings)
 	}
-	out, _, err = runRemoveCmd(t, seedRemove(t), &fakeCreds{has: true}, nil, "-o", "json", "remove", "old", "--dry-run")
+	out, _, err = runRemoveCmd(t, seedWithKey(t, "test-key-json-7701"), nil, "-o", "json", "remove", "old", "--dry-run")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(out, `"credentials_stored": true`) || !strings.Contains(out, `"dry_run": true`) {
 		t.Errorf("out=%s", out)
 	}
-}
-
-func TestRemoveDiscardFails(t *testing.T) {
-	dir := seedRemove(t)
-	creds := &fakeCreds{discardErr: errors.New("keychain locked")}
-	_, _, err := runRemoveCmd(t, dir, creds, nil, "remove", "old", "--yes")
-	if reasonOf(err) != config.ReasonCredentialsNotDiscarded {
-		t.Fatalf("reason=%q err=%v", reasonOf(err), err)
+	out, _, err = runRemoveCmd(t, seedRemove(t), nil, "-o", "json", "remove", "old", "--dry-run")
+	if err != nil {
+		t.Fatal(err)
 	}
-	if got := names(t, dir); len(got) != 1 || got[0] != "dev" {
-		t.Errorf("profile not removed: %v", got)
+	if !strings.Contains(out, `"credentials_stored": false`) || !strings.Contains(out, `"dry_run": true`) {
+		t.Errorf("out=%s", out)
 	}
 }
 
@@ -216,7 +236,7 @@ func TestRemoveInteractive(t *testing.T) {
 	for _, answer := range []bool{true, false} {
 		dir := seedRemove(t)
 		p := &confirmPrompter{answer: answer}
-		out, _, err := runRemoveCmd(t, dir, nil, p, "--interactive", "remove", "old")
+		out, _, err := runRemoveCmd(t, dir, p, "--interactive", "remove", "old")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -234,35 +254,15 @@ func TestRemoveInteractive(t *testing.T) {
 }
 
 func TestRemoveMissingName(t *testing.T) {
-	_, _, err := runRemoveCmd(t, seedRemove(t), nil, nil, "remove", "--yes")
+	_, _, err := runRemoveCmd(t, seedRemove(t), nil, "remove", "--yes")
 	if reasonOf(err) != config.ReasonInputMissing {
 		t.Errorf("reason=%q err=%v", reasonOf(err), err)
 	}
 }
 
 func TestRemoveNotFound(t *testing.T) {
-	_, _, err := runRemoveCmd(t, seedRemove(t), nil, nil, "remove", "qa", "--yes")
+	_, _, err := runRemoveCmd(t, seedRemove(t), nil, "remove", "qa", "--yes")
 	if reasonOf(err) != config.ReasonNotFound {
 		t.Errorf("reason=%q err=%v", reasonOf(err), err)
-	}
-}
-
-func TestRemoveDryRunUnknownCredentialsState(t *testing.T) {
-	for _, format := range []string{"table", "json"} {
-		dir := seedRemove(t)
-		creds := &fakeCreds{hasErr: errors.New("keychain locked")}
-		out, _, err := runRemoveCmd(t, dir, creds, nil, "-o", format, "remove", "old", "--dry-run")
-		if err == nil {
-			t.Fatalf("%s: want error", format)
-		}
-		if reasonOf(err) == config.ReasonCredentialsNotDiscarded {
-			t.Errorf("%s: wrong reason %q", format, reasonOf(err))
-		}
-		if out != "" {
-			t.Errorf("%s: stdout must be empty on error, got %q", format, out)
-		}
-		if got := names(t, dir); len(got) != 2 {
-			t.Errorf("%s: profiles changed: %v", format, got)
-		}
 	}
 }

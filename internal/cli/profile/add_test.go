@@ -24,7 +24,7 @@ func (h *harness) run(t *testing.T, p prompt.Prompter, args ...string) error {
 	h.out, h.errOut = &bytes.Buffer{}, &bytes.Buffer{}
 	deps := Deps{
 		Streams:  output.Streams{In: strings.NewReader(""), Out: h.out, ErrOut: h.errOut},
-		Store:    func() *config.ProfileStore { return config.NewProfileStore(h.dir, nil) },
+		Store:    func() *config.ProfileStore { return config.NewProfileStore(h.dir) },
 		Prompter: p,
 	}
 	root := &cobra.Command{Use: "xme", SilenceUsage: true, SilenceErrors: true}
@@ -156,7 +156,7 @@ func TestAddInteractive(t *testing.T) {
 		if err := h.run(t, &prompt.Fake{Abort: true}, "--interactive", "add"); err == nil {
 			t.Fatal("want error")
 		}
-		l, err := config.NewProfileStore(h.dir, nil).List()
+		l, err := config.NewProfileStore(h.dir).List()
 		if err != nil || len(l.Profiles) != 0 {
 			t.Errorf("profiles = %v, err = %v", l.Profiles, err)
 		}

@@ -37,3 +37,36 @@ stderr 'nope'
 exec xme profile add dev https://dev.xme.example.test
 exec xme profile remove dev --yes
 stderr 'Warning: no current profile; name one with --profile or run "xme profile use <name>"'
+
+# AC-10: a profile with a stored key (hand-written file)
+mkdir $HOME/.xme-cli
+cp seed.yaml $HOME/.xme-cli/config.yaml
+cp seed.yaml seed-before.yaml
+
+# AC-10: dry run reports the stored key from the entry and changes nothing
+exec xme profile remove old --dry-run
+stdout 'Would remove profile "old" \(https://old.xme.example.test\) and its stored key'
+exec xme -o json profile remove old --dry-run
+stdout '"credentials_stored": true'
+cmp $HOME/.xme-cli/config.yaml seed-before.yaml
+exec xme profile remove dev --dry-run
+! stdout 'stored key'
+cmp $HOME/.xme-cli/config.yaml seed-before.yaml
+
+# AC-10: removal deletes the entry and its key together, nothing left in the folder
+exec xme profile remove old --yes
+stdout 'Removed profile "old"'
+! stderr .
+! grep 'test-key-script-9931' $HOME/.xme-cli/config.yaml
+! exists $HOME/.xme-cli/config.yaml.tmp
+exec xme profile show dev
+
+-- seed.yaml --
+version: 1
+current: dev
+profiles:
+  - name: dev
+    base_url: https://dev.xme.example.test
+  - name: old
+    base_url: https://old.xme.example.test
+    api_key: test-key-script-9931

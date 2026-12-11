@@ -2,8 +2,6 @@ package config
 
 import "testing"
 
-var _ CredentialStore = NoopCredentialStore{}
-
 func TestIdentityKey(t *testing.T) {
 	const a, b = "https://a.example.com", "https://b.example.com"
 	tests := []struct {
@@ -24,16 +22,5 @@ func TestIdentityKey(t *testing.T) {
 				t.Errorf("Key equality = %v, want %v (%q vs %q)", got, tt.same, tt.x.Key(), tt.y.Key())
 			}
 		})
-	}
-}
-
-func TestNoopCredentialStore(t *testing.T) {
-	var s CredentialStore = NoopCredentialStore{}
-	id := Identity{IdentitySaved, "dev", "https://a.example.com"}
-	if ok, err := s.Has(id); ok || err != nil {
-		t.Errorf("Has = %v, %v; want false, nil", ok, err)
-	}
-	if err := s.Discard(id); err != nil {
-		t.Errorf("Discard = %v; want nil", err)
 	}
 }
