@@ -175,7 +175,7 @@ Changed: `profile.file_malformed` and the other `profile.file_*` messages report
 - **Tail:** last 4 characters (bytes, since stored keys are ASCII; a per-run key's tail is its last 4 runes), only when the key is longer than 8 characters, any source.
 - **`create_date`:** RFC 3339 UTC timestamp, written by every add from the injected clock; never back-filled; missing or unparsable ignored.
 - **The key** is never written to a log, never printed beyond the tail, and never part of the target diagnostic or `--dry-run` text.
-- **File protection:** every command, before it runs, tightens an existing `~/.xme-cli/` folder to `0700` on POSIX and removes temporary save files (`.config-*.tmp`) older than 10 s; the grace period protects a live concurrent save. The folder is never created by this step.
+- **File protection:** every command, before it runs, tightens an existing `~/.xme-cli/` folder to `0700` on POSIX and removes temporary save files (`.config-*.tmp`) older than 10 s; the grace period protects a live concurrent save. The folder is never created by this step. The profile file is set to `0600` by every save; reads do not change its mode.
 
 ## 7. Examples (placeholder data)
 

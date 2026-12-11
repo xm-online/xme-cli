@@ -440,7 +440,7 @@ ADR files live under `docs/features/login/adr/NNNN-<title>.md`. Superseded elsew
 
 **QG-3. Compatibility and protection**
 - **When:** an env-profiles v1 file or a file with stored keys is loaded, saved, or a save is interrupted.
-- **Then:** 100% of env-profiles v1 fixture files load unchanged; the file stays at version 1, the key and the creation date are optional fields; a file with stored keys loads with 0 errors in this release and in the shipped env-profiles release. Profile folder owner-only (`0700`), file and any temporary save file owner-only (`0600`) on 100% of runs; 0 leftover temporary files after an interrupted save is followed by any command.
+- **Then:** 100% of env-profiles v1 fixture files load unchanged; the file stays at version 1, the key and the creation date are optional fields; a file with stored keys loads with 0 errors in this release and in the shipped env-profiles release. Profile folder owner-only (`0700`), every save writes the file and its temporary save file owner-only (`0600`), a file loosened by hand is tightened by the next save, not by reads; 0 leftover temporary files after an interrupted save is followed by any command.
 - **How verify:** fixture tests in CI (incl. a file with keys loaded by the env-profiles loader at its shipped tag); permission + crash-recovery tests in CI on 3 OS/arch targets.
 
 **QG-4. Overhead**
