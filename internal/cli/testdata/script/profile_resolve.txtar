@@ -94,6 +94,6 @@ stderr 'ghost'
 stderr 'XME_PROFILE'
 env XME_PROFILE=
 
-# --api-key with a saved winner is a usage error
-! exec xme --profile cur --api-key k profile resolve
-stderr 'api-key'
+# --api-key with a saved winner is valid (login spec §1)
+exec xme --profile cur --api-key k profile resolve
+! stdout 'k$'

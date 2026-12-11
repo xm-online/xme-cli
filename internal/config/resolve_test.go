@@ -102,12 +102,18 @@ func TestResolveAllCombinations(t *testing.T) {
 				if env.Identity.Kind != IdentityAdHoc || env.Identity.Name != "" || env.APIKey != "k" {
 					t.Fatalf("bad ad-hoc env %+v", env)
 				}
+				if env.KeySource != KeySourceEnv || env.KeyState != KeyNone {
+					t.Fatalf("ad-hoc key source/state = %v/%v", env.KeySource, env.KeyState)
+				}
 			} else {
 				if l.opens != 1 {
 					t.Fatalf("opens=%d", l.opens)
 				}
 				if env.Identity.Kind != IdentitySaved || env.Identity.Name != wantName || env.APIKey != "" {
 					t.Fatalf("bad saved env %+v", env)
+				}
+				if env.KeySource != KeySourceNone || env.KeyState != KeyNone {
+					t.Fatalf("saved key source/state = %v/%v", env.KeySource, env.KeyState)
 				}
 			}
 		})
@@ -132,7 +138,6 @@ func TestResolveErrors(t *testing.T) {
 		{"profile flag missing no fallback", Sources{ProfileFlag: "qa"}, testFile(), nil, KindNotFound, ReasonNotFound, []string{"qa", "--profile"}, 1},
 		{"profile env missing", Sources{ProfileEnv: "qa"}, testFile(), nil, KindNotFound, ReasonNotFound, []string{"qa", "XME_PROFILE"}, 1},
 		{"dangling current", Sources{}, &File{Version: 1, Current: "gone"}, nil, KindNotFound, ReasonNotFound, []string{"gone", "current"}, 1},
-		{"api key unused", Sources{ProfileFlag: "pf", APIKeyFlag: "sekret"}, testFile(), nil, KindUsage, ReasonEnvAPIKeyUnused, []string{"--api-key"}, 0},
 		{"unreadable", Sources{ProfileFlag: "pf"}, nil, &Error{Kind: KindGeneral, Reason: ReasonFileUnreadable, Msg: "x"}, KindGeneral, ReasonFileUnreadable, nil, 1},
 	}
 	for _, tc := range cases {
@@ -169,10 +174,17 @@ func TestResolveEdgeCases(t *testing.T) {
 			t.Fatalf("%v %+v", err, env)
 		}
 	})
-	t.Run("env key ignored with saved winner", func(t *testing.T) {
+	t.Run("env key fills in for saved winner without stored key", func(t *testing.T) {
 		l := &fakeLoader{file: testFile()}
 		env, err := NewResolver(Sources{ProfileEnv: "pe", APIKeyEnv: "k"}, l.load).Resolve()
-		if err != nil || env.APIKey != "" {
+		if err != nil || env.APIKey != "k" || env.KeySource != KeySourceEnv || env.KeyState != KeyNone {
+			t.Fatalf("%v %+v", err, env)
+		}
+	})
+	t.Run("flag key with saved winner is valid", func(t *testing.T) {
+		l := &fakeLoader{file: testFile()}
+		env, err := NewResolver(Sources{ProfileFlag: "pf", APIKeyFlag: "a b"}, l.load).Resolve()
+		if err != nil || env.APIKey != "a b" || env.KeySource != KeySourceFlag {
 			t.Fatalf("%v %+v", err, env)
 		}
 	})
@@ -275,5 +287,140 @@ func TestEnvironmentAPIKeyNotSerialized(t *testing.T) {
 				t.Fatalf("API key leaked in %s output: %s", tt.name, out)
 			}
 		})
+	}
+}
+
+const (
+	tKeyFlag   = "flVal-6p3z"
+	tKeyStored = "stVal-9x7q"
+	tKeyEnv    = "enVal-4k2m"
+)
+
+func keyedFile(t *testing.T, apiKeyYAML string) *File {
+	t.Helper()
+	doc := "version: 1\nprofiles:\n  - name: dev\n    base_url: https://dev.example.com\n"
+	if apiKeyYAML != "" {
+		doc += "    api_key: " + apiKeyYAML + "\n"
+	}
+	doc += "  - name: other\n    base_url: https://other.example.com\n    api_key: other-key-1\n"
+	var f File
+	if err := yaml.Unmarshal([]byte(doc), &f); err != nil {
+		t.Fatal(err)
+	}
+	return &f
+}
+
+// AC-04, AC-05, AC-06, AC-14: flag x stored key x XME_API_KEY, saved winners.
+func TestResolveSavedKeyChoice(t *testing.T) {
+	stored := []struct {
+		name  string
+		yaml  string
+		state KeyState
+		key   string
+	}{
+		{"absent", "", KeyNone, ""},
+		{"valid", `"  ` + tKeyStored + `  "`, KeyStored, tKeyStored},
+		{"blank", `"   "`, KeyNone, ""},
+		{"null", "null", KeyNone, ""},
+		{"inner-space", `"two words"`, KeyInvalid, ""},
+		{"control-char", `"a\tb"`, KeyInvalid, ""},
+		{"non-ascii", `"kлюч-1234"`, KeyInvalid, ""},
+		{"non-text-int", "12345", KeyInvalid, ""},
+		{"non-text-bool", "true", KeyInvalid, ""},
+		{"hand-replaced-list", "[a, b]", KeyInvalid, ""},
+		{"hand-replaced-map", "{a: b}", KeyInvalid, ""},
+	}
+	selectors := []struct {
+		name string
+		s    Sources
+	}{
+		{"profile-flag", Sources{ProfileFlag: "dev"}},
+		{"profile-env", Sources{ProfileEnv: "dev"}},
+		{"current", Sources{}},
+	}
+	for _, st := range stored {
+		for _, sel := range selectors {
+			for _, withFlag := range []bool{false, true} {
+				for _, withEnv := range []bool{false, true} {
+					name := fmt.Sprintf("%s/%s/flag=%t/env=%t", st.name, sel.name, withFlag, withEnv)
+					t.Run(name, func(t *testing.T) {
+						s := sel.s
+						if withFlag {
+							s.APIKeyFlag = tKeyFlag
+						}
+						if withEnv {
+							s.APIKeyEnv = tKeyEnv
+						}
+						f := keyedFile(t, st.yaml)
+						f.Current = "dev"
+						env, err := NewResolver(s, (&fakeLoader{file: f}).load).Resolve()
+						if err != nil {
+							t.Fatal(err)
+						}
+						wantKey, wantSrc := "", KeySourceNone
+						switch {
+						case withFlag:
+							wantKey, wantSrc = tKeyFlag, KeySourceFlag
+						case st.state == KeyStored:
+							wantKey, wantSrc = st.key, KeySourceStored
+						case st.state == KeyNone && withEnv:
+							wantKey, wantSrc = tKeyEnv, KeySourceEnv
+						}
+						if env.APIKey != wantKey || env.KeySource != wantSrc || env.KeyState != st.state {
+							t.Fatalf("key/source/state = %q/%v/%v, want %q/%v/%v",
+								env.APIKey, env.KeySource, env.KeyState, wantKey, wantSrc, st.state)
+						}
+						for _, out := range []string{env.String(), fmt.Sprintf("%v", env), fmt.Sprintf("%+v", env), fmt.Sprintf("%#v", env)} {
+							for _, k := range []string{tKeyFlag, tKeyStored, tKeyEnv} {
+								if strings.Contains(out, k) {
+									t.Fatalf("environment output leaks key: %s", out)
+								}
+							}
+						}
+					})
+				}
+			}
+		}
+	}
+}
+
+// Other profiles keep working: the key chosen belongs to the winner only.
+func TestResolveSavedKeyOtherProfileUntouched(t *testing.T) {
+	f := keyedFile(t, `"two words"`)
+	env, err := NewResolver(Sources{ProfileFlag: "other", APIKeyEnv: tKeyEnv}, (&fakeLoader{file: f}).load).Resolve()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if env.APIKey != "other-key-1" || env.KeySource != KeySourceStored || env.KeyState != KeyStored {
+		t.Fatalf("%+v", env)
+	}
+}
+
+// AC-05, AC-06: ad-hoc winners; flag as given, env as given, state none always.
+func TestResolveAdHocKeyChoice(t *testing.T) {
+	cases := []struct {
+		name      string
+		flag, env string
+		wantKey   string
+		wantSrc   KeySource
+	}{
+		{"flag-only", "a flag key", "", "a flag key", KeySourceFlag},
+		{"env-only", "", "an env key", "an env key", KeySourceEnv},
+		{"both", "fl-key-77", "en-key-88", "fl-key-77", KeySourceFlag},
+	}
+	for _, tc := range cases {
+		for _, sel := range []Sources{{BaseURLFlag: "https://a.example.com"}, {BaseURLEnv: "https://a.example.com"}} {
+			s := sel
+			s.APIKeyFlag, s.APIKeyEnv = tc.flag, tc.env
+			t.Run(tc.name, func(t *testing.T) {
+				env, err := NewResolver(s, (&fakeLoader{}).load).Resolve()
+				if err != nil {
+					t.Fatal(err)
+				}
+				if env.APIKey != tc.wantKey || env.KeySource != tc.wantSrc || env.KeyState != KeyNone {
+					t.Fatalf("%+v", env)
+				}
+			})
+		}
 	}
 }

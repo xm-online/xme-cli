@@ -20,7 +20,6 @@ const (
 	ReasonEnvNotSelected         = "env.not_selected"
 	ReasonEnvAPIKeyMissing       = "env.api_key_missing"
 	ReasonEnvInvalidAddress      = "env.invalid_address"
-	ReasonEnvAPIKeyUnused        = "env.api_key_unused"
 	ReasonNotFound               = "profile.not_found"
 	ReasonNameTaken              = "profile.name_taken"
 	ReasonFileUnreadable         = "profile.file_unreadable"

@@ -60,11 +60,25 @@ func (s Sources) HighestActive() (Source, bool) {
 	return "", false
 }
 
-// Environment is the resolved target. APIKey is set for ad-hoc only.
+// KeySource names where the chosen API key came from.
+type KeySource string
+
+// The key sources.
+const (
+	KeySourceFlag   KeySource = "flag"
+	KeySourceStored KeySource = "stored"
+	KeySourceEnv    KeySource = "env"
+	KeySourceNone   KeySource = "none"
+)
+
+// Environment is the resolved target. APIKey is the chosen key, empty when none is presented.
 type Environment struct {
-	Identity Identity
-	Source   Source
-	APIKey   string `json:"-" yaml:"-"`
+	Identity  Identity
+	Source    Source
+	APIKey    string `json:"-" yaml:"-"`
+	KeySource KeySource
+	// KeyState is the stored-key state of a saved winner; none for ad-hoc targets.
+	KeyState KeyState
 }
 
 // String never includes the API key.
@@ -125,27 +139,24 @@ func (r *Resolver) adHoc(src Source, raw string) (Environment, error) {
 		return Environment{}, &Error{Kind: KindUsage, Reason: ReasonEnvInvalidAddress, Err: err,
 			Msg: fmt.Sprintf("address from %s is invalid: %s", src.Label(), msg)}
 	}
-	key := r.sources.APIKeyFlag
+	key, ks := r.sources.APIKeyFlag, KeySourceFlag
 	if key == "" {
-		key = r.sources.APIKeyEnv
+		key, ks = r.sources.APIKeyEnv, KeySourceEnv
 	}
 	if key == "" {
 		return Environment{}, usageErr(ReasonEnvAPIKeyMissing,
 			"address %s from %s needs an API key: %s", addr, src.Label(), keyOptions)
 	}
 	return Environment{
-		Identity: Identity{Kind: IdentityAdHoc, Address: addr},
-		Source:   src,
-		APIKey:   key,
+		Identity:  Identity{Kind: IdentityAdHoc, Address: addr},
+		Source:    src,
+		APIKey:    key,
+		KeySource: ks,
+		KeyState:  KeyNone,
 	}, nil
 }
 
 func (r *Resolver) saved(src Source, name string) (Environment, error) {
-	if r.sources.APIKeyFlag != "" && src != SourceCurrentProfile {
-		return Environment{}, usageErr(ReasonEnvAPIKeyUnused,
-			"--api-key cannot be combined with saved profile %q selected by %s; drop --api-key or select an address with --base-url",
-			name, src.Label())
-	}
 	f, err := r.load()
 	if err != nil {
 		return Environment{}, err
@@ -156,20 +167,34 @@ func (r *Resolver) saved(src Source, name string) (Environment, error) {
 				"no environment selected: pass --profile <name>, --base-url <address> with an API key, set XME_PROFILE or XME_BASE_URL, or run `xme profile use <name>`")
 		}
 		name = f.Current
-		if r.sources.APIKeyFlag != "" {
-			return Environment{}, usageErr(ReasonEnvAPIKeyUnused,
-				"--api-key cannot be combined with saved profile %q selected by %s; drop --api-key or select an address with --base-url",
-				name, src.Label())
-		}
 	}
 	for _, p := range f.Profiles {
 		if SameName(p.Name, name) {
+			stored, state := p.Key()
+			key, ks := r.chooseKey(stored, state)
 			return Environment{
-				Identity: Identity{Kind: IdentitySaved, Name: p.Name, Address: p.BaseURL},
-				Source:   src,
+				Identity:  Identity{Kind: IdentitySaved, Name: p.Name, Address: p.BaseURL},
+				Source:    src,
+				APIKey:    key,
+				KeySource: ks,
+				KeyState:  state,
 			}, nil
 		}
 	}
 	return Environment{}, &Error{Kind: KindNotFound, Reason: ReasonNotFound,
 		Msg: fmt.Sprintf("profile %q (from %s) does not exist", name, src.Label())}
+}
+
+// chooseKey ranks the flag, the stored key and XME_API_KEY; the env var fills in only when
+// the entry holds no key at all, and an invalid stored key is never presented.
+func (r *Resolver) chooseKey(stored string, state KeyState) (string, KeySource) {
+	switch {
+	case r.sources.APIKeyFlag != "":
+		return r.sources.APIKeyFlag, KeySourceFlag
+	case state == KeyStored:
+		return stored, KeySourceStored
+	case state == KeyNone && r.sources.APIKeyEnv != "":
+		return r.sources.APIKeyEnv, KeySourceEnv
+	}
+	return "", KeySourceNone
 }
