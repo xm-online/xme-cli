@@ -132,3 +132,88 @@ func TestMapConfigError(t *testing.T) {
 		t.Fatal("nil must stay nil")
 	}
 }
+
+func TestRequireKey(t *testing.T) {
+	saved := config.Identity{Kind: config.IdentitySaved, Name: "stage", Address: "https://stage.xme.example.test"}
+	adhoc := config.Identity{Kind: config.IdentityAdHoc, Address: "https://adhoc.xme.example.test"}
+	tests := []struct {
+		name       string
+		env        config.Environment
+		wantReason string   // empty: RequireKey must return nil
+		wantInMsg  []string // all must appear in the message
+	}{
+		{
+			name:       "saved profile, no key",
+			env:        config.Environment{Identity: saved, KeySource: config.KeySourceNone, KeyState: config.KeyNone},
+			wantReason: "auth.key_missing",
+			wantInMsg:  []string{"stage", "--interactive", "--api-key", "XME_API_KEY"},
+		},
+		{
+			name:       "stored key invalid, no flag",
+			env:        config.Environment{Identity: saved, KeySource: config.KeySourceNone, KeyState: config.KeyInvalid},
+			wantReason: "auth.key_invalid",
+			wantInMsg:  []string{"stage", "invalid", "--interactive", "--api-key"},
+		},
+		{
+			name: "stored key invalid, flag wins",
+			env:  config.Environment{Identity: saved, APIKey: "flagvalue1", KeySource: config.KeySourceFlag, KeyState: config.KeyInvalid},
+		},
+		{
+			name: "env var key",
+			env:  config.Environment{Identity: saved, APIKey: "envvalue1", KeySource: config.KeySourceEnv, KeyState: config.KeyNone},
+		},
+		{
+			name: "stored key usable",
+			env:  config.Environment{Identity: saved, APIKey: "storedvalue1", KeySource: config.KeySourceStored, KeyState: config.KeyStored},
+		},
+		{
+			name: "ad-hoc with key",
+			env:  config.Environment{Identity: adhoc, APIKey: "adhocvalue1", KeySource: config.KeySourceFlag, KeyState: config.KeyNone},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := RequireKey(tt.env)
+			if tt.wantReason == "" {
+				if err != nil {
+					t.Fatalf("RequireKey = %v, want nil", err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatal("RequireKey = nil, want auth error")
+			}
+			if got := clierr.ExitCode(err); got != 3 {
+				t.Fatalf("exit code = %d, want 3", got)
+			}
+			if got := clierr.Kind(err); got != "auth" {
+				t.Fatalf("kind = %q, want auth", got)
+			}
+			if got := clierr.Reason(err); got != tt.wantReason {
+				t.Fatalf("reason = %q, want %q", got, tt.wantReason)
+			}
+			for _, s := range tt.wantInMsg {
+				if !strings.Contains(err.Error(), s) {
+					t.Errorf("message %q lacks %q", err.Error(), s)
+				}
+			}
+		})
+	}
+}
+
+// The key_missing message must not claim the stored key is invalid, and key_invalid must not
+// offer XME_API_KEY (it cannot fill in over an invalid stored key).
+func TestRequireKeyMessagesDistinct(t *testing.T) {
+	id := config.Identity{Kind: config.IdentitySaved, Name: "stage", Address: "https://stage.xme.example.test"}
+	missing := RequireKey(config.Environment{Identity: id, KeyState: config.KeyNone})
+	invalid := RequireKey(config.Environment{Identity: id, KeyState: config.KeyInvalid})
+	if missing == nil || invalid == nil {
+		t.Fatalf("want both errors, got %v / %v", missing, invalid)
+	}
+	if strings.Contains(missing.Error(), "invalid") {
+		t.Errorf("key_missing message mentions invalid: %q", missing)
+	}
+	if strings.Contains(invalid.Error(), "XME_API_KEY") {
+		t.Errorf("key_invalid message offers XME_API_KEY: %q", invalid)
+	}
+}

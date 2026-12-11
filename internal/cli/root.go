@@ -93,7 +93,7 @@ func NewRootCmd(deps Deps, g *GlobalOptions) *cobra.Command {
 	pf := root.PersistentFlags()
 	pf.StringVar(&g.Profile, "profile", "", "saved profile to use (env XME_PROFILE)")
 	pf.StringVar(&g.BaseURL, "base-url", "", "ad-hoc environment address, needs an API key (env XME_BASE_URL)")
-	pf.StringVar(&g.APIKey, "api-key", "", "API key for an ad-hoc environment; prefer XME_API_KEY, the flag is visible in shell history and process lists")
+	pf.StringVar(&g.APIKey, "api-key", "", "API key for this run only; overrides a stored key. Prefer XME_API_KEY for profiles without a stored key: the flag is visible in shell history and process lists")
 	pf.StringVarP(&g.Output, "output", "o", string(output.FormatTable), "output format: table|json")
 	pf.BoolVar(&g.Interactive, "interactive", false, "prompt for missing input instead of failing")
 	pf.BoolVar(&g.NoColor, "no-color", false, "disable colored output")

@@ -1,0 +1,4 @@
+# --api-key help text matches contracts/cli.md (login T6, AC-07, AC-14).
+exec xme --help
+stdout 'API key for this run only; overrides a stored key\. Prefer XME_API_KEY for profiles without a stored key: the flag is visible in shell history and process lists'
+! stdout 'for an ad-hoc environment'
