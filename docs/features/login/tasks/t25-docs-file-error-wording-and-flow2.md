@@ -7,7 +7,7 @@ acs: ["AC-09"]
 files_hint: ["docs/features/login/data-model.md", "docs/features/login/sad.md", "docs/features/login/contracts/api-sync-report.md"]
 owner: "CLI lead"
 estimate: "XS"
-status: "todo"
+status: "done"
 source: "review-2026-12-11-3 S4"
 ---
 
@@ -19,10 +19,10 @@ source: "review-2026-12-11-3 S4"
 
 ## Checklist
 
-- [ ] Reword the five places to match `contracts/cli.md` §5.
-- [ ] Add "piped answer rejected → usage `prompt.answer_rejected`, exit 2" to sad Flow 2 and the coverage table.
-- [ ] Add the reason to `contracts/api-sync-report.md`.
+- [x] Reword the five places to match `contracts/cli.md` §5.
+- [x] Add "piped answer rejected → usage `prompt.answer_rejected`, exit 2" to sad Flow 2 and the coverage table.
+- [x] Add the reason to `contracts/api-sync-report.md`.
 
 ## Definition of Done
 
-- [ ] No remaining "line, profile name and rule" without "when known" in `docs/features/login/`.
+- [x] No remaining "line, profile name and rule" without "when known" in `docs/features/login/`.

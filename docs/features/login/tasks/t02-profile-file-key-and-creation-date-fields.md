@@ -34,7 +34,7 @@ It gives the persisted profile entry its two new optional fields and derives eac
 
 ## Inlined context
 
-> `file.go` Profile gains APIKey + CreateDate (optional, v1, unknown keys still kept); load checks key rules per profile; parse errors report line, profile and rule, never the parser's text
+> `file.go` Profile gains APIKey + CreateDate (optional, v1, unknown keys still kept); load checks key rules per profile; parse errors report line, profile and rule, never the parser's text (later narrowed: profile and rule when known, review-2026-12-11-2 R4)
 >
 > — `sad.md §5, internal/config/file.go, verbatim` · full text: [sad.md](../sad.md)
 
@@ -74,7 +74,7 @@ Fixtures to add: `testdata/config/v1-with-keys.yaml` (stored, blank, invalid inn
 
 ## API contract
 
-Internal — no API surface. Changes the *message* of `profile.file_malformed` and the other `profile.file_*` errors only: "report the file, line, profile name and rule only, never the YAML parser's message (spec AC-09)".
+Internal — no API surface. Changes the *message* of `profile.file_malformed` and the other `profile.file_*` errors only: "report the file, line, profile name and rule only, never the YAML parser's message (spec AC-09)" (later narrowed: profile name and rule when known, review-2026-12-11-2 R4; contracts/cli.md §5).
 
 — `contracts/cli.md §5, Changed, verbatim` · full text: [cli.md](../contracts/cli.md)
 

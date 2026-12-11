@@ -115,7 +115,7 @@ Layering stays as in env-profiles (root ADR-0002): Cobra commands in `internal/c
 internal/
 ├── config/
 │   ├── file.go         Profile gains APIKey + CreateDate (optional, v1, unknown keys still kept); load checks key rules per profile;
-│   │                   parse errors report line, profile and rule, never the parser's text
+│   │                   parse errors report file and line (+ profile, rule when known), never parser text
 │   ├── key.go          (new) key rules for stored keys (one unbroken line, trim), KeyState stored|invalid|none, Tail() last 4 (none if ≤ 8, any source)
 │   ├── resolve.go      Environment gains KeySource flag|stored|env|none, KeyState; order flag > stored > env; api_key_unused removed
 │   ├── store.go        Add(profile, key) writes key + create_date from Deps.Now (RFC 3339 UTC); Remove drops the entry (key with it);
@@ -208,6 +208,10 @@ sequenceDiagram
     participant File as Saved profiles
     Engineer->>CLI: profile add --interactive (key typed, or piped on input)
     CLI->>Prompt: name and address (unless given)
+    alt piped answer rejected
+        Prompt-->>CLI: rejected (prompt named, value never quoted)
+        CLI-->>Engineer: usage error prompt.answer_rejected, exit 2, nothing saved
+    end
     Prompt-->>CLI: name, address
     CLI->>Store: check name, address, duplicate name, file readable
     alt any check fails
@@ -229,7 +233,7 @@ sequenceDiagram
     end
 ```
 
-Summary: interactive add first runs every check that does not need the key, so no key is asked for an add that cannot succeed. The key is then read at the hidden prompt, or as one line from input when a script pipes it in, and asked again until it is one unbroken line. Aborting or reaching the end of piped input saves nothing; a blank answer, typed or piped, is rejected and asked again (AC-02). The store writes the entry with the key and the creation date atomically; a key flag given alongside is ignored with the "keys are saved only in interactive mode" warning.
+Summary: interactive add first runs every check that does not need the key, so no key is asked for an add that cannot succeed. A piped name or address answer that fails its check stops the add at once with the usage error `prompt.answer_rejected` (exit 2), naming the prompt but never the value, because a misordered pipe can put a key there. The key is then read at the hidden prompt, or as one line from input when a script pipes it in, and asked again until it is one unbroken line. Aborting or reaching the end of piped input saves nothing; a blank answer, typed or piped, is rejected and asked again (AC-02); a rejected piped key line is not printed, so stderr stays clean. The store writes the entry with the key and the creation date atomically; a key flag given alongside is ignored with the "keys are saved only in interactive mode" warning.
 
 ### Flow 3: add a profile in flags-only mode (US-01, AC-03)
 
@@ -353,7 +357,7 @@ sequenceDiagram
     Service->>Store: load profiles
     alt file unreadable, malformed or rejected
         Store-->>Service: parse problem
-        Service-->>Client: error with line, profile name and rule only, no parser text
+        Service-->>Client: error with file and line, profile name and rule when known, no parser text
         Client-->>Caller: error, no key characters
     else loaded
         Store-->>Service: profiles
@@ -367,7 +371,7 @@ sequenceDiagram
     end
 ```
 
-Summary: file problems are reported by line, profile name and rule, never with the parser's own message, so a file that fails to parse cannot leak a key the run does not know. Otherwise every error and warning passes through the redactor, which removes each full key value known in this run (flag, env var, stored), including a key echoed back by the environment. The key-leak scan in CI checks all of these paths.
+Summary: file problems are reported by file and line, plus the profile name and rule when known (a YAML syntax error has neither), never with the parser's own message, so a file that fails to parse cannot leak a key the run does not know. Otherwise every error and warning passes through the redactor, which removes each full key value known in this run (flag, env var, stored), including a key echoed back by the environment. The key-leak scan in CI checks all of these paths.
 
 ### Coverage
 
@@ -403,7 +407,7 @@ Summary: file problems are reported by line, profile name and rule, never with t
 | Concept | Convention | Where defined |
 |---|---|---|
 | Errors and exit codes | No usable key when calling the environment → Auth (3): `auth.key_missing` names the profile and lists the three ways to provide a key (re-add interactively, key flag, env var); `auth.key_invalid` names the profile, says its stored key is invalid, and lists re-adding the profile or the key flag (spec AC-07, AC-14); ad-hoc missing key stays Usage (2) `env.api_key_missing`; `env.api_key_unused` and `profile.credentials_not_discarded` removed | CLAUDE.md, here, ADR-0003 |
-| Secrets in output | `Environment.APIKey` never serialized or formatted; one redactor removes every full key value known in this run (flag, env var, every stored key in the loaded file) from error and warning text, including text echoed by the environment. Profile-file errors (unreadable, malformed, rejected) never embed the YAML parser's message, which can quote part of a value: they report the line, the profile name and the rule only, so a file that fails to parse cannot leak a key the run does not know (spec AC-09). The 6+ character substring scan of QG-1 is the test check over all of this | here |
+| Secrets in output | `Environment.APIKey` never serialized or formatted; one redactor removes every full key value known in this run (flag, env var, every stored key in the loaded file) from error and warning text, including text echoed by the environment. Profile-file errors (unreadable, malformed, rejected) never embed the YAML parser's message, which can quote part of a value: they report the file and line, plus the profile name and rule when known (a YAML syntax error has neither), so a file that fails to parse cannot leak a key the run does not know (spec AC-09). The 6+ character substring scan of QG-1 is the test check over all of this | here |
 | Key tail | Last 4 characters in list, show and resolve data only; none for keys of 8 characters or fewer, for every key source (spec AC-08) | `config/key.go` |
 | Key rules | Stored keys only: blank counts as no key (state none, the env var fills in); otherwise trim surrounding whitespace and reject any inner whitespace / control character (a stored key breaking these rules is invalid); per-run keys are used as given; allowed character set pending spec §8 (default printable ASCII) | spec AC-02, AC-05, AC-06, AC-14, §8 |
 | Input modes | Key filled only by `Prompter.Secret` under `--interactive` (hidden prompt on a terminal, one line from input otherwise; end of input = abort, a blank answer is asked again), after all other add checks; `--api-key` on add is never saved and yields warning `profile.key_not_saved` (exit 0) in any mode | spec AC-01, AC-03 |

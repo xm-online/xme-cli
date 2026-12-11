@@ -84,7 +84,7 @@ Same as env-profiles: `version` (required, `1`), `current`, `profiles`, unknown 
 | v1 file with `api_key` / `create_date`, read by the shipped env-profiles release | Loads with 0 errors: both are unknown keys, preserved on rewrite and ignored (keys never presented by the older CLI) |
 | `api_key` of a wrong YAML type, or breaking the key rules | Only that profile is `invalid`; no file error |
 | `create_date` missing or unparsable | Ignored |
-| Malformed YAML, missing or newer `version`, invalid name or address | Unchanged from env-profiles: refuse, exit 1, file untouched; **the error reports line, profile name and rule only, never the YAML parser's message** (spec AC-09, sad §8) |
+| Malformed YAML, missing or newer `version`, invalid name or address | Unchanged from env-profiles: refuse, exit 1, file untouched; **the error reports the file and line, plus the profile name and rule when known (a YAML syntax error has neither), never the YAML parser's message** (spec AC-09, sad §8, contracts/cli.md §5) |
 
 Writes: unchanged (temp file, fsync, rename; `0600` / `0700`). Removing a profile drops its entry, so the key goes in the same write (spec AC-10).
 
