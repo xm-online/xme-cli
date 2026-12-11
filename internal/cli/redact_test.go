@@ -211,3 +211,38 @@ func TestExecuteShortKeyKeepsJSONIntact(t *testing.T) {
 		t.Fatalf("data corrupted by redaction: %s", stdout)
 	}
 }
+
+// The error is redacted once: a short key must not corrupt the stderr JSON envelope (R2).
+func TestExecuteShortKeyKeepsErrorEnvelopeIntact(t *testing.T) {
+	_, stderr, err := runExecute(t, t.TempDir(), nil, "-o", "json", "--api-key", "e", "profile", "show", "nope")
+	if err == nil {
+		t.Fatal("want an error")
+	}
+	var body struct {
+		Error map[string]string `json:"error"`
+	}
+	if jerr := json.Unmarshal([]byte(stderr), &body); jerr != nil {
+		t.Fatalf("stderr is not the JSON error envelope: %v\n%s", jerr, stderr)
+	}
+	if body.Error["code"] != "not_found" || body.Error["reason"] != "profile.not_found" {
+		t.Fatalf("envelope corrupted: %s", stderr)
+	}
+}
+
+// A key that is a substring of the mark keeps the mark intact, table and JSON (R2, F5).
+func TestExecuteMarkSubstringKeyKeepsMark(t *testing.T) {
+	dir := t.TempDir()
+	writeProfileFile(t, dir, "version: 1\nprofiles:\n  - name: dev\n    base_url: https://dev.xme.example.test\n    api_key: dact\n")
+	for _, format := range []string{"table", "json"} {
+		_, stderr, err := runExecute(t, dir, nil, "-o", format, "profile", "show", "dact")
+		if err == nil {
+			t.Fatalf("%s: want an error", format)
+		}
+		if !strings.Contains(stderr, `"[redacted]"`) && !strings.Contains(stderr, `\"[redacted]\"`) {
+			t.Fatalf("%s: mark not intact:\n%s", format, stderr)
+		}
+		if strings.Contains(stderr, "[re[") {
+			t.Fatalf("%s: mark redacted twice:\n%s", format, stderr)
+		}
+	}
+}

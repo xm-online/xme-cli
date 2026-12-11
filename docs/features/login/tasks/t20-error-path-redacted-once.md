@@ -7,7 +7,7 @@ acs: ["AC-09"]
 files_hint: ["internal/cli/root.go", "internal/cli/redact_test.go"]
 owner: "CLI lead"
 estimate: "XS"
-status: "todo"
+status: "done"
 source: "review-2026-12-11-2 R2"
 ---
 

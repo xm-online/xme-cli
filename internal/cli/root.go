@@ -122,7 +122,8 @@ func Execute(ctx context.Context, args []string, deps Deps) error {
 	// Errors, warnings and diagnostics go through the redactor. deps.Prompter keeps the raw
 	// stream it was built with: prompts have no trailing newline, so a line-buffered wrapper
 	// would hide them, and huh needs the real terminal file.
-	errOut := red.Writer(deps.Streams.ErrOut)
+	rawErrOut := deps.Streams.ErrOut
+	errOut := red.Writer(rawErrOut)
 	deps.Streams.ErrOut = errOut
 	// JSON results carry warnings that can quote a key: their messages are redacted. Data
 	// passes through unchanged (it never holds a full key), so a short key cannot corrupt it.
@@ -143,11 +144,13 @@ func Execute(ctx context.Context, args []string, deps Deps) error {
 	root.SetArgs(args)
 	err := mapError(root.ExecuteContext(ctx))
 	red.Add(g.APIKey)
-	if err != nil {
-		shown := errors.New(red.Redact(err.Error()))
-		output.Error(errOut, g.Format(), clierr.Kind(err), clierr.Reason(err), shown)
-	}
 	_ = errOut.Flush()
+	if err != nil {
+		// Redacted exactly once, then written to the raw stream: a second pass over the
+		// rendered text would rescan the mark and corrupt the JSON envelope.
+		shown := errors.New(red.Redact(err.Error()))
+		output.Error(rawErrOut, g.Format(), clierr.Kind(err), clierr.Reason(err), shown)
+	}
 	return err
 }
 
