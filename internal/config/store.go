@@ -3,12 +3,16 @@ package config
 import (
 	"fmt"
 	"strings"
+	"time"
+
+	"go.yaml.in/yaml/v3"
 )
 
 // ProfileStore is the use-case layer over the profile file in dir.
 type ProfileStore struct {
 	dir    string
 	onLoad func(*File)
+	now    func() time.Time
 }
 
 // NewProfileStore returns a store for the profile file in dir.
@@ -20,6 +24,19 @@ func NewProfileStore(dir string) *ProfileStore {
 func (s *ProfileStore) OnLoad(fn func(*File)) *ProfileStore {
 	s.onLoad = fn
 	return s
+}
+
+// WithClock sets the clock that stamps create_date; nil or unset means time.Now. It returns s.
+func (s *ProfileStore) WithClock(now func() time.Time) *ProfileStore {
+	s.now = now
+	return s
+}
+
+func (s *ProfileStore) clock() time.Time {
+	if s.now == nil {
+		return time.Now()
+	}
+	return s.now()
 }
 
 func (s *ProfileStore) load() (*File, error) {
@@ -88,8 +105,9 @@ func notFound(name string, f *File) *Error {
 	return &Error{Kind: KindNotFound, Reason: ReasonNotFound, Msg: msg}
 }
 
-// Add validates and saves a new profile; the first profile becomes current.
-func (s *ProfileStore) Add(name, rawURL string) (AddResult, error) {
+// Add validates and saves a new profile; the first profile becomes current. The entry gets
+// create_date from the store clock (RFC 3339 UTC) and api_key only when key is not empty.
+func (s *ProfileStore) Add(name, rawURL, key string) (AddResult, error) {
 	if err := ValidateName(name); err != nil {
 		return AddResult{}, err
 	}
@@ -109,7 +127,15 @@ func (s *ProfileStore) Add(name, rawURL string) (AddResult, error) {
 				name, f.Profiles[i].Name),
 		}
 	}
-	p := Profile{Name: name, BaseURL: addr}
+	p := Profile{
+		Name:    name,
+		BaseURL: addr,
+		// !!timestamp keeps the date unquoted, as a person would write it.
+		CreateDate: yaml.Node{Kind: yaml.ScalarNode, Tag: "!!timestamp", Value: s.clock().UTC().Format(time.RFC3339)},
+	}
+	if key != "" {
+		p.APIKey = yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key}
+	}
 	f.Profiles = append(f.Profiles, p)
 	became := f.Current == ""
 	if became {

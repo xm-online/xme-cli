@@ -105,7 +105,7 @@ func runAdd(deps Deps, opts addOptions) error {
 				"; usage: xme profile add <name> <base-url> (or use --interactive)",
 		}
 	}
-	res, err := deps.Store().Add(opts.Name, opts.BaseURL)
+	res, err := deps.Store().Add(opts.Name, opts.BaseURL, "")
 	if err != nil {
 		return err
 	}

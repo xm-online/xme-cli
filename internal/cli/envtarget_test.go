@@ -17,10 +17,10 @@ func targetDeps(t *testing.T, env map[string]string) (Deps, *bytes.Buffer) {
 	t.Helper()
 	dir := t.TempDir()
 	st := config.NewProfileStore(dir)
-	if _, err := st.Add("dev", "https://dev.xme.example.test"); err != nil {
+	if _, err := st.Add("dev", "https://dev.xme.example.test", ""); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := st.Add("plain", "http://plain.xme.example.test"); err != nil {
+	if _, err := st.Add("plain", "http://plain.xme.example.test", ""); err != nil {
 		t.Fatal(err)
 	}
 	var errOut bytes.Buffer

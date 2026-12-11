@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -33,6 +34,8 @@ type Deps struct {
 	ConfigDir string
 	// Prompter asks for input under --interactive.
 	Prompter prompt.Prompter
+	// Now is the clock for create_date (time.Now in production; nil means time.Now).
+	Now func() time.Time
 
 	// onLoad sees every profile file a command loads (set by Execute for redaction).
 	onLoad func(*config.File)
@@ -99,7 +102,7 @@ func NewRootCmd(deps Deps, g *GlobalOptions) *cobra.Command {
 	root.AddCommand(profile.NewCmd(profile.Deps{
 		Streams: deps.Streams,
 		Store: func() *config.ProfileStore {
-			return config.NewProfileStore(deps.ConfigDir).OnLoad(deps.onLoad)
+			return config.NewProfileStore(deps.ConfigDir).OnLoad(deps.onLoad).WithClock(deps.Now)
 		},
 		Prompter: deps.Prompter,
 		Resolve: func(cmd *cobra.Command) (config.Environment, error) {

@@ -8,7 +8,7 @@
 | T1 | [Add stored-key rules, key state and key tail in config](./t01-stored-key-rules-state-and-tail.md) | domain | CLI lead | S | — | done |
 | T2 | [Load and keep api_key and create_date in the v1 profile file; file errors without parser text](./t02-profile-file-key-and-creation-date-fields.md) | infra | CLI lead | M | T1 | done |
 | T3 | [Retire CredentialStore and back remove --dry-run with the entry's key](./t03-retire-credential-store.md) | app | CLI lead | M | T2 | done |
-| T4 | [Make ProfileStore.Add write the key and create_date from an injected clock](./t04-store-add-writes-key-and-creation-date.md) | app | CLI lead | S | T3 | todo |
+| T4 | [Make ProfileStore.Add write the key and create_date from an injected clock](./t04-store-add-writes-key-and-creation-date.md) | app | CLI lead | S | T3 | done |
 | T5 | [Choose the key in config.Resolver: flag > stored > XME_API_KEY, with source and state](./t05-resolver-chooses-the-key.md) | app | CLI lead | M | T2 | done |
 | T6 | [Add RequireKey with auth.key_missing / auth.key_invalid and the new --api-key help text](./t06-require-key-auth-errors-and-flag-help.md) | ports | CLI lead | S | T5 | todo |
 | T7 | [Add Prompter.Secret: hidden prompt on a terminal, one line from piped input](./t07-prompter-secret.md) | ports | CLI lead | S | — | done |

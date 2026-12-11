@@ -3,10 +3,12 @@ package config
 import (
 	"errors"
 	"os"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func wantErr(t *testing.T, err error, kind Kind, reason string) *Error {
@@ -35,7 +37,7 @@ func storeWith(t *testing.T, content string) *ProfileStore {
 
 func mustAdd(t *testing.T, s *ProfileStore, name, addr string) AddResult {
 	t.Helper()
-	r, err := s.Add(name, addr)
+	r, err := s.Add(name, addr, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,9 +62,9 @@ func TestAddFirstBecomesCurrent(t *testing.T) {
 
 func TestAddInvalidSavesNothing(t *testing.T) {
 	s := newStore(t)
-	_, err := s.Add("bad name", "https://x.io")
+	_, err := s.Add("bad name", "https://x.io", "")
 	_ = wantErr(t, err, KindUsage, ReasonInvalidName)
-	_, err = s.Add("ok", "ftp://x.io")
+	_, err = s.Add("ok", "ftp://x.io", "")
 	_ = wantErr(t, err, KindUsage, ReasonInvalidAddress)
 	if _, err := os.Stat(Path(s.dir)); !os.IsNotExist(err) {
 		t.Fatal("file must not exist")
@@ -74,7 +76,7 @@ func TestAddDuplicateAnyCase(t *testing.T) {
 		s := newStore(t)
 		mustAdd(t, s, "dev", "https://a.io")
 		before, _ := os.ReadFile(Path(s.dir))
-		_, err := s.Add(name, "https://b.io")
+		_, err := s.Add(name, "https://b.io", "")
 		ce := wantErr(t, err, KindConflict, ReasonNameTaken)
 		if !strings.Contains(ce.Msg, "letter case") {
 			t.Fatalf("message %q", ce.Msg)
@@ -96,7 +98,7 @@ func TestAddUpgradesOldFormat(t *testing.T) {
 
 func TestAddFileErrorPropagates(t *testing.T) {
 	s := NewProfileStore(dirWith(t, "malformed.yaml"))
-	_, err := s.Add("a", "https://a.io")
+	_, err := s.Add("a", "https://a.io", "")
 	_ = wantErr(t, err, KindGeneral, ReasonFileMalformed)
 }
 
@@ -256,7 +258,7 @@ func TestConcurrentStoreChangesKeepFileIntact(t *testing.T) {
 				var err error
 				switch w % 3 {
 				case 0:
-					_, err = s.Add(name, "https://"+strings.ToLower(name)+".xme.example.test")
+					_, err = s.Add(name, "https://"+strings.ToLower(name)+".xme.example.test", "")
 				case 1:
 					_, err = s.SetCurrent("base")
 				case 2:
@@ -298,4 +300,127 @@ func TestConcurrentStoreChangesKeepFileIntact(t *testing.T) {
 			t.Fatalf("run %d: temp files left: %v", run, entries)
 		}
 	}
+}
+
+const addKeyFile = `version: 1
+current: old
+profiles:
+  - name: old
+    base_url: https://old.io
+    custom: keep-me
+    create_date: "2026-03-01T10:00:00Z"
+  - name: plain
+    base_url: https://plain.io
+`
+
+func fixedClock(ts time.Time) func() time.Time { return func() time.Time { return ts } }
+
+func TestAddWritesKeyAndCreateDate(t *testing.T) {
+	// 2026-05-06 11:12:13 at UTC+3 is 08:12:13 UTC.
+	zone := time.FixedZone("EEST", 3*60*60)
+	now := time.Date(2026, 5, 6, 11, 12, 13, 0, zone)
+	const wantDate = "2026-05-06T08:12:13Z"
+
+	t.Run("key and date", func(t *testing.T) {
+		s := newStore(t).WithClock(fixedClock(now))
+		r, err := s.Add("dev", "https://dev.io", "stored-k3y-9f2c71")
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, _ := os.ReadFile(Path(s.dir))
+		for _, want := range []string{"name: dev", "base_url: https://dev.io", "api_key: stored-k3y-9f2c71", "create_date: " + wantDate} {
+			if !strings.Contains(string(raw), want) {
+				t.Fatalf("file lacks %q:\n%s", want, raw)
+			}
+		}
+		if k, state := r.Profile.Key(); k != "stored-k3y-9f2c71" || state != KeyStored {
+			t.Fatalf("result key = %q, %v", k, state)
+		}
+		l, _ := s.List()
+		got, ok := l.Profiles[0].CreatedAt()
+		if !ok || !got.Equal(now) || got.Location() != time.UTC {
+			t.Fatalf("CreatedAt = %v, %v; want %s", got, ok, wantDate)
+		}
+	})
+	t.Run("empty key writes no api_key", func(t *testing.T) {
+		s := newStore(t).WithClock(fixedClock(now))
+		if _, err := s.Add("dev", "https://dev.io", ""); err != nil {
+			t.Fatal(err)
+		}
+		raw, _ := os.ReadFile(Path(s.dir))
+		if strings.Contains(string(raw), "api_key") || !strings.Contains(string(raw), "create_date: "+wantDate) {
+			t.Fatalf("want create_date only:\n%s", raw)
+		}
+		l, _ := s.List()
+		if _, state := l.Profiles[0].Key(); state != KeyNone {
+			t.Fatalf("key state = %v, want none", state)
+		}
+	})
+	t.Run("date in UTC with Z suffix", func(t *testing.T) {
+		s := newStore(t).WithClock(fixedClock(now))
+		mustAdd(t, s, "dev", "https://dev.io")
+		raw, _ := os.ReadFile(Path(s.dir))
+		if !strings.Contains(string(raw), wantDate) || strings.Contains(string(raw), "+03:00") {
+			t.Fatalf("date not UTC:\n%s", raw)
+		}
+	})
+	t.Run("existing entries untouched, never back-filled", func(t *testing.T) {
+		s := storeWith(t, addKeyFile).WithClock(fixedClock(now))
+		if _, err := s.Add("dev", "https://dev.io", "stored-k3y-9f2c71"); err != nil {
+			t.Fatal(err)
+		}
+		l, _ := s.List()
+		if len(l.Profiles) != 3 {
+			t.Fatalf("List = %+v", l)
+		}
+		if _, ok := l.Profiles[1].CreatedAt(); ok {
+			t.Error("entry saved before this release got a create_date")
+		}
+		old, ok := l.Profiles[0].CreatedAt()
+		if !ok || old.Format(time.RFC3339) != "2026-03-01T10:00:00Z" {
+			t.Errorf("old create_date changed: %v, %v", old, ok)
+		}
+		raw, _ := os.ReadFile(Path(s.dir))
+		if !strings.Contains(string(raw), "custom: keep-me") {
+			t.Errorf("unknown key lost:\n%s", raw)
+		}
+		if got := strings.Count(string(raw), "create_date:"); got != 2 {
+			t.Errorf("create_date count = %d, want 2:\n%s", got, raw)
+		}
+		if got := strings.Count(string(raw), "api_key:"); got != 1 {
+			t.Errorf("api_key count = %d, want 1:\n%s", got, raw)
+		}
+	})
+	t.Run("default clock is real time", func(t *testing.T) {
+		s := newStore(t)
+		before := time.Now().Add(-time.Minute)
+		mustAdd(t, s, "dev", "https://dev.io")
+		l, _ := s.List()
+		got, ok := l.Profiles[0].CreatedAt()
+		if !ok || got.Before(before) || got.After(time.Now().Add(time.Minute)) {
+			t.Fatalf("CreatedAt = %v, %v", got, ok)
+		}
+	})
+	t.Run("nil clock falls back to real time", func(t *testing.T) {
+		s := newStore(t).WithClock(nil)
+		mustAdd(t, s, "dev", "https://dev.io")
+		l, _ := s.List()
+		if _, ok := l.Profiles[0].CreatedAt(); !ok {
+			t.Fatal("no create_date with nil clock")
+		}
+	})
+	t.Run("folder 0700 and file 0600", func(t *testing.T) {
+		if runtime.GOOS == "windows" {
+			t.Skip("POSIX modes")
+		}
+		s := NewProfileStore(t.TempDir() + "/fresh").WithClock(fixedClock(now))
+		if _, err := s.Add("dev", "https://dev.io", "stored-k3y-9f2c71"); err != nil {
+			t.Fatal(err)
+		}
+		di, _ := os.Stat(s.dir)
+		fi, _ := os.Stat(Path(s.dir))
+		if di.Mode().Perm() != 0o700 || fi.Mode().Perm() != 0o600 {
+			t.Fatalf("modes dir=%v file=%v", di.Mode().Perm(), fi.Mode().Perm())
+		}
+	})
 }

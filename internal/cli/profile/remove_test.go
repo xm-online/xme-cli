@@ -49,7 +49,7 @@ func seedRemove(t *testing.T) string {
 	dir := t.TempDir()
 	s := config.NewProfileStore(dir)
 	for _, a := range [][2]string{{"dev", "https://dev.xme.example.test"}, {"old", "https://old.xme.example.test"}} {
-		if _, err := s.Add(a[0], a[1]); err != nil {
+		if _, err := s.Add(a[0], a[1], ""); err != nil {
 			t.Fatal(err)
 		}
 	}
