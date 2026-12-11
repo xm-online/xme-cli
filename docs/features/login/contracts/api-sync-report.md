@@ -27,6 +27,7 @@ Contract form: `cli` (from `sad.md` `target_surfaces: [cli]`) → [cli.md](./cli
 | redaction `[redacted]` marker | sad §8 secrets row, cross-cutting flow; spec AC-09 | medium (marker text is a new convention) |
 | stored-key rule printable ASCII 0x21–0x7E | spec §8 decision 2026-12-11 (this stage) | high |
 | `create_date` (in no output) | data-model `profile.create_date`; spec AC-15 | high |
+| error `prompt.answer_rejected` (usage, exit 2) | sad Flow 2 branch "piped answer rejected"; spec AC-01, AC-09; review-2026-12-11-2 R1 | high |
 | aborted key step → exit 1 untyped | existing code: `prompt.ErrAborted` is not mapped by any command (internal/prompt/prompt.go:7) | medium (unchanged behaviour, not a new decision) |
 
 ## B. Drift checklist
@@ -34,7 +35,7 @@ Contract form: `cli` (from `sad.md` `target_surfaces: [cli]`) → [cli.md](./cli
 1. **Command ↔ data-model** (core) ✓: add writes `profile.api_key` (interactive) and `profile.create_date` (all adds); list/show read the key state; remove drops the entry; resolve produces `environment.key_*`. Every field in §4 of the contract has a data-model origin; `create_date` deliberately has no output field.
 2. **Error code ↔ repo** (core) ✓ with change: `auth` kind and exit 3 exist (`internal/cli/clierr/clierr.go`, `Auth`); `auth.key_missing` / `auth.key_invalid` reasons are new; `env.api_key_unused` (`internal/config/errors.go`) and `profile.credentials_not_discarded` must be deleted. CLAUDE.md reason list to be updated (sad §2). Carry into tasks.
 3. **Validation ↔ constraint** (core) ✓: key rule (trim, printable ASCII, one line) matches data-model and sad §8; per-run keys as given matches spec AC-05/AC-06; tail rule (> 8 chars, any source) matches spec AC-08.
-4. **Contract ↔ sequence** (core) ✓: every `alt` branch in sad Flows 1, 2, 3, 4, 5, 6 and the redaction flow has an outcome row or a rule (Flow 1: ad-hoc no key → `env.api_key_missing`; no key → `auth.key_missing`; invalid → `auth.key_invalid`; Flow 2: checks fail → env-profiles errors, abort/end of input → exit 1, key rejected → re-ask; Flow 3: key-flag warning; Flow 5: dry run / confirmed / not found; Flow 6: none / invalid / stored states; redaction: file errors without parser text).
+4. **Contract ↔ sequence** (core) ✓: every `alt` branch in sad Flows 1, 2, 3, 4, 5, 6 and the redaction flow has an outcome row or a rule (Flow 1: ad-hoc no key → `env.api_key_missing`; no key → `auth.key_missing`; invalid → `auth.key_invalid`; Flow 2: piped name/address answer rejected → `prompt.answer_rejected`; checks fail → env-profiles errors, abort/end of input → exit 1, key rejected → re-ask (piped: not printed); Flow 3: key-flag warning; Flow 5: dry run / confirmed / not found; Flow 6: none / invalid / stored states; redaction: file errors without parser text).
 
 ## C. Back-feed (coverage)
 

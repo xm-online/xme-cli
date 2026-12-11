@@ -1,0 +1,130 @@
+# No key, or 6+ character part of one, reaches stdout or stderr on any path (login AC-09, AC-08).
+env HOME=$WORK/home
+env XME_PROFILE=
+env XME_BASE_URL=
+env XME_API_KEY=
+mkdir $HOME/.xme-cli
+
+# AC-09: a malformed file holding a key; table and JSON errors name the file, not the key
+cp malformed.yaml $HOME/.xme-cli/config.yaml
+! exec xme profile list
+stderr 'config.yaml'
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+! exec xme -o json profile list
+stderr '"reason": "profile.file_malformed"'
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+! exec xme --profile dev profile resolve
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+! exec xme -o json --profile dev --api-key Mj2cZr9LpXa4Gf7u profile show dev
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+cmp $HOME/.xme-cli/config.yaml malformed.yaml
+
+# AC-09: a file rejected as newer or with a non-text key
+cp newer.yaml $HOME/.xme-cli/config.yaml
+! exec xme profile list
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+! exec xme -o json profile show dev
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+cp invalidkey.yaml $HOME/.xme-cli/config.yaml
+exec xme profile list
+stdout 'invalid'
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+exec xme -o json profile list
+stdout '"state": "invalid"'
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+exec xme profile show dev
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+exec xme -o json --profile dev profile resolve
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+
+# AC-09: a flag key inside an error (invalid address, missing profile, unknown profile)
+cp good.yaml $HOME/.xme-cli/config.yaml
+! exec xme --api-key Mj2cZr9LpXa4Gf7u --base-url ftp://Mj2cZr9LpXa4Gf7u@x.example.test profile resolve
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+! exec xme -o json --api-key Mj2cZr9LpXa4Gf7u --base-url ftp://Mj2cZr9LpXa4Gf7u@x.example.test profile resolve
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+! exec xme --api-key Mj2cZr9LpXa4Gf7u --profile Mj2cZr9LpXa4Gf7u profile resolve
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+! exec xme -o json --api-key Mj2cZr9LpXa4Gf7u --profile Mj2cZr9LpXa4Gf7u profile resolve
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+! exec xme --api-key Mj2cZr9LpXa4Gf7u profile show Mj2cZr9LpXa4Gf7u
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+! exec xme --api-key Mj2cZr9LpXa4Gf7u profile remove Mj2cZr9LpXa4Gf7u --yes
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+exec xme --api-key Mj2cZr9LpXa4Gf7u profile bogus
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+
+# AC-09: an environment key inside an error
+env XME_API_KEY=Mj2cZr9LpXa4Gf7u
+env XME_BASE_URL=ftp://Mj2cZr9LpXa4Gf7u
+! exec xme profile resolve
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+env XME_BASE_URL=
+env XME_PROFILE=Mj2cZr9LpXa4Gf7u
+! exec xme profile resolve
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+env XME_PROFILE=
+env XME_API_KEY=
+
+# AC-09, AC-08: warnings (key_unused, insecure address) never carry the key
+exec xme --api-key Mj2cZr9LpXa4Gf7u profile list
+stderr 'Warning: --api-key is not used by this command'
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+exec xme -o json --api-key Mj2cZr9LpXa4Gf7u profile list
+stdout 'profile.key_unused'
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+exec xme --api-key Mj2cZr9LpXa4Gf7u --base-url http://plain.xme.example.test profile resolve
+stderr 'is not encrypted'
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+exec xme -o json --api-key Mj2cZr9LpXa4Gf7u --base-url http://plain.xme.example.test profile resolve
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+exec xme -o json --api-key Mj2cZr9LpXa4Gf7u profile add flagged https://flagged.xme.example.test
+stdout 'profile.key_not_saved'
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+exec xme --api-key Mj2cZr9LpXa4Gf7u profile add flagged2 https://flagged2.xme.example.test
+stderr 'was not saved'
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+! grep 'Mj2cZr' $HOME/.xme-cli/config.yaml
+
+# AC-08: the stored key appears only as its 4-character tail
+exec xme profile list
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+exec xme -o json profile list
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+exec xme -o json profile show dev
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+exec xme -o json --profile dev profile resolve
+stdout '"tail": "Kd5e"'
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+exec xme profile remove dev --dry-run
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+exec xme profile remove dev --yes
+keyleak Hs6bNw3QyVt8Kd5e Mj2cZr9LpXa4Gf7u
+
+-- malformed.yaml --
+version: 1
+profiles:
+  - name: dev
+    base_url: https://dev.xme.example.test
+    api_key: Hs6bNw3QyVt8Kd5e
+  - [unterminated
+-- newer.yaml --
+version: 2
+profiles:
+  - name: dev
+    base_url: https://dev.xme.example.test
+    api_key: Hs6bNw3QyVt8Kd5e
+-- invalidkey.yaml --
+version: 1
+current: dev
+profiles:
+  - name: dev
+    base_url: https://dev.xme.example.test
+    api_key: "Hs6bNw3Q yVt8Kd5e"
+-- good.yaml --
+version: 1
+current: dev
+profiles:
+  - name: dev
+    base_url: https://dev.xme.example.test
+    api_key: Hs6bNw3QyVt8Kd5e

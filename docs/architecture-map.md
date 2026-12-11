@@ -35,7 +35,7 @@ C4Container
     Person(engineer, "Engineer", "Runs commands by hand, uses --interactive")
     Person(agent, "AI agent or CI pipeline", "Runs commands flags-only, reads JSON output")
     Container(cli, "xme CLI", "Go, Cobra", "Parses commands, resolves profile and token, calls XME APIs, renders output")
-    ContainerDb(cfg, "Local config and credentials", "YAML file and OS keychain", "Profiles per environment and cached tokens")
+    ContainerDb(cfg, "Local config and credentials", "YAML file ~/.xme-cli/config.yaml, 0600", "Profiles per environment and their stored API keys")
     System_Ext(uaa, "XME auth server", "OAuth2 token endpoint: password, client_credentials, refresh_token grants")
     System_Ext(tenants, "XME tenant APIs", "Per-service tenant endpoints under /api/tenants")
     Rel(engineer, cli, "runs", "terminal")
@@ -53,7 +53,7 @@ C4Container
 | commands | `internal/cli/` | ports (Cobra) | `internal/cli/root.go` (new) | Root command, global flags (`--profile`, `--output`, `--interactive`, `--no-color`), one sub-package per command group (`internal/cli/tenant/`) |
 | errors | `internal/cli/clierr/` | ports | returned by every command, mapped in `cmd/xme/main.go` | Typed errors (`Usage`, `Auth`, `NotFound`, `Conflict`) and exit-code mapping |
 | config | `internal/config/` | infra | root `PersistentPreRunE` (new) | Profiles file, active profile resolution, env overrides |
-| auth | `internal/auth/` | app + infra | root `PersistentPreRunE` (new) | Token acquisition (password, client_credentials), refresh, keychain store with file fallback |
+| auth | `internal/auth/` | app + infra | root `PersistentPreRunE` (new) | Empty until a non-key auth method is needed; API keys live in the profile entry (`internal/config`) |
 | api | `internal/api/` | infra | constructed per command from profile + token source (new) | Generated client in `internal/api/gen/<service>/`, thin wrapper adding auth transport and error mapping |
 | output | `internal/output/` | ports | used by every command (new) | `table` / `json` printers, stderr error rendering |
 | prompt | `internal/prompt/` | ports | used only when `--interactive` (new) | huh forms and pickers that fill the same input struct as flags |
@@ -69,7 +69,7 @@ C4Container
 - **Destructive commands:** require confirmation under `--interactive`, `--yes` otherwise, and support `--dry-run` (from [idea-brief §7](idea-brief.md))
 - **Output:** `--output table|json`, table default for TTY, data to stdout only → [ADR-0002](adr/0002-internal-package-layout.md)
 - **IDs:** tenants are addressed by their tenant key (upstream identifier); the CLI generates no IDs
-- **Persistence / local state:** saved profiles (name + address, non-secret) in `~/.xme-cli/config.yaml` on every OS (folder `0700`, file `0600`, versioned format, atomic replace); environment precedence `--profile` > `--base-url` > `XME_BASE_URL` > `XME_PROFILE` > current profile; ad-hoc targets (`--base-url` / `XME_BASE_URL`) need `XME_API_KEY` or `--api-key`, never stored; tokens in the OS keychain, `0600` file fallback; other env overrides `XME_TOKEN`, `XME_CLIENT_ID`, `XME_CLIENT_SECRET` → [ADR-0004](adr/0004-profiles-file-and-os-keychain.md), superseded in part by [env-profiles ADR-0003](features/env-profiles/adr/0003-store-saved-profiles-in-home-dot-folder-with-flag-first-precedence.md)
+- **Persistence / local state:** saved profiles (name, address and, optionally, the stored API key `api_key` + `create_date`) in `~/.xme-cli/config.yaml` on every OS (folder `0700`, file `0600`, versioned format, atomic replace); environment precedence `--profile` > `--base-url` > `XME_BASE_URL` > `XME_PROFILE` > current profile; ad-hoc targets (`--base-url` / `XME_BASE_URL`) need `XME_API_KEY` or `--api-key`, never stored; key order `--api-key` > stored key > `XME_API_KEY`; all local state is in this file, no OS keychain and no credential store; other env overrides `XME_TOKEN`, `XME_CLIENT_ID`, `XME_CLIENT_SECRET` → [ADR-0004](adr/0004-profiles-file-and-os-keychain.md), superseded in part by [env-profiles ADR-0003](features/env-profiles/adr/0003-store-saved-profiles-in-home-dot-folder-with-flag-first-precedence.md) and [login ADR-0001](features/login/adr/0001-retire-credential-store-and-keep-the-key-in-the-profile-entry.md)
 - **API client:** generated, never hand-edited; regenerate with `go generate ./...`; CI fails if generated code is stale → [ADR-0003](adr/0003-generate-api-client-from-openapi.md)
 - **Migrations:** none, no datastore
 - **Tests:** table-driven unit tests next to code; API behaviour against an `httptest` fake server; CLI end-to-end with testscript (`internal/cli/testdata/script/*.txtar`); opt-in integration tests against a real environment behind build tag `integration`
@@ -80,8 +80,7 @@ C4Container
 
 | Store | Engine | Accessed via | Notes |
 |---|---|---|---|
-| Profiles | YAML file `~/.xme-cli/config.yaml` | `internal/config` | Non-secret settings only |
-| Credentials | OS keychain, file fallback | `internal/auth` | Access + refresh tokens per profile |
+| Profiles | YAML file `~/.xme-cli/config.yaml` | `internal/config` | Profiles and their stored API keys (`0600`) |
 
 ## Frontend / UI foundation
 

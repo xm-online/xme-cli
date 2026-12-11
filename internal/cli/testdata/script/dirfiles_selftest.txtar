@@ -1,0 +1,12 @@
+# dirfiles self-test: passes only when the folder holds exactly the named entries (hidden ones included).
+mkdir $WORK/d
+cp a.txt $WORK/d/a.txt
+dirfiles $WORK/d a.txt
+! dirfiles $WORK/d
+! dirfiles $WORK/d a.txt b.txt
+cp a.txt $WORK/d/.config-123.tmp
+! dirfiles $WORK/d a.txt
+dirfiles $WORK/d .config-123.tmp a.txt
+
+-- a.txt --
+a

@@ -3,20 +3,48 @@ package config
 import (
 	"fmt"
 	"strings"
+	"time"
+
+	"go.yaml.in/yaml/v3"
 )
 
 // ProfileStore is the use-case layer over the profile file in dir.
 type ProfileStore struct {
-	dir   string
-	creds CredentialStore
+	dir    string
+	onLoad func(*File)
+	now    func() time.Time
 }
 
-// NewProfileStore returns a store for the profile file in dir. A nil creds holds no credentials.
-func NewProfileStore(dir string, creds CredentialStore) *ProfileStore {
-	if creds == nil {
-		creds = NoopCredentialStore{}
+// NewProfileStore returns a store for the profile file in dir.
+func NewProfileStore(dir string) *ProfileStore {
+	return &ProfileStore{dir: dir}
+}
+
+// OnLoad registers a hook that sees every file the store loads (no second read). It returns s.
+func (s *ProfileStore) OnLoad(fn func(*File)) *ProfileStore {
+	s.onLoad = fn
+	return s
+}
+
+// WithClock sets the clock that stamps create_date; nil or unset means time.Now. It returns s.
+func (s *ProfileStore) WithClock(now func() time.Time) *ProfileStore {
+	s.now = now
+	return s
+}
+
+func (s *ProfileStore) clock() time.Time {
+	if s.now == nil {
+		return time.Now()
 	}
-	return &ProfileStore{dir: dir, creds: creds}
+	return s.now()
+}
+
+func (s *ProfileStore) load() (*File, error) {
+	f, err := Load(s.dir)
+	if err == nil && s.onLoad != nil {
+		s.onLoad(f)
+	}
+	return f, err
 }
 
 // AddResult describes a saved profile.
@@ -77,32 +105,53 @@ func notFound(name string, f *File) *Error {
 	return &Error{Kind: KindNotFound, Reason: ReasonNotFound, Msg: msg}
 }
 
-func identityOf(p Profile) Identity {
-	return Identity{Kind: IdentitySaved, Name: p.Name, Address: p.BaseURL}
-}
-
-// Add validates and saves a new profile; the first profile becomes current.
-func (s *ProfileStore) Add(name, rawURL string) (AddResult, error) {
+// checkAdd runs every check that does not need the key: name, address, duplicate, file readable.
+func (s *ProfileStore) checkAdd(name, rawURL string) (f *File, addr string, insecure bool, err error) {
 	if err := ValidateName(name); err != nil {
-		return AddResult{}, err
+		return nil, "", false, err
 	}
-	addr, insecure, err := NormalizeAddress(rawURL)
+	addr, insecure, err = NormalizeAddress(rawURL)
 	if err != nil {
-		return AddResult{}, err
+		return nil, "", false, err
 	}
-	f, err := Load(s.dir)
+	f, err = s.load()
 	if err != nil {
-		return AddResult{}, err
+		return nil, "", false, err
 	}
 	if i := f.index(name); i >= 0 {
-		return AddResult{}, &Error{
+		return nil, "", false, &Error{
 			Kind:   KindConflict,
 			Reason: ReasonNameTaken,
 			Msg: fmt.Sprintf("profile %q already exists as %q; profile names are unique regardless of letter case",
 				name, f.Profiles[i].Name),
 		}
 	}
-	p := Profile{Name: name, BaseURL: addr}
+	return f, addr, insecure, nil
+}
+
+// CheckAdd runs the checks Add would run, without writing, so a key is never asked for an add
+// that cannot succeed.
+func (s *ProfileStore) CheckAdd(name, rawURL string) error {
+	_, _, _, err := s.checkAdd(name, rawURL)
+	return err
+}
+
+// Add validates and saves a new profile; the first profile becomes current. The entry gets
+// create_date from the store clock (RFC 3339 UTC) and api_key only when key is not empty.
+func (s *ProfileStore) Add(name, rawURL, key string) (AddResult, error) {
+	f, addr, insecure, err := s.checkAdd(name, rawURL)
+	if err != nil {
+		return AddResult{}, err
+	}
+	p := Profile{
+		Name:    name,
+		BaseURL: addr,
+		// !!timestamp keeps the date unquoted, as a person would write it.
+		CreateDate: yaml.Node{Kind: yaml.ScalarNode, Tag: "!!timestamp", Value: s.clock().UTC().Format(time.RFC3339)},
+	}
+	if key != "" {
+		p.APIKey = yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key}
+	}
 	f.Profiles = append(f.Profiles, p)
 	became := f.Current == ""
 	if became {
@@ -117,7 +166,7 @@ func (s *ProfileStore) Add(name, rawURL string) (AddResult, error) {
 
 // List returns all profiles and the current name.
 func (s *ProfileStore) List() (ListResult, error) {
-	f, err := Load(s.dir)
+	f, err := s.load()
 	if err != nil {
 		return ListResult{}, err
 	}
@@ -126,7 +175,7 @@ func (s *ProfileStore) List() (ListResult, error) {
 
 // Get returns one profile by name, ignoring letter case.
 func (s *ProfileStore) Get(name string) (GetResult, error) {
-	f, err := Load(s.dir)
+	f, err := s.load()
 	if err != nil {
 		return GetResult{}, err
 	}
@@ -140,7 +189,7 @@ func (s *ProfileStore) Get(name string) (GetResult, error) {
 
 // SetCurrent makes the named profile current, storing its name as saved.
 func (s *ProfileStore) SetCurrent(name string) (SetCurrentResult, error) {
-	f, err := Load(s.dir)
+	f, err := s.load()
 	if err != nil {
 		return SetCurrentResult{}, err
 	}
@@ -156,11 +205,10 @@ func (s *ProfileStore) SetCurrent(name string) (SetCurrentResult, error) {
 	return SetCurrentResult{Profile: f.Profiles[i], Upgraded: upgraded}, nil
 }
 
-// Remove deletes a profile and discards its credentials. With dryRun it only reports
-// the profile and whether credentials exist. If the discard fails after the profile
-// was removed, the result is still returned together with a credentials_not_discarded error.
+// Remove deletes a profile; its key is part of the entry and goes in the same write.
+// With dryRun it only reports the profile and whether a stored key would be removed.
 func (s *ProfileStore) Remove(name string, dryRun bool) (RemoveResult, error) {
-	f, err := Load(s.dir)
+	f, err := s.load()
 	if err != nil {
 		return RemoveResult{}, err
 	}
@@ -171,11 +219,8 @@ func (s *ProfileStore) Remove(name string, dryRun bool) (RemoveResult, error) {
 	p := f.Profiles[i]
 	res := RemoveResult{Profile: p, WasCurrent: SameName(f.Current, p.Name), DryRun: dryRun}
 	if dryRun {
-		has, err := s.creds.Has(identityOf(p))
-		if err != nil {
-			return RemoveResult{}, fmt.Errorf("check stored credentials for profile %q: %w", p.Name, err)
-		}
-		res.CredentialsStored = has
+		_, state := p.Key()
+		res.CredentialsStored = state == KeyStored || state == KeyInvalid
 		return res, nil
 	}
 	f.Profiles = append(f.Profiles[:i:i], f.Profiles[i+1:]...)
@@ -187,14 +232,5 @@ func (s *ProfileStore) Remove(name string, dryRun bool) (RemoveResult, error) {
 		return RemoveResult{}, err
 	}
 	res.Upgraded = upgraded
-	if err := s.creds.Discard(identityOf(p)); err != nil {
-		return res, &Error{
-			Kind:   KindGeneral,
-			Reason: ReasonCredentialsNotDiscarded,
-			Msg: fmt.Sprintf("profile %q was removed but its stored credentials could not be discarded and were left behind: %v",
-				p.Name, err),
-			Err: err,
-		}
-	}
 	return res, nil
 }

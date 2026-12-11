@@ -1,0 +1,18 @@
+# keyleak self-test: the scan fails on any 6+ character fragment of the key and passes otherwise.
+exec echo prefix-QWERTY-suffix
+! keyleak QWERTYUIOPAS
+exec echo suffix-UIOPAS-end
+! keyleak QWERTYUIOPAS
+exec echo only-QWER-four-and-IOPA
+keyleak QWERTYUIOPAS
+exec echo nothing here
+keyleak QWERTYUIOPAS
+# stderr is scanned too
+! exec sh -c 'echo oops-RTYUIO-oops >&2; exit 1'
+! keyleak QWERTYUIOPAS
+# a key of 5 characters or fewer has no 6+ substring
+exec echo QWERT
+keyleak QWERT
+# several keys at once
+exec echo has-ZXCVBNM-inside
+! keyleak QWERTYUIOPAS ZXCVBNMASDFG

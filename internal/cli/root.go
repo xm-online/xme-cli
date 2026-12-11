@@ -4,6 +4,9 @@ package cli
 
 import (
 	"context"
+	"errors"
+	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -29,10 +32,22 @@ type Deps struct {
 	Getenv func(string) string
 	// ConfigDir is the directory holding the profile file.
 	ConfigDir string
-	// Creds is the credential store profile commands consult; nil holds none.
-	Creds config.CredentialStore
 	// Prompter asks for input under --interactive.
 	Prompter prompt.Prompter
+	// Now is the clock for create_date (time.Now in production; nil means time.Now).
+	Now func() time.Time
+
+	// onLoad sees every profile file a command loads (set by Execute for redaction).
+	onLoad func(*config.File)
+}
+
+// loadFile loads the profile file and reports it to the load hook.
+func (d Deps) loadFile() (*config.File, error) {
+	f, err := config.Load(d.ConfigDir)
+	if err == nil && d.onLoad != nil {
+		d.onLoad(f)
+	}
+	return f, err
 }
 
 // GlobalOptions hold the values of the persistent root flags.
@@ -78,7 +93,7 @@ func NewRootCmd(deps Deps, g *GlobalOptions) *cobra.Command {
 	pf := root.PersistentFlags()
 	pf.StringVar(&g.Profile, "profile", "", "saved profile to use (env XME_PROFILE)")
 	pf.StringVar(&g.BaseURL, "base-url", "", "ad-hoc environment address, needs an API key (env XME_BASE_URL)")
-	pf.StringVar(&g.APIKey, "api-key", "", "API key for an ad-hoc environment; prefer XME_API_KEY, the flag is visible in shell history and process lists")
+	pf.StringVar(&g.APIKey, "api-key", "", "API key for this run only; overrides a stored key. Prefer XME_API_KEY for profiles without a stored key: the flag is visible in shell history and process lists")
 	pf.StringVarP(&g.Output, "output", "o", string(output.FormatTable), "output format: table|json")
 	pf.BoolVar(&g.Interactive, "interactive", false, "prompt for missing input instead of failing")
 	pf.BoolVar(&g.NoColor, "no-color", false, "disable colored output")
@@ -87,7 +102,7 @@ func NewRootCmd(deps Deps, g *GlobalOptions) *cobra.Command {
 	root.AddCommand(profile.NewCmd(profile.Deps{
 		Streams: deps.Streams,
 		Store: func() *config.ProfileStore {
-			return config.NewProfileStore(deps.ConfigDir, deps.Creds)
+			return config.NewProfileStore(deps.ConfigDir).OnLoad(deps.onLoad).WithClock(deps.Now)
 		},
 		Prompter: deps.Prompter,
 		Resolve: func(cmd *cobra.Command) (config.Environment, error) {
@@ -102,11 +117,58 @@ func NewRootCmd(deps Deps, g *GlobalOptions) *cobra.Command {
 // --output json) and returned so the caller can map them to an exit code.
 func Execute(ctx context.Context, args []string, deps Deps) error {
 	g := &GlobalOptions{}
+	red := output.NewRedactor()
+	red.Add(deps.getenv(envAPIKey))
+	// Errors, warnings and diagnostics go through the redactor. deps.Prompter keeps the raw
+	// stream it was built with: prompts have no trailing newline, so a line-buffered wrapper
+	// would hide them, and huh needs the real terminal file.
+	rawErrOut := deps.Streams.ErrOut
+	errOut := red.Writer(rawErrOut)
+	deps.Streams.ErrOut = errOut
+	// JSON results carry warnings that can quote a key: their messages are redacted. Data
+	// passes through unchanged (it never holds a full key), so a short key cannot corrupt it.
+	deps.Streams.Out = red.Out(deps.Streams.Out)
+	deps.onLoad = func(f *config.File) {
+		for _, k := range f.RawKeys() {
+			red.Add(k)
+		}
+	}
+	if deps.ConfigDir != "" {
+		config.Housekeep(deps.ConfigDir)
+	}
 	root := NewRootCmd(deps, g)
+	inner := root.PersistentPreRunE
+	root.PersistentPreRunE = func(cmd *cobra.Command, a []string) error {
+		red.Add(g.APIKey)
+		return inner(cmd, a)
+	}
+	// Cobra rejects an unknown command before parsing flags, so scan args for the key too.
+	red.Add(apiKeyArg(args))
 	root.SetArgs(args)
 	err := mapError(root.ExecuteContext(ctx))
+	red.Add(g.APIKey)
+	_ = errOut.Flush()
 	if err != nil {
-		output.Error(deps.Streams.ErrOut, g.Format(), clierr.Kind(err), clierr.Reason(err), err)
+		// Redacted exactly once, then written to the raw stream: a second pass over the
+		// rendered text would rescan the mark and corrupt the JSON envelope.
+		shown := errors.New(red.Redact(err.Error()))
+		output.Error(rawErrOut, g.Format(), clierr.Kind(err), clierr.Reason(err), shown)
 	}
 	return err
+}
+
+// apiKeyArg returns the value of --api-key in args (`--api-key v` or `--api-key=v`), or "".
+func apiKeyArg(args []string) string {
+	for i, a := range args {
+		if a == "--" {
+			return ""
+		}
+		if v, ok := strings.CutPrefix(a, "--api-key="); ok {
+			return v
+		}
+		if a == "--api-key" && i+1 < len(args) {
+			return args[i+1]
+		}
+	}
+	return ""
 }

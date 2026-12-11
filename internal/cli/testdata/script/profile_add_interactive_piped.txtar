@@ -1,0 +1,82 @@
+# T16 (F4, F6), T19 (R1): name, address and key piped on one stdin to `profile add --interactive`.
+# Every prompt reads one line; nothing read from the pipe is echoed, not even in a rejection.
+env HOME=$WORK/home
+env XME_PROFILE=
+env XME_BASE_URL=
+env XME_API_KEY=
+
+# AC-01: all three answers piped, profile stored with its key
+stdin all.txt
+exec xme profile add --interactive
+keyleak pQ7x-Wm3Lc9Rt5Vb
+stdout 'Added profile "piped" \(https://piped.xme.example.test\) with a stored key'
+! stdout 'pQ7x-W'
+! stderr 'pQ7x-W'
+grep 'api_key: pQ7x-Wm3Lc9Rt5Vb' $HOME/.xme-cli/config.yaml
+grep 'piped.xme.example.test' $HOME/.xme-cli/config.yaml
+
+# AC-02: a bad key line is rejected silently, the next line is read; stderr stays clean
+# so -o json leaves stderr empty on success (review-2026-12-11-3 S3)
+stdin retry.txt
+exec xme profile add --interactive
+keyleak pQ7x-Wm3Lc9Rt5Vb hD2k-Nf8Ys4Gj6Ua
+! stderr .
+grep 'api_key: hD2k-Nf8Ys4Gj6Ua' $HOME/.xme-cli/config.yaml
+
+stdin retry_json.txt
+exec xme -o json profile add --interactive
+keyleak pQ7x-Wm3Lc9Rt5Vb hD2k-Nf8Ys4Gj6Ua Rb5n-Tq2Wx8Kc4Hm
+! stderr .
+stdout '"name": "pipedjson"'
+stdout '"state": "stored"'
+grep 'api_key: Rb5n-Tq2Wx8Kc4Hm' $HOME/.xme-cli/config.yaml
+
+# AC-01: end of input at the key prompt saves nothing
+stdin nokey.txt
+! exec xme profile add --interactive
+keyleak pQ7x-Wm3Lc9Rt5Vb hD2k-Nf8Ys4Gj6Ua
+! grep 'nokey' $HOME/.xme-cli/config.yaml
+
+# R1: only a key piped; it lands in the name prompt and is rejected without being quoted
+stdin keyonly.txt
+! exec xme profile add --interactive
+keyleak pQ7x-Wm3Lc9Rt5Vb hD2k-Nf8Ys4Gj6Ua xk_live.Abc123/Def456+Ghi
+stderr 'Profile name'
+! grep 'xk_live' $HOME/.xme-cli/config.yaml
+
+# R1: address argument forgotten, the key lands in the address prompt
+stdin keyonly2.txt
+! exec xme profile add ci --interactive
+keyleak pQ7x-Wm3Lc9Rt5Vb hD2k-Nf8Ys4Gj6Ua xk-live-Abc123Def456Ghi
+stderr 'Gateway base URL'
+! grep 'name: ci' $HOME/.xme-cli/config.yaml
+
+# R1: with -o json, stderr is only the error envelope (exit 2, usage, prompt.answer_rejected)
+stdin keyonly.txt
+! exec xme profile add --interactive -o json
+keyleak pQ7x-Wm3Lc9Rt5Vb hD2k-Nf8Ys4Gj6Ua xk_live.Abc123/Def456+Ghi
+stderr '"code": "usage"'
+stderr '"reason": "prompt.answer_rejected"'
+! stderr '^[^{} ]'
+
+-- keyonly.txt --
+xk_live.Abc123/Def456+Ghi
+-- keyonly2.txt --
+xk-live-Abc123Def456Ghi
+-- all.txt --
+piped
+https://piped.xme.example.test
+pQ7x-Wm3Lc9Rt5Vb
+-- retry.txt --
+retried
+https://retried.xme.example.test
+two words
+  hD2k-Nf8Ys4Gj6Ua  
+-- nokey.txt --
+nokey
+https://nokey.xme.example.test
+-- retry_json.txt --
+pipedjson
+https://pipedjson.xme.example.test
+two words
+Rb5n-Tq2Wx8Kc4Hm

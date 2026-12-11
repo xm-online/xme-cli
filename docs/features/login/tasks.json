@@ -277,6 +277,262 @@
         "docs/features/login/sad.md"
       ],
       "file": "docs/features/login/tasks/t13-docs-claude-md-adr-0004-and-carried-rows.md"
+    },
+    {
+      "id": "T14",
+      "title": "Redact JSON warnings and harden the redactor (blank keys, single pass)",
+      "layer": "ports",
+      "deps": [],
+      "acs": [
+        "AC-09",
+        "AC-14"
+      ],
+      "dod": "JSON warnings carry no known key; whitespace-only keys are not registered; a key that is a substring of [redacted] cannot corrupt marks; tests first, full gate clean.",
+      "files_hint": [
+        "internal/output/redact.go",
+        "internal/output/redact_test.go",
+        "internal/output/output.go",
+        "internal/cli/root.go",
+        "internal/cli/redact_test.go",
+        "internal/config/file.go"
+      ],
+      "file": "docs/features/login/tasks/t14-redact-json-warnings-and-harden-redactor.md"
+    },
+    {
+      "id": "T15",
+      "title": "Make the key hand-off reachable from command groups and align CLAUDE.md",
+      "layer": "ports",
+      "deps": [],
+      "acs": [
+        "AC-07",
+        "AC-13",
+        "AC-14"
+      ],
+      "dod": "RequireKey lives in leaf package internal/cli/envkey (leafness tested); TestResolveTarget asserts APIKey/KeySource; CLAUDE.md and sad.md describe the reachable hand-off and JSON warnings; full gate clean.",
+      "files_hint": [
+        "internal/cli/envkey/envkey.go",
+        "internal/cli/envkey/envkey_test.go",
+        "internal/cli/envtarget.go",
+        "internal/cli/envtarget_test.go",
+        "internal/cli/errmap_test.go",
+        "CLAUDE.md",
+        "docs/features/login/sad.md"
+      ],
+      "file": "docs/features/login/tasks/t15-key-handoff-reachable-from-groups.md"
+    },
+    {
+      "id": "T16",
+      "title": "Read every piped prompt answer as one line and cap piped line length",
+      "layer": "ports",
+      "deps": [],
+      "acs": [
+        "AC-01",
+        "AC-02",
+        "AC-09"
+      ],
+      "dod": "Piped name, address and key complete profile add --interactive with no echo of the key; piped lines capped at 4 KiB with a typed error; tests first, full gate clean.",
+      "files_hint": [
+        "internal/prompt/huh.go",
+        "internal/prompt/prompt_test.go",
+        "internal/cli/testdata/script/profile_add_interactive_piped.txtar"
+      ],
+      "file": "docs/features/login/tasks/t16-piped-prompts-read-lines-and-cap.md"
+    },
+    {
+      "id": "T17",
+      "title": "Close test gaps: leak scan after resolve, inner-space keys, benchmark winners",
+      "layer": "tests",
+      "deps": [],
+      "acs": [
+        "AC-05",
+        "AC-06",
+        "AC-08",
+        "AC-09"
+      ],
+      "dod": "keyleak after every table-mode resolve with the full stored key; inner-space flag/env keys used as given for saved winners; latency test covers keyed/keyless/invalid/ad-hoc winners; full gate clean.",
+      "files_hint": [
+        "internal/cli/testdata/script/login_key_resolution.txtar",
+        "internal/config/resolve_test.go"
+      ],
+      "file": "docs/features/login/tasks/t17-close-test-gaps-leak-scan-inner-spaces-benchmark.md"
+    },
+    {
+      "id": "T18",
+      "title": "Fix docs drift: env-profiles AC-16 superseded note and dead Identity.Key",
+      "layer": "docs",
+      "deps": [],
+      "acs": [],
+      "dod": "env-profiles AC-16 marked obsolete per login ADR-0002; Identity.Key removed and comments reworded; full gate clean.",
+      "files_hint": [
+        "docs/features/env-profiles/spec.md",
+        "internal/config/identity.go",
+        "internal/config/identity_test.go"
+      ],
+      "file": "docs/features/login/tasks/t18-docs-drift-ac16-and-identity.md"
+    },
+    {
+      "id": "T19",
+      "title": "Fail a rejected piped name, address, select or confirm answer without quoting it",
+      "layer": "ports",
+      "deps": [],
+      "acs": [
+        "AC-01",
+        "AC-09"
+      ],
+      "dod": "Piped Text/Select/Confirm rejection returns prompt.ErrRejected (exit 2, reason prompt.answer_rejected) with no value in any output; Secret still re-asks; contract rows added; tests first, full gate clean.",
+      "files_hint": [
+        "internal/prompt/huh.go",
+        "internal/prompt/prompt.go",
+        "internal/prompt/prompt_test.go",
+        "internal/cli/errmap.go",
+        "internal/cli/errmap_test.go",
+        "internal/cli/testdata/script/profile_add_interactive_piped.txtar",
+        "docs/features/login/contracts/cli.md"
+      ],
+      "file": "docs/features/login/tasks/t19-piped-rejection-fails-without-value.md"
+    },
+    {
+      "id": "T20",
+      "title": "Redact the error once and write it to the raw stderr",
+      "layer": "ports",
+      "deps": [],
+      "acs": [
+        "AC-09"
+      ],
+      "dod": "Error path redacts once; stderr JSON envelope stays valid with a 1-character key; [redacted] mark intact; tests through Execute; full gate clean.",
+      "files_hint": [
+        "internal/cli/root.go",
+        "internal/cli/redact_test.go"
+      ],
+      "file": "docs/features/login/tasks/t20-error-path-redacted-once.md"
+    },
+    {
+      "id": "T21",
+      "title": "Make the temp-file check real, close env-profiles AC-16 rows, word the YAML error contract",
+      "layer": "tests",
+      "deps": [],
+      "acs": [
+        "AC-09",
+        "AC-10"
+      ],
+      "dod": "dirfiles testscript command replaces both vacuous tmp checks; env-profiles AC-16 rows obsolete; YAML error wording 'profile name when known' in contract and test plan; full gate clean.",
+      "files_hint": [
+        "internal/cli/cli_test.go",
+        "internal/cli/testdata/script/profile_add_key.txtar",
+        "internal/cli/testdata/script/profile_remove.txtar",
+        "docs/features/env-profiles/spec.md",
+        "docs/features/login/contracts/cli.md",
+        "docs/features/login/spec.md"
+      ],
+      "file": "docs/features/login/tasks/t21-tmp-check-docs-yaml-error-wording.md"
+    },
+    {
+      "id": "T22",
+      "title": "Sweep stale temp save files and keep the profile folder 0700",
+      "layer": "infra",
+      "deps": [],
+      "acs": [
+        "AC-10"
+      ],
+      "dod": "Save removes stale .config-*.tmp left by a killed save and tightens an existing folder to 0700 on POSIX; unit + txtar (dirfiles, keyleak) tests first; full gate clean.",
+      "files_hint": [
+        "internal/config/file.go",
+        "internal/config/file_test.go",
+        "internal/cli/testdata/script/profile_add_key.txtar"
+      ],
+      "file": "docs/features/login/tasks/t22-sweep-stale-temp-and-folder-mode.md"
+    },
+    {
+      "id": "T23",
+      "title": "Redact escaped key forms and skip non-string stored keys",
+      "layer": "ports",
+      "deps": [],
+      "acs": [
+        "AC-09",
+        "AC-14"
+      ],
+      "dod": "Redactor covers %q and JSON-escaped forms of every key; RawKeys skips !!null and handles non-string scalars as recorded in cli.md §5; keyleak txtar with \" and \\ in the key; null/int key leaves unrelated messages intact; full gate clean.",
+      "files_hint": [
+        "internal/output/redact.go",
+        "internal/output/redact_test.go",
+        "internal/config/file.go",
+        "internal/config/file_test.go",
+        "internal/cli/testdata/script/login_key_leak.txtar",
+        "docs/features/login/contracts/cli.md"
+      ],
+      "file": "docs/features/login/tasks/t23-redact-escaped-forms-and-non-string-keys.md"
+    },
+    {
+      "id": "T24",
+      "title": "Keep stderr clean on a rejected piped key",
+      "layer": "ports",
+      "deps": [],
+      "acs": [
+        "AC-02"
+      ],
+      "dod": "With non-terminal input a rejected key prints nothing and the next line is read; contract step 3 updated; JSON-mode retry case asserts empty stderr; full gate clean.",
+      "files_hint": [
+        "internal/prompt/huh.go",
+        "internal/prompt/prompt_test.go",
+        "internal/cli/testdata/script/profile_add_interactive_piped.txtar",
+        "docs/features/login/contracts/cli.md"
+      ],
+      "file": "docs/features/login/tasks/t24-piped-key-retry-quiet.md"
+    },
+    {
+      "id": "T25",
+      "title": "Align data-model and SAD with the file-error wording and the piped rejection branch",
+      "layer": "docs",
+      "deps": [],
+      "acs": [
+        "AC-09"
+      ],
+      "dod": "data-model.md and sad.md match cli.md §5 file-error wording; sad Flow 2 shows prompt.answer_rejected (exit 2); api-sync-report lists the reason.",
+      "files_hint": [
+        "docs/features/login/data-model.md",
+        "docs/features/login/sad.md",
+        "docs/features/login/contracts/api-sync-report.md"
+      ],
+      "file": "docs/features/login/tasks/t25-docs-file-error-wording-and-flow2.md"
+    },
+    {
+      "id": "T26",
+      "title": "Sweep stale temp files on every command, tighten the folder on reads, match names without glob",
+      "layer": "infra",
+      "deps": [],
+      "acs": [
+        "AC-10",
+        "AC-09"
+      ],
+      "dod": "Every command (incl. version and ad-hoc targets) removes temp save files older than the grace period and tightens an existing profile folder to 0700 on POSIX; the sweep lists the folder with ReadDir and matches base names only, so a folder path with [ * ? still sweeps; login_stale_temp.txtar runs keyleak after each exec; spec §6, cli.md and sad §8 record the 10 s grace; go test, vet, golangci-lint clean.",
+      "files_hint": [
+        "internal/config/file.go",
+        "internal/config/file_test.go",
+        "internal/cli/root.go",
+        "internal/cli/testdata/script/login_stale_temp.txtar",
+        "docs/features/login/spec.md",
+        "docs/features/login/contracts/cli.md",
+        "docs/features/login/sad.md",
+        "docs/features/login/data-model.md"
+      ],
+      "file": "docs/features/login/tasks/t26-sweep-every-command-and-literal-match.md"
+    },
+    {
+      "id": "T27",
+      "title": "Align data-model, SAD and cli.md with the key character set, null key state and redaction rules",
+      "layer": "docs",
+      "deps": [],
+      "acs": [
+        "AC-09",
+        "AC-14"
+      ],
+      "dod": "data-model.md and sad.md §8 state the 0x21-0x7E rule (no 'pending'); data-model and cli.md §6 list null as none; sad §8 'Secrets in output' mirrors cli.md §5 (quoted and JSON-escaped forms, skip null and short non-text values).",
+      "files_hint": [
+        "docs/features/login/data-model.md",
+        "docs/features/login/sad.md",
+        "docs/features/login/contracts/cli.md"
+      ],
+      "file": "docs/features/login/tasks/t27-docs-key-charset-null-state-redaction.md"
     }
   ]
 }

@@ -20,7 +20,7 @@ architecture: `docs/architecture-map.md` and `docs/adr/`. This file restates the
 - `cmd/xme/` entry point: calls `cli.Execute`, maps the error to an exit code via `clierr.ExitCode`. Version vars injected with `-ldflags -X main.version/commit/date`.
 - `internal/cli/` root command + global flags (`--profile`, `--output/-o`, `--interactive`, `--no-color`). One sub-package per command group (`internal/cli/<group>/`) exposing `NewCmd(deps) *cobra.Command`, added in `root.go`.
 - `internal/cli/clierr/` typed errors and exit codes.
-- `internal/config/` profiles file + env overrides. `internal/auth/` tokens (keychain, `0600` file fallback). `internal/api/` wrappers over generated clients in `internal/api/gen/<service>/`. `internal/output/` table/JSON printers and error rendering. `internal/prompt/` `--interactive` forms.
+- `internal/config/` profiles file + env overrides. `internal/auth/` placeholder, empty until a non-key auth method is needed. `internal/api/` wrappers over generated clients in `internal/api/gen/<service>/`. `internal/output/` table/JSON printers and error rendering. `internal/prompt/` `--interactive` forms.
 - `api/<service>/` vendored upstream specs. `tools/specconv/` Swagger 2.0 → OpenAPI 3 converter.
 
 ## Command shape
@@ -29,12 +29,12 @@ architecture: `docs/architecture-map.md` and `docs/adr/`. This file restates the
 - `--interactive` runs prompts (`internal/prompt`) that fill **the same struct**; the same run function executes. No separate interactive implementation.
 - Without `--interactive`, missing required input fails with `clierr.Usage` (exit 2). Never prompt implicitly.
 - Destructive commands: confirmation under `--interactive`, `--yes` otherwise, and support `--dry-run`.
-- Environment-targeting commands obtain the environment only via `cli.ResolveTarget(cmd, deps, g)`; no command group resolves profiles, addresses or env vars itself.
-- Dependencies (streams, config, token source, API client factory) come through `Deps`; no package globals.
+- Environment-targeting commands obtain the environment only via `cli.ResolveTarget(cmd, deps, g)` and the key via `envkey.Require(env)` (`internal/cli/envkey`, a leaf package, because groups cannot import `internal/cli`). A group receives `Target func(*cobra.Command) (config.Environment, error)` in its own `Deps`, wired in `root.go` to `cli.ResolveTarget`. No command group resolves profiles, addresses, keys or env vars itself.
+- Dependencies (streams, config, clock `Now`, API client factory) come through `Deps`; no package globals.
 
 ## Errors and exit codes
 
-Wrap with `%w`. Return typed errors from `clierr`: 0 ok, 1 general (untyped), 2 `Usage`, 3 `Auth`, 4 `NotFound`, 5 `Conflict` (also failed precondition). Errors go to stderr; with `--output json` as `{"error":{"code","reason","message"}}` (`reason` optional, omitted when empty; stable machine code such as `env.api_key_missing`, `env.invalid_address`, `env.api_key_unused`). `cli.Execute` renders them; commands only return them.
+Wrap with `%w`. Return typed errors from `clierr`: 0 ok, 1 general (untyped), 2 `Usage`, 3 `Auth`, 4 `NotFound`, 5 `Conflict` (also failed precondition). Errors go to stderr; with `--output json` as `{"error":{"code","reason","message"}}` (`reason` optional, omitted when empty; stable machine code such as `env.api_key_missing`, `env.invalid_address`, `auth.key_missing`, `auth.key_invalid`; the two `auth.*` reasons exit 3). Warnings go to stderr in table mode and to the `warnings` array of the stdout envelope with `--output json`; they include `profile.key_unused` and `profile.key_not_saved`. Known keys are redacted from every error and warning. `cli.Execute` renders them; commands only return them.
 
 ## Output
 
@@ -42,7 +42,7 @@ Wrap with `%w`. Return typed errors from `clierr`: 0 ok, 1 general (untyped), 2 
 
 ## Local state
 
-Saved profiles (name + address, non-secret only) in `~/.xme-cli/config.yaml`. Environment precedence: `--profile` > `--base-url` > `XME_BASE_URL` > `XME_PROFILE` > current profile. Ad-hoc targets (`--base-url`/`XME_BASE_URL`) need an API key via `XME_API_KEY` or `--api-key`; the key is never stored. Tokens in the OS keychain, `0600` file fallback. Other env overrides: `XME_TOKEN`, `XME_CLIENT_ID`, `XME_CLIENT_SECRET` (precedence vs. profiles is an open decision). Never store passwords.
+Saved profiles in `~/.xme-cli/config.yaml` (`0600`): name, address and, optionally, the stored API key (`api_key` + `create_date`). Keys are saved only by `profile add --interactive` (typed or piped), never from a flag or variable. Environment precedence: `--profile` > `--base-url` > `XME_BASE_URL` > `XME_PROFILE` > current profile. Key order: `--api-key` > stored key > `XME_API_KEY` (used only when the profile has no stored key; an invalid stored key is never replaced). `--api-key` is valid with saved profiles; ad-hoc targets (`--base-url`/`XME_BASE_URL`) need `XME_API_KEY` or `--api-key` and the key is not stored. No keychain, no credential store. Other env overrides: `XME_TOKEN`, `XME_CLIENT_ID`, `XME_CLIENT_SECRET` (precedence vs. profiles is an open decision). Never store passwords.
 
 ## API clients
 

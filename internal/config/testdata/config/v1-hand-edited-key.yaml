@@ -1,0 +1,12 @@
+version: 1
+current: dev
+profiles:
+  - name: dev
+    base_url: https://dev.xme.example.test
+    api_key: "  test-key-replaced-by-hand  "
+  - name: prod
+    base_url: https://prod.xme.example.test
+    api_key: test-key-added-by-hand
+  - name: qa
+    base_url: https://qa.xme.example.test
+    api_key: "test-key-broken\tby-hand"

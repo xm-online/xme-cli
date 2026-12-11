@@ -1,0 +1,106 @@
+# End to end key resolution (login AC-04, AC-08): flag > stored > XME_API_KEY,
+# an invalid stored key is never replaced by the environment variable.
+env HOME=$WORK/home
+env XME_PROFILE=
+env XME_BASE_URL=
+env XME_API_KEY=
+mkdir $HOME/.xme-cli
+cp keys.yaml $HOME/.xme-cli/config.yaml
+
+# AC-04: stored key beats an exported XME_API_KEY, by profile flag, XME_PROFILE and current profile; no warning
+env XME_API_KEY=Jt5vQc8LrWm2Xe9B
+exec xme --profile dev profile resolve
+stdout 'KEY\s+stored \x{2026}ab42'
+! stdout 'XME_API_KEY'
+! stderr .
+keyleak Rk4nHy7DsPz3Mw6aab42 Jt5vQc8LrWm2Xe9B Fg8cVb2NxLq5Ts1e
+exec xme -o json --profile dev profile resolve
+stdout '(?s)"source": "stored",\s+"state": "stored",\s+"tail": "ab42"'
+! stdout 'key_unused'
+! stderr .
+keyleak Rk4nHy7DsPz3Mw6aab42 Jt5vQc8LrWm2Xe9B Fg8cVb2NxLq5Ts1e
+env XME_PROFILE=dev
+exec xme -o json profile resolve
+stdout '(?s)"source": "stored",\s+"state": "stored",\s+"tail": "ab42"'
+! stderr .
+keyleak Rk4nHy7DsPz3Mw6aab42 Jt5vQc8LrWm2Xe9B Fg8cVb2NxLq5Ts1e
+env XME_PROFILE=
+exec xme profile resolve
+stdout 'PROFILE\s+dev'
+stdout 'KEY\s+stored \x{2026}ab42'
+! stderr .
+keyleak Rk4nHy7DsPz3Mw6aab42 Jt5vQc8LrWm2Xe9B Fg8cVb2NxLq5Ts1e
+
+# AC-08: the flag wins over stored and over the environment; tail is the flag key's
+exec xme --profile dev --api-key Fg8cVb2NxLq5Ts1e profile resolve
+stdout 'KEY\s+flag \x{2026}Ts1e'
+! stderr .
+keyleak Rk4nHy7DsPz3Mw6aab42 Jt5vQc8LrWm2Xe9B Fg8cVb2NxLq5Ts1e
+exec xme -o json --profile dev --api-key Fg8cVb2NxLq5Ts1e profile resolve
+stdout '(?s)"source": "flag",\s+"state": "stored",\s+"tail": "Ts1e"'
+! stderr .
+keyleak Rk4nHy7DsPz3Mw6aab42 Jt5vQc8LrWm2Xe9B Fg8cVb2NxLq5Ts1e
+
+# AC-08: the environment fills in only when the profile has no stored key
+exec xme --profile prod profile resolve
+stdout 'KEY\s+XME_API_KEY \x{2026}Xe9B'
+keyleak Rk4nHy7DsPz3Mw6aab42 Jt5vQc8LrWm2Xe9B Fg8cVb2NxLq5Ts1e
+exec xme -o json --profile prod profile resolve
+stdout '(?s)"source": "env",\s+"state": "none",\s+"tail": "Xe9B"'
+! stderr .
+keyleak Rk4nHy7DsPz3Mw6aab42 Jt5vQc8LrWm2Xe9B Fg8cVb2NxLq5Ts1e
+env XME_API_KEY=
+exec xme --profile prod profile resolve
+stdout 'KEY\s+none$'
+keyleak Rk4nHy7DsPz3Mw6aab42 Jt5vQc8LrWm2Xe9B Fg8cVb2NxLq5Ts1e
+exec xme -o json --profile prod profile resolve
+stdout '(?s)"source": "none",\s+"state": "none",\s+"tail": null'
+keyleak Rk4nHy7DsPz3Mw6aab42 Jt5vQc8LrWm2Xe9B Fg8cVb2NxLq5Ts1e
+
+# AC-08: an invalid stored key resolves with source none and is never replaced by the environment
+env XME_API_KEY=Jt5vQc8LrWm2Xe9B
+exec xme --profile bad profile resolve
+stdout 'KEY\s+none \(stored key invalid\)'
+! stdout 'Xe9B'
+keyleak Rk4nHy7DsPz3Mw6aab42 Jt5vQc8LrWm2Xe9B Fg8cVb2NxLq5Ts1e
+exec xme -o json --profile bad profile resolve
+stdout '(?s)"source": "none",\s+"state": "invalid",\s+"tail": null'
+! stdout 'Xe9B'
+! stderr .
+keyleak Rk4nHy7DsPz3Mw6aab42 Jt5vQc8LrWm2Xe9B Fg8cVb2NxLq5Ts1e
+# with the flag, the flag is the source
+exec xme -o json --profile bad --api-key Fg8cVb2NxLq5Ts1e profile resolve
+stdout '(?s)"source": "flag",\s+"state": "invalid",\s+"tail": "Ts1e"'
+keyleak Rk4nHy7DsPz3Mw6aab42 Jt5vQc8LrWm2Xe9B Fg8cVb2NxLq5Ts1e
+
+# AC-08: an ad-hoc target has state none; the key is the per-run key
+exec xme -o json --base-url https://adhoc.xme.example.test profile resolve
+stdout '(?s)"source": "env",\s+"state": "none",\s+"tail": "Xe9B"'
+keyleak Rk4nHy7DsPz3Mw6aab42 Jt5vQc8LrWm2Xe9B Fg8cVb2NxLq5Ts1e
+exec xme --base-url https://adhoc.xme.example.test --api-key Fg8cVb2NxLq5Ts1e profile resolve
+stdout 'KEY\s+flag \x{2026}Ts1e'
+keyleak Rk4nHy7DsPz3Mw6aab42 Jt5vQc8LrWm2Xe9B Fg8cVb2NxLq5Ts1e
+
+# AC-08: list and show present the stored key by tail only, JSON and table
+exec xme profile list
+stdout 'stored \x{2026}ab42'
+keyleak Rk4nHy7DsPz3Mw6aab42 Jt5vQc8LrWm2Xe9B Fg8cVb2NxLq5Ts1e
+exec xme -o json profile list
+stdout '"tail": "ab42"'
+keyleak Rk4nHy7DsPz3Mw6aab42 Jt5vQc8LrWm2Xe9B Fg8cVb2NxLq5Ts1e
+exec xme -o json profile show dev
+stdout '"tail": "ab42"'
+keyleak Rk4nHy7DsPz3Mw6aab42 Jt5vQc8LrWm2Xe9B Fg8cVb2NxLq5Ts1e
+
+-- keys.yaml --
+version: 1
+current: dev
+profiles:
+  - name: dev
+    base_url: https://dev.xme.example.test
+    api_key: Rk4nHy7DsPz3Mw6aab42
+  - name: prod
+    base_url: https://prod.xme.example.test
+  - name: bad
+    base_url: https://bad.xme.example.test
+    api_key: "has a space"

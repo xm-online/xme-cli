@@ -39,7 +39,7 @@ func newRemoveCmd(deps Deps) *cobra.Command {
 	var yes, dryRun bool
 	cmd := &cobra.Command{
 		Use:   "remove <name>",
-		Short: "Remove a saved profile and its stored credentials",
+		Short: "Remove a saved profile and its stored key",
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			opts := removeOptions{Yes: yes, DryRun: dryRun, Format: formatOf(cmd)}
@@ -103,12 +103,7 @@ func runRemove(deps Deps, opts removeOptions) error {
 		}
 	}
 	res, err := store.Remove(opts.Name, opts.DryRun)
-	if err != nil && res.Profile.Name == "" {
-		return err
-	}
 	if err != nil {
-		// Profile removed but credentials were left behind: report the removal, then fail.
-		_ = printRemoved(deps, opts, res)
 		return err
 	}
 	return printRemoved(deps, opts, res)
@@ -122,6 +117,7 @@ func printRemoved(deps Deps, opts removeOptions, res config.RemoveResult) error 
 	if res.Upgraded {
 		warnings = append(warnings, fileUpgradedWarning)
 	}
+	warnings = append(warnings, keyUnusedWarnings(deps)...)
 	if opts.Format == output.FormatJSON {
 		out := removeResultJSON{
 			Removed:  removedJSON{Name: res.Profile.Name, BaseURL: res.Profile.BaseURL, WasCurrent: res.WasCurrent},
@@ -136,9 +132,10 @@ func printRemoved(deps Deps, opts removeOptions, res config.RemoveResult) error 
 	if res.DryRun {
 		msg := fmt.Sprintf("Would remove profile %q (%s)", res.Profile.Name, res.Profile.BaseURL)
 		if res.CredentialsStored {
-			msg += " and its stored credentials"
+			msg += " and its stored key"
 		}
 		_, _ = fmt.Fprintln(deps.Streams.Out, msg)
+		output.Warnings(deps.Streams.ErrOut, opts.Format, warnings)
 		return nil
 	}
 	_, _ = fmt.Fprintf(deps.Streams.Out, "Removed profile %q (%s)\n", res.Profile.Name, res.Profile.BaseURL)

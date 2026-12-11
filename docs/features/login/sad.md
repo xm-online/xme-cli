@@ -115,7 +115,7 @@ Layering stays as in env-profiles (root ADR-0002): Cobra commands in `internal/c
 internal/
 ├── config/
 │   ├── file.go         Profile gains APIKey + CreateDate (optional, v1, unknown keys still kept); load checks key rules per profile;
-│   │                   parse errors report line, profile and rule, never the parser's text
+│   │                   parse errors report file and line (+ profile, rule when known), never parser text
 │   ├── key.go          (new) key rules for stored keys (one unbroken line, trim), KeyState stored|invalid|none, Tail() last 4 (none if ≤ 8, any source)
 │   ├── resolve.go      Environment gains KeySource flag|stored|env|none, KeyState; order flag > stored > env; api_key_unused removed
 │   ├── store.go        Add(profile, key) writes key + create_date from Deps.Now (RFC 3339 UTC); Remove drops the entry (key with it);
@@ -124,7 +124,7 @@ internal/
 ├── cli/
 │   ├── root.go         Deps.Creds removed, Deps.Now added; redactor built from all keys known in this run (flag, env, every stored key); --api-key help: env var for profiles
 │   │                   without a stored key, the flag as the only way to override a stored key (spec §6.1)
-│   ├── envtarget.go    ResolveTarget unchanged; RequireKey(env) → clierr.Auth (auth.key_missing | auth.key_invalid) for callers of the environment
+│   ├── envtarget.go    ResolveTarget unchanged; the key hand-off lives in internal/cli/envkey: envkey.Require(env) → clierr.Auth (auth.key_missing | auth.key_invalid) for callers of the environment
 │   └── profile/        add: all checks, then key prompt under --interactive; profile.key_not_saved warning on --api-key (any mode);
 │                       list/show/resolve: key object; remove: dry-run key line from the entry
 ├── output/
@@ -208,6 +208,10 @@ sequenceDiagram
     participant File as Saved profiles
     Engineer->>CLI: profile add --interactive (key typed, or piped on input)
     CLI->>Prompt: name and address (unless given)
+    alt piped answer rejected
+        Prompt-->>CLI: rejected (prompt named, value never quoted)
+        CLI-->>Engineer: usage error prompt.answer_rejected, exit 2, nothing saved
+    end
     Prompt-->>CLI: name, address
     CLI->>Store: check name, address, duplicate name, file readable
     alt any check fails
@@ -229,7 +233,7 @@ sequenceDiagram
     end
 ```
 
-Summary: interactive add first runs every check that does not need the key, so no key is asked for an add that cannot succeed. The key is then read at the hidden prompt, or as one line from input when a script pipes it in, and asked again until it is one unbroken line. Aborting or reaching the end of piped input saves nothing; a blank answer, typed or piped, is rejected and asked again (AC-02). The store writes the entry with the key and the creation date atomically; a key flag given alongside is ignored with the "keys are saved only in interactive mode" warning.
+Summary: interactive add first runs every check that does not need the key, so no key is asked for an add that cannot succeed. A piped name or address answer that fails its check stops the add at once with the usage error `prompt.answer_rejected` (exit 2), naming the prompt but never the value, because a misordered pipe can put a key there. The key is then read at the hidden prompt, or as one line from input when a script pipes it in, and asked again until it is one unbroken line. Aborting or reaching the end of piped input saves nothing; a blank answer, typed or piped, is rejected and asked again (AC-02); a rejected piped key line is not printed, so stderr stays clean. The store writes the entry with the key and the creation date atomically; a key flag given alongside is ignored with the "keys are saved only in interactive mode" warning.
 
 ### Flow 3: add a profile in flags-only mode (US-01, AC-03)
 
@@ -353,7 +357,7 @@ sequenceDiagram
     Service->>Store: load profiles
     alt file unreadable, malformed or rejected
         Store-->>Service: parse problem
-        Service-->>Client: error with line, profile name and rule only, no parser text
+        Service-->>Client: error with file and line, profile name and rule when known, no parser text
         Client-->>Caller: error, no key characters
     else loaded
         Store-->>Service: profiles
@@ -367,7 +371,7 @@ sequenceDiagram
     end
 ```
 
-Summary: file problems are reported by line, profile name and rule, never with the parser's own message, so a file that fails to parse cannot leak a key the run does not know. Otherwise every error and warning passes through the redactor, which removes each full key value known in this run (flag, env var, stored), including a key echoed back by the environment. The key-leak scan in CI checks all of these paths.
+Summary: file problems are reported by file and line, plus the profile name and rule when known (a YAML syntax error has neither), never with the parser's own message, so a file that fails to parse cannot leak a key the run does not know. Otherwise every error and warning passes through the redactor, which removes each full key value known in this run (flag, env var, stored), including a key echoed back by the environment. The key-leak scan in CI checks all of these paths.
 
 ### Coverage
 
@@ -403,12 +407,12 @@ Summary: file problems are reported by line, profile name and rule, never with t
 | Concept | Convention | Where defined |
 |---|---|---|
 | Errors and exit codes | No usable key when calling the environment → Auth (3): `auth.key_missing` names the profile and lists the three ways to provide a key (re-add interactively, key flag, env var); `auth.key_invalid` names the profile, says its stored key is invalid, and lists re-adding the profile or the key flag (spec AC-07, AC-14); ad-hoc missing key stays Usage (2) `env.api_key_missing`; `env.api_key_unused` and `profile.credentials_not_discarded` removed | CLAUDE.md, here, ADR-0003 |
-| Secrets in output | `Environment.APIKey` never serialized or formatted; one redactor removes every full key value known in this run (flag, env var, every stored key in the loaded file) from error and warning text, including text echoed by the environment. Profile-file errors (unreadable, malformed, rejected) never embed the YAML parser's message, which can quote part of a value: they report the line, the profile name and the rule only, so a file that fails to parse cannot leak a key the run does not know (spec AC-09). The 6+ character substring scan of QG-1 is the test check over all of this | here |
+| Secrets in output | `Environment.APIKey` never serialized or formatted; one redactor removes every full key value known in this run (flag, env var, every stored key in the loaded file) from error and warning text, including text echoed by the environment, also in its Go-quoted and JSON-escaped forms; a stored `null` is not a key and a non-string stored value is redacted only at 6+ characters (contracts/cli.md §5). Profile-file errors (unreadable, malformed, rejected) never embed the YAML parser's message, which can quote part of a value: they report the file and line, plus the profile name and rule when known (a YAML syntax error has neither), so a file that fails to parse cannot leak a key the run does not know (spec AC-09). The 6+ character substring scan of QG-1 is the test check over all of this | here |
 | Key tail | Last 4 characters in list, show and resolve data only; none for keys of 8 characters or fewer, for every key source (spec AC-08) | `config/key.go` |
-| Key rules | Stored keys only: blank counts as no key (state none, the env var fills in); otherwise trim surrounding whitespace and reject any inner whitespace / control character (a stored key breaking these rules is invalid); per-run keys are used as given; allowed character set pending spec §8 (default printable ASCII) | spec AC-02, AC-05, AC-06, AC-14, §8 |
+| Key rules | Stored keys only: blank counts as no key (state none, the env var fills in); otherwise trim surrounding whitespace and reject any inner whitespace / control character (a stored key breaking these rules is invalid); per-run keys are used as given; each stored-key character is printable ASCII `0x21`–`0x7E` (spec §8 decision 2026-12-11) | spec AC-02, AC-05, AC-06, AC-14, §8 |
 | Input modes | Key filled only by `Prompter.Secret` under `--interactive` (hidden prompt on a terminal, one line from input otherwise; end of input = abort, a blank answer is asked again), after all other add checks; `--api-key` on add is never saved and yields warning `profile.key_not_saved` (exit 0) in any mode | spec AC-01, AC-03 |
 | Output contract | list/show/resolve gain a key object (state, tail; resolve adds source); `create_date` appears in no output; exact field names fixed at the `api` stage (contracts) | spec AC-08, AC-15 |
-| File writes | Unchanged: temp file in `~/.xme-cli/`, fsync, rename; folder `0700`, file `0600`; v1 with optional `api_key` and `create_date`, unknown keys kept | env-profiles SAD §8 |
+| File writes | Unchanged: temp file in `~/.xme-cli/`, fsync, rename; folder `0700`, file `0600`; v1 with optional `api_key` and `create_date`, unknown keys kept; every command first tightens an existing folder to `0700` (POSIX) and sweeps temp save files older than 10 s (the grace protects a live concurrent save) | env-profiles SAD §8 |
 | Clock | `create_date` from `Deps.Now`, written as RFC 3339 UTC; never back-filled | root ADR-0002 (no globals), here |
 | Key to gateway | Step 4 injects the chosen key through the generated client's request editor; header and scheme pending spec §8 | §11 |
 
@@ -436,7 +440,7 @@ ADR files live under `docs/features/login/adr/NNNN-<title>.md`. Superseded elsew
 
 **QG-3. Compatibility and protection**
 - **When:** an env-profiles v1 file or a file with stored keys is loaded, saved, or a save is interrupted.
-- **Then:** 100% of env-profiles v1 fixture files load unchanged; the file stays at version 1, the key and the creation date are optional fields; a file with stored keys loads with 0 errors in this release and in the shipped env-profiles release. Profile folder owner-only (`0700`), file and any temporary save file owner-only (`0600`) on 100% of runs; 0 leftover temporary files after an interrupted save is followed by any command.
+- **Then:** 100% of env-profiles v1 fixture files load unchanged; the file stays at version 1, the key and the creation date are optional fields; a file with stored keys loads with 0 errors in this release and in the shipped env-profiles release. Profile folder owner-only (`0700`), every save writes the file and its temporary save file owner-only (`0600`), a file loosened by hand is tightened by the next save, not by reads; 0 leftover temporary files after an interrupted save is followed by any command.
 - **How verify:** fixture tests in CI (incl. a file with keys loaded by the env-profiles loader at its shipped tag); permission + crash-recovery tests in CI on 3 OS/arch targets.
 
 **QG-4. Overhead**
@@ -457,7 +461,7 @@ ADR files live under `docs/features/login/adr/NNNN-<title>.md`. Superseded elsew
 | Shipped env-profiles CLI rewrites a file with keys and keeps them (unknown keys preserved), but ignores them | Low | Intended: keys survive downgrade; the older CLI never presents them | CLI lead |
 | Open architectural decision: request header and scheme for the API key, and key scope (environment, tenant or user) | Open question | Resolve before the step 4 (list tenants) spec; spec §8 row 1, default one header, one environment per key | CLI lead |
 | Resolved: allowed key characters and tail counting | Low | Resolved in api 2026-12-11: printable ASCII 0x21–0x7E, contracts/cli.md §6 | CLI lead |
-| Open architectural decision: items carried from env-profiles (error-reason pin table, `env.api_key_unused` AC now reversed, missing tests for env-profiles AC-10/11/16/18) | Open question | Resolve in this feature's tasks, before `sdd:tasks login`; spec §8 row 7. Its T4-1 part (typed reason for a failed dry-run credentials check) no longer applies: ADR-0001 retires the credential store | CLI lead |
+| Closed: items carried from env-profiles (error-reason pin table, `env.api_key_unused` AC now reversed, missing tests for env-profiles AC-10/11/16/18) | Closed | Closed by T12 (commit 937cc18, `internal/cli/errmap_test.go`); spec §8 row 7. Its T4-1 part (typed reason for a failed dry-run credentials check) no longer applies: ADR-0001 retires the credential store | CLI lead |
 | Open architectural decision: partial or truncated key echoes in environment responses | Open question | Resolve before the step 4 (list tenants) spec; spec §8, default only full key values removed | CLI lead |
 | Resolved: `--api-key` on profile commands that target no environment | Low | Resolved in api 2026-12-11: warning `profile.key_unused`, contracts/cli.md §3 | CLI lead |
 | Open architectural decision: recognizable key prefix for secret scanners | Open question | Resolve before `sdd:tasks login`; spec §8 row 2 (due was before design, carried: affects docs and scanning only, not the architecture) | CLI lead |

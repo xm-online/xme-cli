@@ -1,0 +1,24 @@
+version: 1
+current: dev
+profiles:
+  - name: dev
+    base_url: https://dev.xme.example.test
+    api_key: test-key-dev-0001
+    create_date: "2026-03-01T10:00:00Z"
+  - name: blank
+    base_url: https://blank.xme.example.test
+    api_key: ""
+    create_date: yesterday
+  - name: spaced
+    base_url: https://spaced.xme.example.test
+    api_key: test-key with space
+  - name: mapped
+    base_url: https://mapped.xme.example.test
+    api_key: {a: b}
+  - name: listed
+    base_url: https://listed.xme.example.test
+    api_key: [test-key-list-0002]
+    create_date: 12
+  - name: bare
+    base_url: https://bare.xme.example.test
+    future_field: hello

@@ -1,0 +1,6 @@
+version: 1
+current: dev
+profiles:
+  - name: dev
+    base_url: https://dev.xme.example.test
+    api_key: [test-key-leaky-0003

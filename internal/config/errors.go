@@ -13,21 +13,19 @@ const (
 
 // Reason codes are a stable contract for agents and CI (contracts/cli.md §5).
 const (
-	ReasonInputMissing            = "profile.input_missing"
-	ReasonInvalidName             = "profile.invalid_name"
-	ReasonInvalidAddress          = "profile.invalid_address"
-	ReasonConfirmationRequired    = "profile.confirmation_required"
-	ReasonEnvNotSelected          = "env.not_selected"
-	ReasonEnvAPIKeyMissing        = "env.api_key_missing"
-	ReasonEnvInvalidAddress       = "env.invalid_address"
-	ReasonEnvAPIKeyUnused         = "env.api_key_unused"
-	ReasonNotFound                = "profile.not_found"
-	ReasonNameTaken               = "profile.name_taken"
-	ReasonFileUnreadable          = "profile.file_unreadable"
-	ReasonFileMalformed           = "profile.file_malformed"
-	ReasonFileVersionUnsupported  = "profile.file_version_unsupported"
-	ReasonFileWriteFailed         = "profile.file_write_failed"
-	ReasonCredentialsNotDiscarded = "profile.credentials_not_discarded"
+	ReasonInputMissing           = "profile.input_missing"
+	ReasonInvalidName            = "profile.invalid_name"
+	ReasonInvalidAddress         = "profile.invalid_address"
+	ReasonConfirmationRequired   = "profile.confirmation_required"
+	ReasonEnvNotSelected         = "env.not_selected"
+	ReasonEnvAPIKeyMissing       = "env.api_key_missing"
+	ReasonEnvInvalidAddress      = "env.invalid_address"
+	ReasonNotFound               = "profile.not_found"
+	ReasonNameTaken              = "profile.name_taken"
+	ReasonFileUnreadable         = "profile.file_unreadable"
+	ReasonFileMalformed          = "profile.file_malformed"
+	ReasonFileVersionUnsupported = "profile.file_version_unsupported"
+	ReasonFileWriteFailed        = "profile.file_write_failed"
 )
 
 // Error is a typed config error carrying a machine-readable Reason.

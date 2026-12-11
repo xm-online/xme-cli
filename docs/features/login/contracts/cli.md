@@ -56,13 +56,13 @@ The key never appears in the diagnostic line.
 
 **`--interactive`:**
 
-1. Name and address prompts as before (unless given as arguments).
+1. Name and address prompts as before (unless given as arguments). With piped input each prompt reads one line; a rejected line fails at once with usage `prompt.answer_rejected` (exit 2), naming the prompt but never the value or the rule text (a misordered pipe can put a key there; review-2026-12-11-2 R1). The same applies to every piped select and yes/no prompt.
 2. All checks that do not need the key run first: name, address, case-insensitive duplicate, file readable. Any failure → the env-profiles error for it; the key is never asked (spec AC-01).
 3. Key step, always shown:
    - input is a terminal → hidden prompt "API key (from XME Admin UI)", nothing echoed;
    - input is not a terminal → one line is read from input (piped key, spec §3).
-   The answer is trimmed (surrounding spaces and line breaks) and must pass the key rules (§6). A blank or failing answer is rejected with "an API key is one unbroken line of printable characters" and asked again (spec AC-02); with piped input the next line is read.
-4. Abort (Ctrl+C / Esc) or end of piped input → nothing saved, exit 1 as for any aborted prompt (unchanged env-profiles behaviour, untyped error).
+   The answer is trimmed (surrounding spaces and line breaks) and must pass the key rules (§6). A blank or failing answer is rejected with "an API key is one unbroken line of printable characters" and asked again (spec AC-02); with piped input the rejection is not printed and the next line is read, so stderr stays empty on success, also with `-o json` (review-2026-12-11-3 S3).
+4. Abort (Ctrl+C / Esc) or end of piped input → nothing saved, exit 1 as for any aborted prompt (unchanged env-profiles behaviour, untyped error). When piped key lines were rejected before the input ended, the error message adds the last rule broken, never the value.
 5. Write the entry with name, address, key and `create_date` (RFC 3339 UTC), atomically.
 6. `--api-key` given as well → ignored, warning `profile.key_not_saved`.
 
@@ -71,6 +71,7 @@ The key never appears in the diagnostic line.
 | Added with a key (interactive) | 0 | `profile.key_not_saved` if `--api-key` was given; existing warnings unchanged | AC-01, AC-15 |
 | Added without a key (flags-only) | 0 | `profile.key_not_saved` if `--api-key` was given | AC-03, AC-15 |
 | Key rejected | — | not an outcome: asked again | AC-02 |
+| Piped name / address answer rejected | 2 | `prompt.answer_rejected` (usage) | AC-01, AC-09 |
 | Aborted / end of input at key step | 1 | none (untyped) | AC-01 |
 | Other outcomes | as env-profiles §3.1 | | |
 
@@ -157,22 +158,24 @@ Added:
 |---|---|---|---|---|
 | `auth.key_missing` | `auth` | 3 | a command that calls the environment (step 4 on) has no key: no flag, no stored key, no `XME_API_KEY`. Message names the profile and lists: re-add the profile with `--interactive`, `--api-key`, `XME_API_KEY` | AC-07 |
 | `auth.key_invalid` | `auth` | 3 | same, and the profile's stored key is invalid. Message names the profile, says the stored key is invalid, lists: re-add the profile with `--interactive`, or `--api-key` | AC-14 |
+| `prompt.answer_rejected` | `usage` | 2 | a piped (non-terminal) text, select or yes/no answer fails its check. Message names the prompt and never quotes the value or the rule (review-2026-12-11-2 R1) | AC-01, AC-09 |
 
 Removed: `env.api_key_unused`, `profile.credentials_not_discarded`.
 
-Changed: `profile.file_malformed` and the other `profile.file_*` messages report the file, line, profile name and rule only, never the YAML parser's message (spec AC-09).
+Changed: `profile.file_malformed` and the other `profile.file_*` messages report the file and line, plus the profile name and rule when known, never the YAML parser's message (spec AC-09). A YAML syntax error has no reliable profile, so it reports file and line only (review-2026-12-11-2 R4).
 
-**Redaction:** every error and warning message is passed through the redactor before printing; the full value of every key known in the run (flag, `XME_API_KEY`, every stored key in the loaded file) is replaced with `[redacted]` (spec AC-09).
+**Redaction:** every error and warning message is passed through the redactor before printing; the full value of every key known in the run (flag, `XME_API_KEY`, every stored key in the loaded file) is replaced with `[redacted]` (spec AC-09). Each key is also removed in its Go-quoted (`%q`) and JSON-escaped forms, so a key holding `"` or `\` cannot slip through a quoted message (review-2026-12-11-3 S2). A stored `api_key: null` (state `none`) is not a key; a non-string stored value (number, boolean) is redacted only when it has 6 or more characters, so `api_key: 1` does not mask unrelated text (review-2026-12-11-3 S5).
 
 **Warning codes added:** `profile.key_not_saved` ("API keys are saved only by `profile add --interactive`; --api-key was not saved", spec AC-03), `profile.key_unused` ("--api-key is not used by this command", spec §8 decision 2026-12-11).
 
 ## 6. Value rules (extends env-profiles §6)
 
-- **Stored API key:** after trimming surrounding whitespace and line breaks, 1 or more characters, each printable ASCII `0x21`–`0x7E` (no spaces, no control or non-ASCII characters) (spec AC-02, §8 decision 2026-12-11). On load: absent or blank → state `none`; not a string or failing the rule → `invalid` (that profile only); else `stored`.
+- **Stored API key:** after trimming surrounding whitespace and line breaks, 1 or more characters, each printable ASCII `0x21`–`0x7E` (no spaces, no control or non-ASCII characters) (spec AC-02, §8 decision 2026-12-11). On load: absent, `null` or blank → state `none`; any other non-string value or failing the rule → `invalid` (that profile only); else `stored`.
 - **Per-run key** (`--api-key`, `XME_API_KEY`): non-empty, used as given, no rule applied.
 - **Tail:** last 4 characters (bytes, since stored keys are ASCII; a per-run key's tail is its last 4 runes), only when the key is longer than 8 characters, any source.
 - **`create_date`:** RFC 3339 UTC timestamp, written by every add from the injected clock; never back-filled; missing or unparsable ignored.
 - **The key** is never written to a log, never printed beyond the tail, and never part of the target diagnostic or `--dry-run` text.
+- **File protection:** every command, before it runs, tightens an existing `~/.xme-cli/` folder to `0700` on POSIX and removes temporary save files (`.config-*.tmp`) older than 10 s; the grace period protects a live concurrent save. The folder is never created by this step. The profile file is set to `0600` by every save; reads do not change its mode.
 
 ## 7. Examples (placeholder data)
 

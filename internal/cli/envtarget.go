@@ -54,9 +54,7 @@ func ResolveTarget(cmd *cobra.Command, deps Deps, g *GlobalOptions) (config.Envi
 
 // resolveEnv runs the resolver with no output; ResolveTarget and `profile resolve` share it.
 func resolveEnv(_ *cobra.Command, deps Deps, g *GlobalOptions) (config.Environment, error) {
-	r := config.NewResolver(deps.sources(g), func() (*config.File, error) {
-		return config.Load(deps.ConfigDir)
-	})
+	r := config.NewResolver(deps.sources(g), deps.loadFile)
 	env, err := r.Resolve()
 	if err != nil {
 		return config.Environment{}, mapError(err)

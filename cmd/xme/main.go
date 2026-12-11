@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"time"
 
 	"github.com/xme-digital/xme-cli/internal/cli"
 	"github.com/xme-digital/xme-cli/internal/cli/clierr"
@@ -35,6 +36,7 @@ func run() int {
 		Getenv:    os.Getenv,
 		ConfigDir: configDir(),
 		Prompter:  prompt.NewHuh(streams),
+		Now:       time.Now,
 	})
 	return clierr.ExitCode(err)
 }

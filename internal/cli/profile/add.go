@@ -14,6 +14,8 @@ import (
 // Warning codes carried in the result's warnings array.
 const (
 	warnFileUpgraded = "profile.file_upgraded"
+	warnKeyUnused    = "profile.key_unused"
+	warnKeyNotSaved  = "profile.key_not_saved"
 )
 
 // fileUpgradedWarning is emitted by every command that rewrote an older-format file (AC-05b).
@@ -27,13 +29,53 @@ type addOptions struct {
 	BaseURL     string
 	Interactive bool
 	Format      output.Format
+	// key is filled only by the interactive key prompt, never by a flag.
+	key string
 }
 
 // profileJSON is the profile shape shared by profile command results.
 type profileJSON struct {
-	Name    string `json:"name"`
-	BaseURL string `json:"base_url"`
-	Current bool   `json:"current"`
+	Name    string  `json:"name"`
+	BaseURL string  `json:"base_url"`
+	Current bool    `json:"current"`
+	Key     keyJSON `json:"key"`
+}
+
+// keyJSON is the key view of a profile: its state and, for a stored key, the last 4 characters.
+type keyJSON struct {
+	State string  `json:"state"`
+	Tail  *string `json:"tail"`
+}
+
+// newKeyJSON builds the key view of a profile entry; the key itself never leaves this function.
+func newKeyJSON(p config.Profile) keyJSON {
+	key, state := p.Key()
+	return keyJSON{State: string(state), Tail: tailPtr(key)}
+}
+
+// tailPtr is the 4-character tail of key, or nil when the key is too short to show one.
+func tailPtr(key string) *string {
+	t := config.Tail(key)
+	if t == "" {
+		return nil
+	}
+	return &t
+}
+
+// keyCell renders a key view for a table: `stored …tail`, `stored`, `invalid` or `none`.
+func keyCell(k keyJSON) string {
+	if k.Tail == nil {
+		return k.State
+	}
+	return k.State + " …" + *k.Tail
+}
+
+// keyUnusedWarnings returns profile.key_unused when --api-key was given to a command that ignores it.
+func keyUnusedWarnings(deps Deps) []output.Warning {
+	if deps.Sources == nil || deps.Sources().APIKeyFlag == "" {
+		return nil
+	}
+	return []output.Warning{{Code: warnKeyUnused, Message: "--api-key is not used by this command"}}
 }
 
 type addResultJSON struct {
@@ -63,7 +105,7 @@ func newAddCmd(deps Deps) *cobra.Command {
 }
 
 // fillInteractive prompts for each empty field, validating like the flags path.
-func fillInteractive(p prompt.Prompter, opts *addOptions) error {
+func fillInteractive(p prompt.Prompter, store *config.ProfileStore, opts *addOptions) error {
 	if opts.Name == "" {
 		v, err := p.Text("Profile name", config.ValidateName)
 		if err != nil {
@@ -81,12 +123,20 @@ func fillInteractive(p prompt.Prompter, opts *addOptions) error {
 		}
 		opts.BaseURL = v
 	}
+	if err := store.CheckAdd(opts.Name, opts.BaseURL); err != nil {
+		return err
+	}
+	key, err := p.Secret("API key (from XME Admin UI)", config.ValidateStoredKey)
+	if err != nil {
+		return fmt.Errorf("ask API key: %w", err)
+	}
+	opts.key = strings.TrimSpace(key)
 	return nil
 }
 
 func runAdd(deps Deps, opts addOptions) error {
 	if opts.Interactive && deps.Prompter != nil {
-		if err := fillInteractive(deps.Prompter, &opts); err != nil {
+		if err := fillInteractive(deps.Prompter, deps.Store(), &opts); err != nil {
 			return err
 		}
 	}
@@ -105,7 +155,7 @@ func runAdd(deps Deps, opts addOptions) error {
 				"; usage: xme profile add <name> <base-url> (or use --interactive)",
 		}
 	}
-	res, err := deps.Store().Add(opts.Name, opts.BaseURL)
+	res, err := deps.Store().Add(opts.Name, opts.BaseURL, opts.key)
 	if err != nil {
 		return err
 	}
@@ -119,17 +169,27 @@ func runAdd(deps Deps, opts addOptions) error {
 	if res.Upgraded {
 		warnings = append(warnings, fileUpgradedWarning)
 	}
+	if deps.Sources != nil && deps.Sources().APIKeyFlag != "" {
+		warnings = append(warnings, output.Warning{
+			Code:    warnKeyNotSaved,
+			Message: "API keys are saved only by `profile add --interactive`; --api-key was not saved",
+		})
+	}
 	if opts.Format == output.FormatJSON {
 		return output.JSON(deps.Streams.Out, addResultJSON{
-			Profile:  profileJSON{Name: res.Profile.Name, BaseURL: res.Profile.BaseURL, Current: res.BecameCurrent},
+			Profile:  profileJSON{Name: res.Profile.Name, BaseURL: res.Profile.BaseURL, Current: res.BecameCurrent, Key: newKeyJSON(res.Profile)},
 			Warnings: output.NonNil(warnings),
 		})
+	}
+	withKey := ""
+	if opts.key != "" {
+		withKey = " with a stored key"
 	}
 	suffix := ""
 	if res.BecameCurrent {
 		suffix = ", now current"
 	}
-	_, _ = fmt.Fprintf(deps.Streams.Out, "Added profile %q (%s)%s\n", res.Profile.Name, res.Profile.BaseURL, suffix)
+	_, _ = fmt.Fprintf(deps.Streams.Out, "Added profile %q (%s)%s%s\n", res.Profile.Name, res.Profile.BaseURL, withKey, suffix)
 	output.Warnings(deps.Streams.ErrOut, opts.Format, warnings)
 	return nil
 }

@@ -42,19 +42,24 @@ func runList(deps Deps, opts listOptions) error {
 	}
 	rows := make([]profileJSON, 0, len(res.Profiles))
 	for _, p := range res.Profiles {
-		rows = append(rows, profileJSON{Name: p.Name, BaseURL: p.BaseURL, Current: config.SameName(res.Current, p.Name)})
+		rows = append(rows, profileJSON{Name: p.Name, BaseURL: p.BaseURL, Current: config.SameName(res.Current, p.Name), Key: newKeyJSON(p)})
 	}
+	warnings := keyUnusedWarnings(deps)
 	if opts.Format == output.FormatJSON {
-		return output.JSON(deps.Streams.Out, listResultJSON{Profiles: rows, Warnings: output.NonNil(nil)})
+		return output.JSON(deps.Streams.Out, listResultJSON{Profiles: rows, Warnings: output.NonNil(warnings)})
 	}
 	tw := tabwriter.NewWriter(deps.Streams.Out, 0, 4, 2, ' ', 0)
-	_, _ = fmt.Fprintln(tw, "CURRENT\tNAME\tBASE URL")
+	_, _ = fmt.Fprintln(tw, "CURRENT\tNAME\tBASE URL\tKEY")
 	for _, r := range rows {
 		mark := ""
 		if r.Current {
 			mark = "*"
 		}
-		_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\n", mark, r.Name, r.BaseURL)
+		_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", mark, r.Name, r.BaseURL, keyCell(r.Key))
 	}
-	return tw.Flush()
+	if err := tw.Flush(); err != nil {
+		return err
+	}
+	output.Warnings(deps.Streams.ErrOut, opts.Format, warnings)
+	return nil
 }

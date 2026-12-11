@@ -1,2 +1,3 @@
-// Package auth acquires, refreshes and stores OAuth2 tokens (OS keychain with a 0600 file fallback).
+// Package auth is intentionally empty. API keys live in the profile entry (internal/config) and
+// are chosen by the environment resolver; this package returns when a non-key auth method is needed.
 package auth
