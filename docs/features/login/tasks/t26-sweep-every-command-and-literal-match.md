@@ -7,7 +7,7 @@ acs: ["AC-10", "AC-09"]
 files_hint: ["internal/config/file.go", "internal/config/file_test.go", "internal/cli/root.go", "internal/cli/testdata/script/login_stale_temp.txtar", "docs/features/login/spec.md", "docs/features/login/contracts/cli.md", "docs/features/login/sad.md", "docs/features/login/data-model.md"]
 owner: "CLI lead"
 estimate: "S"
-status: "todo"
+status: "done"
 source: "review-2026-12-11-4 F1, F2, F4"
 ---
 
@@ -35,12 +35,12 @@ source: "review-2026-12-11-4 F1, F2, F4"
 
 ## Checklist (tests first)
 
-- [ ] `file_test.go`: sweep works when `dir` contains `[1]`.
-- [ ] `file_test.go` (POSIX): a pre-existing `0755` folder is `0700` after the housekeeping call without a save.
-- [ ] txtar: stale temp file is gone after `xme version` and after an ad-hoc `--base-url ... profile resolve`; `profile list` leaves the folder `0700`.
-- [ ] `login_stale_temp.txtar`: `keyleak` after each `exec`.
+- [x] `file_test.go`: sweep works when `dir` contains `[1]`.
+- [x] `file_test.go` (POSIX): a pre-existing `0755` folder is `0700` after the housekeeping call without a save.
+- [x] txtar: stale temp file is gone after `xme version` and after an ad-hoc `--base-url ... profile resolve`; `profile list` leaves the folder `0700`.
+- [x] `login_stale_temp.txtar`: `keyleak` after each `exec`.
 
 ## Definition of Done
 
-- [ ] `go test ./...`, `go test -race ./...`, `go vet ./...`, `golangci-lint run` clean.
-- [ ] Docs record the 10 s grace and the every-command scope.
+- [x] `go test ./...`, `go test -race ./...`, `go vet ./...`, `golangci-lint run` clean.
+- [x] Docs record the 10 s grace and the every-command scope.

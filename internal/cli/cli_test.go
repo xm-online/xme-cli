@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -44,6 +45,7 @@ func TestScripts(t *testing.T) {
 			"keyleak":  cmdKeyLeak,
 			"dirfiles": cmdDirFiles,
 			"agefile":  cmdAgeFile,
+			"dirmode":  cmdDirMode,
 		},
 	})
 }
@@ -65,6 +67,24 @@ func cmdDirFiles(ts *testscript.TestScript, neg bool, args []string) {
 	same := slices.Equal(got, want) // ReadDir returns entries sorted by name
 	if same == neg {
 		ts.Fatalf("%s holds %v; want exactly %v (negated: %v)", args[0], got, want, neg)
+	}
+}
+
+// cmdDirMode implements `dirmode <dir> <octal>`: it fails unless the folder's permission
+// bits equal the mode. It is a no-op on Windows, where POSIX bits are not meaningful.
+func cmdDirMode(ts *testscript.TestScript, neg bool, args []string) {
+	if neg || len(args) != 2 {
+		ts.Fatalf("usage: dirmode dir octal")
+	}
+	if runtime.GOOS == "windows" {
+		return
+	}
+	want, err := strconv.ParseUint(args[1], 8, 32)
+	ts.Check(err)
+	fi, err := os.Stat(ts.MkAbs(args[0]))
+	ts.Check(err)
+	if got := fi.Mode().Perm(); got != os.FileMode(want) {
+		ts.Fatalf("%s mode = %04o, want %04o", args[0], got, want)
 	}
 }
 

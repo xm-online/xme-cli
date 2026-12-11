@@ -133,6 +133,9 @@ func Execute(ctx context.Context, args []string, deps Deps) error {
 			red.Add(k)
 		}
 	}
+	if deps.ConfigDir != "" {
+		config.Housekeep(deps.ConfigDir)
+	}
 	root := NewRootCmd(deps, g)
 	inner := root.PersistentPreRunE
 	root.PersistentPreRunE = func(cmd *cobra.Command, a []string) error {

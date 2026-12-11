@@ -259,17 +259,34 @@ const staleTempAge = 10 * time.Second
 // sweepStaleTemps removes temp save files a killed save left behind; they may hold keys.
 // Best effort: errors are ignored so a read never fails on cleanup.
 func sweepStaleTemps(dir string) {
-	matches, err := filepath.Glob(filepath.Join(dir, tempPattern))
+	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return
 	}
-	for _, m := range matches {
+	for _, e := range entries {
+		if ok, _ := filepath.Match(tempPattern, e.Name()); !ok {
+			continue
+		}
+		m := filepath.Join(dir, e.Name())
 		fi, err := os.Lstat(m)
 		if err != nil || !fi.Mode().IsRegular() || time.Since(fi.ModTime()) < staleTempAge {
 			continue
 		}
 		_ = os.Remove(m)
 	}
+}
+
+// Housekeep tightens an existing profile folder to owner-only and sweeps stale temp save
+// files. Best effort and silent; it never creates the folder.
+func Housekeep(dir string) {
+	if dir == "" {
+		return
+	}
+	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
+		return
+	}
+	tightenDir(dir)
+	sweepStaleTemps(dir)
 }
 
 // tightenDir drops group and other permission bits from an existing profile folder, so a

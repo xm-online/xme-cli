@@ -662,6 +662,60 @@ func TestSaveTightensExistingFolder(t *testing.T) {
 	}
 }
 
+func TestHousekeepSweepsInGlobCharDir(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "h[1]")
+	stale := seedTemp(t, dir, ".config-999.tmp", time.Hour)
+	fresh := seedTemp(t, dir, ".config-888.tmp", 0)
+	other := seedTemp(t, dir, ".other-1.tmp", time.Hour)
+	Housekeep(dir)
+	if _, err := os.Stat(stale); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("stale temp file kept: %v", err)
+	}
+	if _, err := os.Stat(fresh); err != nil {
+		t.Errorf("fresh temp file removed: %v", err)
+	}
+	if _, err := os.Stat(other); err != nil {
+		t.Errorf("unrelated file removed: %v", err)
+	}
+}
+
+func TestLoadSweepsInGlobCharDir(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "h[1]")
+	stale := seedTemp(t, dir, ".config-999.tmp", time.Hour)
+	if _, err := Load(dir); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(stale); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("stale temp file kept after Load in a dir with []: %v", err)
+	}
+}
+
+func TestHousekeepTightensFolder(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX mode bits are not meaningful on Windows")
+	}
+	dir := filepath.Join(t.TempDir(), ".xme-cli")
+	must(t, os.Mkdir(dir, 0o700))
+	must(t, os.Chmod(dir, 0o755))
+	Housekeep(dir)
+	di, err := os.Stat(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if di.Mode().Perm() != 0o700 {
+		t.Errorf("folder mode = %v, want 0700", di.Mode().Perm())
+	}
+}
+
+func TestHousekeepMissingDirNoop(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "absent")
+	Housekeep(dir)
+	Housekeep("")
+	if _, err := os.Stat(dir); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("Housekeep created the missing folder: %v", err)
+	}
+}
+
 func TestRawKeysSkipsNullAndShortNonStrings(t *testing.T) {
 	parse := func(t *testing.T, val string) *File {
 		t.Helper()

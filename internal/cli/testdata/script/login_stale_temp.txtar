@@ -5,14 +5,36 @@ env HOME=$WORK/home
 # a read-only command removes it
 agefile $HOME/.xme-cli/.config-999.tmp 1h
 exec xme profile list
+keyleak Kx9q-Ts4Lw7Nb2Vd
 dirfiles $HOME/.xme-cli config.yaml
 
 # a write command removes it
 cp stale.tmp $HOME/.xme-cli/.config-777.tmp
 agefile $HOME/.xme-cli/.config-777.tmp 1h
 exec xme profile remove dev --yes
+keyleak Kx9q-Ts4Lw7Nb2Vd
 dirfiles $HOME/.xme-cli config.yaml
 ! grep 'Kx9q-Ts4Lw7Nb2Vd' $HOME/.xme-cli/config.yaml
+
+# T26 F1: commands that never load the file (version, ad-hoc targets) sweep too
+cp stale.tmp $HOME/.xme-cli/.config-555.tmp
+agefile $HOME/.xme-cli/.config-555.tmp 1h
+exec xme version
+keyleak Kx9q-Ts4Lw7Nb2Vd
+dirfiles $HOME/.xme-cli config.yaml
+
+cp stale.tmp $HOME/.xme-cli/.config-444.tmp
+agefile $HOME/.xme-cli/.config-444.tmp 1h
+env XME_API_KEY=Adhoc-Key-9z8y7x6w
+exec xme --base-url https://x.example.test profile resolve
+keyleak Kx9q-Ts4Lw7Nb2Vd Adhoc-Key-9z8y7x6w
+dirfiles $HOME/.xme-cli config.yaml
+
+# T26 F1: a read command leaves the folder owner-only
+chmod 0755 $HOME/.xme-cli
+exec xme profile list
+keyleak Kx9q-Ts4Lw7Nb2Vd
+dirmode $HOME/.xme-cli 0700
 
 -- home/.xme-cli/config.yaml --
 version: 1

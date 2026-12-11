@@ -86,7 +86,7 @@ Same as env-profiles: `version` (required, `1`), `current`, `profiles`, unknown 
 | `create_date` missing or unparsable | Ignored |
 | Malformed YAML, missing or newer `version`, invalid name or address | Unchanged from env-profiles: refuse, exit 1, file untouched; **the error reports the file and line, plus the profile name and rule when known (a YAML syntax error has neither), never the YAML parser's message** (spec AC-09, sad §8, contracts/cli.md §5) |
 
-Writes: unchanged (temp file, fsync, rename; `0600` / `0700`). Removing a profile drops its entry, so the key goes in the same write (spec AC-10).
+Writes: unchanged (temp file, fsync, rename; `0600` / `0700`). Every command also sweeps temp save files older than 10 s (the grace protects a live concurrent save) and tightens an existing folder to `0700` on POSIX. Removing a profile drops its entry, so the key goes in the same write (spec AC-10).
 
 Example (version 1):
 
