@@ -9,7 +9,7 @@ ticket: ""
 
 # 0004 — Keep profiles in a YAML file and tokens in the OS keychain, with env overrides
 
-- **Status:** Accepted, superseded in part by [env-profiles ADR-0003](../features/env-profiles/adr/0003-store-saved-profiles-in-home-dot-folder-with-flag-first-precedence.md) (profile location `~/.xme-cli/`; explicit flags beat env vars; new `XME_BASE_URL`, `XME_API_KEY`, `--base-url`, `--api-key`)
+- **Status:** Accepted, superseded in part by [login ADR-0001](../features/login/adr/0001-retire-credential-store-and-keep-the-key-in-the-profile-entry.md) (keys are stored in the `0600` profile file, no keychain; "secrets never stored in plain config files" no longer holds; see also login ADR-0002 and ADR-0003) and by [env-profiles ADR-0003](../features/env-profiles/adr/0003-store-saved-profiles-in-home-dot-folder-with-flag-first-precedence.md) (profile location `~/.xme-cli/`; explicit flags beat env vars; new `XME_BASE_URL`, `XME_API_KEY`, `--base-url`, `--api-key`)
 - **Date:** 2026-12-10
 - **Deciders:** CLI lead, during the survey foundation session
 
