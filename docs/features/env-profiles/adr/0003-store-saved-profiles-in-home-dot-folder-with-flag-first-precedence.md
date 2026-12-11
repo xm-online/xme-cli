@@ -44,10 +44,10 @@ Root ADR-0004 placed profiles in the OS user config directory and stated "env va
 - Precedence has five levels; mitigated by the diagnostic line naming the source and `profile resolve`
 
 **Neutral**
-- Supersedes in part root ADR-0004 (location and "env vars always win"); YAML format, `version` field and keychain for tokens remain. How `XME_TOKEN`, `XME_CLIENT_ID` and `XME_CLIENT_SECRET` fit the precedence and the identity binding is a step 3 decision (due before the step 3 spec). Root ADR-0004 is marked superseded in part; CLAUDE.md "Local state" and architecture-map are updated in the implementation change and by `/sdd:survey`.
+- Supersedes in part root ADR-0004 (location and "env vars always win"); YAML format, `version` field and token storage remain. How `XME_TOKEN`, `XME_CLIENT_ID` and `XME_CLIENT_SECRET` fit the precedence and the identity binding is a step 3 decision (due before the step 3 spec). Root ADR-0004 is marked superseded in part; CLAUDE.md "Local state" and architecture-map are updated in the implementation change and by `/sdd:survey`.
 
 ## Links
 
 - Spec: [[../spec.md]] §1 decisions, AC-11, AC-11b, AC-13, §8
 - SAD: [[../sad.md]] §2, §4
-- Related ADR: root [[../../../adr/0004-profiles-file-and-os-keychain]]
+- Related ADR: root [[../../../adr/0004-profiles-file-with-env-overrides]]

@@ -38,8 +38,8 @@ target_surfaces: [cli]  # filled in §4 — subset of: backend-service | web-fro
 
 **Technical.**
 - Go 1.27, module `github.com/xme-digital/xme-cli` → root [ADR-0001](../../adr/0001-use-go-and-cobra.md)
-- Cobra for commands; charmbracelet/huh for `--interactive` prompts only; YAML for the profile file (root [ADR-0004](../../adr/0004-profiles-file-and-os-keychain.md), format part kept)
-- No datastore; the only persistence is the local profile file (and, from step 3, the OS keychain)
+- Cobra for commands; charmbracelet/huh for `--interactive` prompts only; YAML for the profile file (root [ADR-0004](../../adr/0004-profiles-file-with-env-overrides.md), format part kept)
+- No datastore; the only persistence is the local profile file
 - Layout per root [ADR-0002](../../adr/0002-internal-package-layout.md): one options struct + one `run<Cmd>(deps, opts)` per command, dependencies through `Deps`, no package globals
 
 **Organisational.**
@@ -99,7 +99,7 @@ Summary: three roles drive the CLI; the only external system is the environment 
 
 1. **One lazy resolver, injected through `Deps`** — root builds a resolver from global flags and env vars; environment-targeting commands call it once. The profile file is opened only if resolution falls through to a saved profile, which keeps CI ad-hoc runs independent of stray files (spec AC-05, AC-11) and gives later command groups one entry point (AC-18). → [ADR-0001](./adr/0001-resolve-environment-lazily-through-an-injected-resolver.md)
 2. **Saved profiles in `~/.xme-cli/config.yaml`, flag-first precedence** — one versioned YAML file in a home dot-folder on every OS; precedence `--profile` > `--base-url` > `XME_BASE_URL` > `XME_PROFILE` > current profile; ad-hoc profiles carry an API key in memory only. Supersedes the location and "env vars always win" parts of root ADR-0004. → [ADR-0003](./adr/0003-store-saved-profiles-in-home-dot-folder-with-flag-first-precedence.md)
-3. **Credential contract owned by config, implemented by auth** — `config` defines the environment `Identity` and a `CredentialStore` interface (`Has`, `Discard`); profile remove calls it in the same operation; step 2 wires a no-op, step 3 the keychain store. Determinism and the binding rule are testable now. → [ADR-0002](./adr/0002-define-credential-store-contract-in-config-with-no-op-until-login.md)
+3. **Credential contract owned by config, implemented by auth** — `config` defines the environment `Identity` and a `CredentialStore` interface (`Has`, `Discard`); profile remove calls it in the same operation; step 2 wires a no-op, step 3 the real store. Determinism and the binding rule are testable now. → [ADR-0002](./adr/0002-define-credential-store-contract-in-config-with-no-op-until-login.md)
 
 ## 5. Building block view
 
@@ -411,7 +411,7 @@ Summary: the agent asks what the next command would target. The same resolver ru
 | 0002 | Define the credential-store contract in config, with a no-op until login | Accepted | §4 |
 | 0003 | Store saved profiles in a home dot-folder with flag-first precedence | Accepted | §4 |
 
-ADR files live under `docs/features/env-profiles/adr/NNNN-<title>.md`. ADR-0003 supersedes in part root [ADR-0004](../../adr/0004-profiles-file-and-os-keychain.md).
+ADR files live under `docs/features/env-profiles/adr/NNNN-<title>.md`. ADR-0003 supersedes in part root [ADR-0004](../../adr/0004-profiles-file-with-env-overrides.md).
 
 ## 10. Quality requirements
 

@@ -38,7 +38,7 @@ target_surfaces: [cli]  # filled in §4 — subset of: backend-service | web-fro
 
 **Technical.**
 - Go 1.27, Cobra, charmbracelet/huh v1.0.1 for `--interactive` prompts, go.yaml.in/yaml/v3 for the profile file → root [ADR-0001](../../adr/0001-use-go-and-cobra.md), [ADR-0002](../../adr/0002-internal-package-layout.md)
-- No datastore and no OS keychain library; the only persistence is the profile file (spec §1 decision 2, §3)
+- No datastore and no credential storage library; the only persistence is the profile file (spec §1 decision 2, §3)
 - Profile file format version 1 with unknown-key preservation, atomic save, folder `0700`, file `0600` (env-profiles [data-model](../env-profiles/data-model.md), `internal/config/file.go`)
 - Environment resolution through the single injected resolver → env-profiles [ADR-0001](../env-profiles/adr/0001-resolve-environment-lazily-through-an-injected-resolver.md), precedence → env-profiles [ADR-0003](../env-profiles/adr/0003-store-saved-profiles-in-home-dot-folder-with-flag-first-precedence.md)
 
@@ -49,7 +49,7 @@ target_surfaces: [cli]  # filled in §4 — subset of: backend-service | web-fro
 **Conventions.**
 - [CLAUDE.md](../../../CLAUDE.md): one options struct + `run<Cmd>(deps, opts)`, `--interactive` fills the same struct, typed `clierr` errors, `--output table|json`, data on stdout, diagnostics on stderr, testscript end-to-end tests
 - Spec §1 decision 3 is an explicit exception: the key is filled only by the interactive prompt (typed or piped), never by a flag
-- CLAUDE.md "Local state" ("the key is never stored") and root [ADR-0004](../../adr/0004-profiles-file-and-os-keychain.md) (keychain, "secrets never stored in plain config files") are reversed by this feature and must be updated in the same change; the CLAUDE.md "Errors and exit codes" reason list too (remove `env.api_key_unused`, add `auth.key_missing`, `auth.key_invalid`)
+- CLAUDE.md "Local state" ("the key is never stored") and root [ADR-0004](../../adr/0004-profiles-file-with-env-overrides.md) (token storage, "secrets never stored in plain config files") are reversed by this feature and must be updated in the same change; the CLAUDE.md "Errors and exit codes" reason list too (remove `env.api_key_unused`, add `auth.key_missing`, `auth.key_invalid`)
 
 **Regulatory / external.**
 - No personal data; the profile file becomes confidential (long-lived API keys, spec §6.1)
@@ -424,7 +424,7 @@ Summary: file problems are reported by file and line, plus the profile name and 
 | 0002 | Keep the stored key in the entry without a binding record | Accepted | §4 |
 | 0003 | Choose the API key in the environment resolver | Accepted | §4 |
 
-ADR files live under `docs/features/login/adr/NNNN-<title>.md`. Superseded elsewhere: env-profiles ADR-0002 (by 0001); root ADR-0004 keychain part and "secrets never stored in plain config files" (by spec §1 decision 2 and 0001).
+ADR files live under `docs/features/login/adr/NNNN-<title>.md`. Superseded elsewhere: env-profiles ADR-0002 (by 0001); root ADR-0004 token storage part and "secrets never stored in plain config files" (by spec §1 decision 2 and 0001).
 
 ## 10. Quality requirements
 

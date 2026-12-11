@@ -9,7 +9,7 @@ feature_size: "S"
 # Spec — login
 
 > **Glossary:** [CONTEXT](../../../CONTEXT.md)
-> **Reference module / docs / channels used:** `docs/features/env-profiles/` (spec, contracts/cli.md, ADR-0002, ADR-0003), `docs/adr/0004-profiles-file-and-os-keychain.md`, `docs/architecture-map.md`. Confluence / Jira: deferred by the CLI lead ("I'll give info later"), see §8.
+> **Reference module / docs / channels used:** `docs/features/env-profiles/` (spec, contracts/cli.md, ADR-0002, ADR-0003), `docs/adr/0004-profiles-file-with-env-overrides.md`, `docs/architecture-map.md`. Confluence / Jira: deferred by the CLI lead ("I'll give info later"), see §8.
 
 ## 1. Context
 

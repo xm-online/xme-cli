@@ -31,7 +31,7 @@ Keeps the repo rules aligned so later command groups consume the resolver instea
 
 ## Inlined context
 
-> Profiles in `<user config dir>/xme/config.yaml` (non-secret only). Tokens in the OS keychain, `0600` file fallback. Env overrides: `XME_PROFILE`, `XME_TOKEN`, `XME_CLIENT_ID`, `XME_CLIENT_SECRET`. Never store passwords.
+> Profiles in `<user config dir>/xme/config.yaml` (non-secret only). Tokens in a `0600` file. Env overrides: `XME_PROFILE`, `XME_TOKEN`, `XME_CLIENT_ID`, `XME_CLIENT_SECRET`. Never store passwords.
 >
 > — `CLAUDE.md §Local state, current text, verbatim` · full text: [CLAUDE.md](../../../../CLAUDE.md)
 

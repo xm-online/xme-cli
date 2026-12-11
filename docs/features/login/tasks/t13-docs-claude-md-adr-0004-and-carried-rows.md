@@ -5,7 +5,7 @@ layer: "docs"
 deps: ["T6", "T10", "T12"]
 blocks: []
 acs: ["AC-13"]
-files_hint: ["CLAUDE.md", "docs/adr/0004-profiles-file-and-os-keychain.md", "internal/auth/doc.go", "docs/features/env-profiles/spec.md", "docs/features/login/spec.md", "docs/features/login/sad.md"]
+files_hint: ["CLAUDE.md", "docs/adr/0004-profiles-file-with-env-overrides.md", "internal/auth/doc.go", "docs/features/env-profiles/spec.md", "docs/features/login/spec.md", "docs/features/login/sad.md"]
 owner: "CLI lead"
 estimate: "S"
 context_budget: "S"
@@ -34,7 +34,7 @@ It keeps the rules every later command group reads (CLAUDE.md) consistent with w
 
 ## Inlined context
 
-> CLAUDE.md "Local state" ("the key is never stored") and root ADR-0004 (keychain, "secrets never stored in plain config files") are reversed by this feature and must be updated in the same change; the CLAUDE.md "Errors and exit codes" reason list too (remove `env.api_key_unused`, add `auth.key_missing`, `auth.key_invalid`)
+> CLAUDE.md "Local state" ("the key is never stored") and root ADR-0004 (token storage, "secrets never stored in plain config files") are reversed by this feature and must be updated in the same change; the CLAUDE.md "Errors and exit codes" reason list too (remove `env.api_key_unused`, add `auth.key_missing`, `auth.key_invalid`)
 >
 > — `sad.md §2, Conventions bullet 3, verbatim` · full text: [sad.md](../sad.md)
 
@@ -42,7 +42,7 @@ It keeps the rules every later command group reads (CLAUDE.md) consistent with w
 >
 > — `sad.md §5, intro, abridged` · full text: [sad.md](../sad.md)
 
-> Superseded elsewhere: env-profiles ADR-0002 (by 0001); root ADR-0004 keychain part and "secrets never stored in plain config files" (by spec §1 decision 2 and 0001).
+> Superseded elsewhere: env-profiles ADR-0002 (by 0001); root ADR-0004 token storage part and "secrets never stored in plain config files" (by spec §1 decision 2 and 0001).
 >
 > — `sad.md §9, footer, verbatim` · full text: [sad.md](../sad.md)
 
@@ -69,7 +69,7 @@ Documents the reason list of contracts/cli.md §5; no surface change.
 ## Checklist
 
 - [ ] CLAUDE.md: Local state (key stored in the profile entry via interactive add, order flag > stored > `XME_API_KEY`, owner-only file), reason examples (drop `env.api_key_unused`, add `auth.key_missing`), `RequireKey` for environment callers, Deps (`Creds` removed, `Now` added) — `CLAUDE.md`
-- [ ] ADR-0004: status note "Partly superseded by login ADR-0001 (keys in the profile file, no keychain)" — `docs/adr/0004-profiles-file-and-os-keychain.md`
+- [ ] ADR-0004: status note "Partly superseded by login ADR-0001 (keys in the profile file)" — `docs/adr/0004-profiles-file-with-env-overrides.md`
 - [ ] Package comment: empty until a non-key auth method is needed — `internal/auth/doc.go`
 - [ ] Close env-profiles §8 carried rows and login spec §8 row 7 + sad §11 row with pointers to T12 / obsolete notes — `docs/features/env-profiles/spec.md`, `docs/features/login/spec.md`, `docs/features/login/sad.md`
 
