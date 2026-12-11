@@ -7,7 +7,7 @@ acs: ["AC-09", "AC-14"]
 files_hint: ["docs/features/login/data-model.md", "docs/features/login/sad.md", "docs/features/login/contracts/cli.md"]
 owner: "CLI lead"
 estimate: "XS"
-status: "todo"
+status: "done"
 source: "review-2026-12-11-4 F6"
 ---
 
@@ -27,4 +27,4 @@ source: "review-2026-12-11-4 F6"
 
 ## Definition of Done
 
-- [ ] No "pending" character-set wording left; `null` is `none` everywhere; sad §8 matches cli.md §5.
+- [x] No "pending" character-set wording left; `null` is `none` everywhere; sad §8 matches cli.md §5.

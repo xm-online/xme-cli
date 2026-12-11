@@ -55,7 +55,7 @@ Same as env-profiles: `version` (required, `1`), `current`, `profiles`, unknown 
 |---|---|---|---|
 | `name` | string | unchanged: required, `[A-Za-z0-9_-]{1,64}`, unique case-insensitive | |
 | `base_url` | string | unchanged: required, normalized address | |
-| `api_key` | string | optional; written only by interactive add, trimmed, one unbroken line (key rules, spec AC-02; character set pending spec §8, default printable ASCII) | Absent or blank → key state `none`. Non-string or breaking the key rules after trimming → `invalid` for this profile only; the file still loads (spec AC-14). Hand-replaced or hand-added text that passes the rules → `stored` (spec AC-15). Never printed beyond the last-4 tail (keys > 8 characters) |
+| `api_key` | string | optional; written only by interactive add, trimmed, one unbroken line (key rules, spec AC-02; each character printable ASCII `0x21`–`0x7E`, spec §8 decision 2026-12-11) | Absent, `null` or blank → key state `none`. Other non-string values or breaking the key rules after trimming → `invalid` for this profile only; the file still loads (spec AC-14). Hand-replaced or hand-added text that passes the rules → `stored` (spec AC-15). Never printed beyond the last-4 tail (keys > 8 characters) |
 | `create_date` | string, RFC 3339 UTC timestamp | optional; written by every add (interactive and flags-only) from `Deps.Now` | Never back-filled for older entries; missing or unparsable → ignored, never an error; appears in no output (spec AC-15) |
 | *(unknown keys)* | any | preserved on rewrite | Unchanged from env-profiles |
 

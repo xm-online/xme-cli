@@ -31,7 +31,7 @@
 | T24 | [Keep stderr clean on a rejected piped key](./t24-piped-key-retry-quiet.md) | ports | CLI lead | XS | — | done |
 | T25 | [Align data-model and SAD with the file-error wording and the piped rejection branch](./t25-docs-file-error-wording-and-flow2.md) | docs | CLI lead | XS | — | done |
 | T26 | [Sweep stale temp files on every command, tighten the folder on reads, match names without glob](./t26-sweep-every-command-and-literal-match.md) | infra | CLI lead | S | — | todo |
-| T27 | [Align data-model, SAD and cli.md with the key character set, null key state and redaction rules](./t27-docs-key-charset-null-state-redaction.md) | docs | CLI lead | XS | — | todo |
+| T27 | [Align data-model, SAD and cli.md with the key character set, null key state and redaction rules](./t27-docs-key-charset-null-state-redaction.md) | docs | CLI lead | XS | — | done |
 
 **Total:** 27 tasks (T14 to T18: follow-ups from review-2026-12-11; T19 to T21: from review-2026-12-11-2; T22 to T25: from review-2026-12-11-3; T26, T27: from review-2026-12-11-4), ~15.25 person-days (XS = 0.25 day, S = 0.5 day, M = 1 day).
 

@@ -170,7 +170,7 @@ Changed: `profile.file_malformed` and the other `profile.file_*` messages report
 
 ## 6. Value rules (extends env-profiles §6)
 
-- **Stored API key:** after trimming surrounding whitespace and line breaks, 1 or more characters, each printable ASCII `0x21`–`0x7E` (no spaces, no control or non-ASCII characters) (spec AC-02, §8 decision 2026-12-11). On load: absent or blank → state `none`; not a string or failing the rule → `invalid` (that profile only); else `stored`.
+- **Stored API key:** after trimming surrounding whitespace and line breaks, 1 or more characters, each printable ASCII `0x21`–`0x7E` (no spaces, no control or non-ASCII characters) (spec AC-02, §8 decision 2026-12-11). On load: absent, `null` or blank → state `none`; any other non-string value or failing the rule → `invalid` (that profile only); else `stored`.
 - **Per-run key** (`--api-key`, `XME_API_KEY`): non-empty, used as given, no rule applied.
 - **Tail:** last 4 characters (bytes, since stored keys are ASCII; a per-run key's tail is its last 4 runes), only when the key is longer than 8 characters, any source.
 - **`create_date`:** RFC 3339 UTC timestamp, written by every add from the injected clock; never back-filled; missing or unparsable ignored.
