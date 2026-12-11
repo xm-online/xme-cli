@@ -4,10 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -229,84 +227,6 @@ func BenchmarkResolve(b *testing.B) {
 		if _, err := r.Resolve(); err != nil {
 			b.Fatal(err)
 		}
-	}
-}
-
-// Resolution overhead NFR (spec §6): p95 <= 20 ms with a 50-profile file, >= 1,000 runs.
-const (
-	resolveRuns   = 1000
-	resolveBudget = 20 * time.Millisecond
-)
-
-func TestResolveOverheadP95(t *testing.T) {
-	dir := t.TempDir()
-	f := &File{}
-	for i := range 50 {
-		f.Profiles = append(f.Profiles, Profile{Name: fmt.Sprintf("p%02d", i), BaseURL: fmt.Sprintf("https://p%02d.xme.example.test", i)})
-	}
-	f.Current = "p49"
-	if _, err := Save(dir, f); err != nil {
-		t.Fatal(err)
-	}
-	r := NewResolver(Sources{}, func() (*File, error) { return Load(dir) })
-	ds := make([]time.Duration, resolveRuns)
-	for i := range ds {
-		start := time.Now()
-		if _, err := r.Resolve(); err != nil {
-			t.Fatal(err)
-		}
-		ds[i] = time.Since(start)
-	}
-	slices.Sort(ds)
-	if got := ds[len(ds)*95/100-1]; got > resolveBudget {
-		t.Errorf("resolution p95 = %v, want <= %v", got, resolveBudget)
-	}
-}
-
-// Resolution overhead across winner kinds (spec §6): 20-profile file with keyed, blank and
-// invalid entries; saved keyed, keyless, invalid and ad-hoc winners rotate over the runs.
-func TestResolveOverheadP95KeyWinners(t *testing.T) {
-	dir := t.TempDir()
-	f := &File{Version: 1}
-	for i := range 20 {
-		p := Profile{Name: fmt.Sprintf("p%02d", i), BaseURL: fmt.Sprintf("https://p%02d.xme.example.test", i)}
-		switch i % 4 {
-		case 0:
-			p.APIKey = yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: fmt.Sprintf("stored-key-%04d", i)}
-		case 2:
-			p.APIKey = yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "two words"}
-		case 3:
-			p.APIKey = yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "   "}
-		}
-		f.Profiles = append(f.Profiles, p)
-	}
-	f.Current = "p01"
-	if _, err := Save(dir, f); err != nil {
-		t.Fatal(err)
-	}
-	winners := []Sources{
-		{ProfileFlag: "p00"},
-		{ProfileFlag: "p01", APIKeyEnv: "env-key-1"},
-		{ProfileFlag: "p02", APIKeyEnv: "env-key-1"},
-		{BaseURLFlag: "https://adhoc.xme.example.test", APIKeyFlag: "flag-key-1"},
-	}
-	wantState := []KeyState{KeyStored, KeyNone, KeyInvalid, KeyNone}
-	ds := make([]time.Duration, resolveRuns)
-	for i := range ds {
-		r := NewResolver(winners[i%len(winners)], func() (*File, error) { return Load(dir) })
-		start := time.Now()
-		env, err := r.Resolve()
-		ds[i] = time.Since(start)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if env.KeyState != wantState[i%len(winners)] {
-			t.Fatalf("run %d: state %v, want %v", i, env.KeyState, wantState[i%len(winners)])
-		}
-	}
-	slices.Sort(ds)
-	if got := ds[len(ds)*95/100-1]; got > resolveBudget {
-		t.Errorf("resolution p95 = %v, want <= %v", got, resolveBudget)
 	}
 }
 

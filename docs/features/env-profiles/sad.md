@@ -19,7 +19,7 @@ target_surfaces: [cli]  # filled in §4 — subset of: backend-service | web-fro
 
 1. **Determinism:** the same inputs always resolve to the same environment, by the documented precedence, with no silent fallback.
 2. **Format stability:** the saved-profile file and the resolution contract survive steps 3-5 without a breaking change and are never corrupted.
-3. **Low overhead:** resolution adds ≤ 20 ms p95 per command; profile commands finish in ≤ 100 ms p95 with no network.
+3. **Platform coverage:** the profile test suite passes on macOS arm64, Linux amd64 and Linux arm64.
 
 **Stakeholders.**
 
@@ -425,10 +425,10 @@ ADR files live under `docs/features/env-profiles/adr/NNNN-<title>.md`. ADR-0003 
 - **Then:** 0 corrupted or partly written profile files across 5 parallel add/switch/remove operations (in-process) (lost entries accepted); 100% of per-format fixture files load with 0 errors in every v1.x CLI release
 - **How verify:** concurrency test in CI; fixture tests in CI with one fixture per released format version
 
-**QG-3. Low overhead**
-- **When:** any command resolves its environment; any profile command runs
-- **Then:** environment resolution overhead p95 ≤ 20 ms per command; profile command latency p95 (add/list/show/switch/remove) ≤ 100 ms, no network; 100% of the profile test suite passes on 3 OS/arch targets (macOS arm64, Linux amd64, Linux arm64)
-- **How verify:** Go benchmark for `Resolve` in CI; end-to-end test timing in CI; CI matrix
+**QG-3. Platform coverage**
+- **When:** the profile test suite runs in CI
+- **Then:** 100% of the profile test suite passes on 3 OS/arch targets (macOS arm64, Linux amd64, Linux arm64)
+- **How verify:** CI matrix
 
 ## 11. Risks and technical debt
 

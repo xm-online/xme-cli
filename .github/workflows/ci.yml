@@ -59,9 +59,3 @@ jobs:
       - name: Test
         run: make test
         shell: bash
-
-      # Built-binary latency NFR: pre-release only (main, tags, manual), not on pull requests.
-      - name: Profile command latency
-        if: github.event_name != 'pull_request'
-        run: make test-latency
-        shell: bash

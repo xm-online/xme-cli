@@ -53,7 +53,6 @@ C4Container
 | commands | `internal/cli/` | ports (Cobra) | `internal/cli/root.go` (new) | Root command, global flags (`--profile`, `--output`, `--interactive`, `--no-color`), one sub-package per command group (`internal/cli/tenant/`) |
 | errors | `internal/cli/clierr/` | ports | returned by every command, mapped in `cmd/xme/main.go` | Typed errors (`Usage`, `Auth`, `NotFound`, `Conflict`) and exit-code mapping |
 | config | `internal/config/` | infra | root `PersistentPreRunE` (new) | Profiles file, active profile resolution, env overrides |
-| auth | `internal/auth/` | app + infra | root `PersistentPreRunE` (new) | Empty until a non-key auth method is needed; API keys live in the profile entry (`internal/config`) |
 | api | `internal/api/` | infra | constructed per command from profile + token source (new) | Generated client in `internal/api/gen/<service>/`, thin wrapper adding auth transport and error mapping |
 | output | `internal/output/` | ports | used by every command (new) | `table` / `json` printers, stderr error rendering |
 | prompt | `internal/prompt/` | ports | used only when `--interactive` (new) | huh forms and pickers that fill the same input struct as flags |
