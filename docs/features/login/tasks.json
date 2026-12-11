@@ -277,6 +277,98 @@
         "docs/features/login/sad.md"
       ],
       "file": "docs/features/login/tasks/t13-docs-claude-md-adr-0004-and-carried-rows.md"
+    },
+    {
+      "id": "T14",
+      "title": "Redact JSON warnings and harden the redactor (blank keys, single pass)",
+      "layer": "ports",
+      "deps": [],
+      "acs": [
+        "AC-09",
+        "AC-14"
+      ],
+      "dod": "JSON warnings carry no known key; whitespace-only keys are not registered; a key that is a substring of [redacted] cannot corrupt marks; tests first, full gate clean.",
+      "files_hint": [
+        "internal/output/redact.go",
+        "internal/output/redact_test.go",
+        "internal/output/output.go",
+        "internal/cli/root.go",
+        "internal/cli/redact_test.go",
+        "internal/config/file.go"
+      ],
+      "file": "docs/features/login/tasks/t14-redact-json-warnings-and-harden-redactor.md"
+    },
+    {
+      "id": "T15",
+      "title": "Make the key hand-off reachable from command groups and align CLAUDE.md",
+      "layer": "ports",
+      "deps": [],
+      "acs": [
+        "AC-07",
+        "AC-13",
+        "AC-14"
+      ],
+      "dod": "RequireKey lives in leaf package internal/cli/envkey (leafness tested); TestResolveTarget asserts APIKey/KeySource; CLAUDE.md and sad.md describe the reachable hand-off and JSON warnings; full gate clean.",
+      "files_hint": [
+        "internal/cli/envkey/envkey.go",
+        "internal/cli/envkey/envkey_test.go",
+        "internal/cli/envtarget.go",
+        "internal/cli/envtarget_test.go",
+        "internal/cli/errmap_test.go",
+        "CLAUDE.md",
+        "docs/features/login/sad.md"
+      ],
+      "file": "docs/features/login/tasks/t15-key-handoff-reachable-from-groups.md"
+    },
+    {
+      "id": "T16",
+      "title": "Read every piped prompt answer as one line and cap piped line length",
+      "layer": "ports",
+      "deps": [],
+      "acs": [
+        "AC-01",
+        "AC-02",
+        "AC-09"
+      ],
+      "dod": "Piped name, address and key complete profile add --interactive with no echo of the key; piped lines capped at 4 KiB with a typed error; tests first, full gate clean.",
+      "files_hint": [
+        "internal/prompt/huh.go",
+        "internal/prompt/prompt_test.go",
+        "internal/cli/testdata/script/profile_add_interactive_piped.txtar"
+      ],
+      "file": "docs/features/login/tasks/t16-piped-prompts-read-lines-and-cap.md"
+    },
+    {
+      "id": "T17",
+      "title": "Close test gaps: leak scan after resolve, inner-space keys, benchmark winners",
+      "layer": "tests",
+      "deps": [],
+      "acs": [
+        "AC-05",
+        "AC-06",
+        "AC-08",
+        "AC-09"
+      ],
+      "dod": "keyleak after every table-mode resolve with the full stored key; inner-space flag/env keys used as given for saved winners; latency test covers keyed/keyless/invalid/ad-hoc winners; full gate clean.",
+      "files_hint": [
+        "internal/cli/testdata/script/login_key_resolution.txtar",
+        "internal/config/resolve_test.go"
+      ],
+      "file": "docs/features/login/tasks/t17-close-test-gaps-leak-scan-inner-spaces-benchmark.md"
+    },
+    {
+      "id": "T18",
+      "title": "Fix docs drift: env-profiles AC-16 superseded note and dead Identity.Key",
+      "layer": "docs",
+      "deps": [],
+      "acs": [],
+      "dod": "env-profiles AC-16 marked obsolete per login ADR-0002; Identity.Key removed and comments reworded; full gate clean.",
+      "files_hint": [
+        "docs/features/env-profiles/spec.md",
+        "internal/config/identity.go",
+        "internal/config/identity_test.go"
+      ],
+      "file": "docs/features/login/tasks/t18-docs-drift-ac16-and-identity.md"
     }
   ]
 }
