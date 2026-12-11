@@ -7,6 +7,7 @@ type Fake struct {
 	Texts    []string
 	Selects  []string
 	Confirms []bool
+	Secrets  []string
 	// Abort makes every call return ErrAborted.
 	Abort bool
 	// Rejections records validation messages of rejected Text answers.
@@ -55,4 +56,20 @@ func (f *Fake) Confirm(_ string) (bool, error) {
 	ans := f.Confirms[0]
 	f.Confirms = f.Confirms[1:]
 	return ans, nil
+}
+
+// Secret consumes queued secrets until validate accepts one; rejected ones are skipped.
+func (f *Fake) Secret(_ string, validate func(string) error) (string, error) {
+	if f.Abort {
+		return "", ErrAborted
+	}
+	for len(f.Secrets) > 0 {
+		ans := f.Secrets[0]
+		f.Secrets = f.Secrets[1:]
+		if validate != nil && validate(ans) != nil {
+			continue
+		}
+		return ans, nil
+	}
+	return "", ErrAborted
 }

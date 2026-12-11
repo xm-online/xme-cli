@@ -15,4 +15,7 @@ type Prompter interface {
 	Select(title string, options []string) (string, error)
 	// Confirm asks a yes/no question.
 	Confirm(title string) (bool, error)
+	// Secret asks for a secret without echoing it: a hidden prompt on a terminal, one line
+	// from input otherwise. validate (may be nil) rejects input and the prompt re-asks.
+	Secret(title string, validate func(string) error) (string, error)
 }

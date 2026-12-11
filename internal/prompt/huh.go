@@ -3,8 +3,12 @@ package prompt
 import (
 	"errors"
 	"fmt"
+	"io"
+	"os"
+	"strings"
 
 	"github.com/charmbracelet/huh"
+	"github.com/charmbracelet/x/term"
 
 	"github.com/xme-digital/xme-cli/internal/output"
 )
@@ -65,4 +69,66 @@ func (h *Huh) Confirm(title string) (bool, error) {
 		return false, err
 	}
 	return v, nil
+}
+
+// Secret asks for a secret. On a terminal it shows a hidden prompt; otherwise it reads
+// one line at a time from In (a piped key) until validate accepts one. The value is never
+// written to Out or ErrOut. End of input before an accepted line aborts.
+func (h *Huh) Secret(title string, validate func(string) error) (string, error) {
+	if isTerminal(h.streams.In) {
+		var v string
+		in := huh.NewInput().Title(title).EchoMode(huh.EchoModePassword).Value(&v)
+		if validate != nil {
+			in = in.Validate(validate)
+		}
+		if err := h.run(in); err != nil {
+			return "", err
+		}
+		return v, nil
+	}
+	for {
+		line, ok, err := readLine(h.streams.In)
+		if err != nil {
+			return "", fmt.Errorf("prompt: %w", err)
+		}
+		if !ok {
+			return "", ErrAborted
+		}
+		if validate != nil {
+			if verr := validate(line); verr != nil {
+				_, _ = fmt.Fprintln(h.streams.ErrOut, verr.Error())
+				continue
+			}
+		}
+		return line, nil
+	}
+}
+
+func isTerminal(r io.Reader) bool {
+	f, ok := r.(*os.File)
+	return ok && term.IsTerminal(f.Fd())
+}
+
+// readLine reads one line byte by byte so later lines stay unread on a shared reader.
+// ok is false when the input ended with nothing read.
+func readLine(r io.Reader) (line string, ok bool, err error) {
+	var sb strings.Builder
+	buf := make([]byte, 1)
+	for {
+		n, rerr := r.Read(buf)
+		if n == 1 {
+			ok = true
+			if buf[0] == '\n' {
+				break
+			}
+			sb.WriteByte(buf[0])
+		}
+		if rerr != nil {
+			if errors.Is(rerr, io.EOF) {
+				break
+			}
+			return "", false, rerr
+		}
+	}
+	return strings.TrimSuffix(sb.String(), "\r"), ok, nil
 }

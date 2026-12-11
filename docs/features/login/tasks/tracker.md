@@ -11,7 +11,7 @@
 | T4 | [Make ProfileStore.Add write the key and create_date from an injected clock](./t04-store-add-writes-key-and-creation-date.md) | app | CLI lead | S | T3 | todo |
 | T5 | [Choose the key in config.Resolver: flag > stored > XME_API_KEY, with source and state](./t05-resolver-chooses-the-key.md) | app | CLI lead | M | T2 | todo |
 | T6 | [Add RequireKey with auth.key_missing / auth.key_invalid and the new --api-key help text](./t06-require-key-auth-errors-and-flag-help.md) | ports | CLI lead | S | T5 | todo |
-| T7 | [Add Prompter.Secret: hidden prompt on a terminal, one line from piped input](./t07-prompter-secret.md) | ports | CLI lead | S | — | todo |
+| T7 | [Add Prompter.Secret: hidden prompt on a terminal, one line from piped input](./t07-prompter-secret.md) | ports | CLI lead | S | — | done |
 | T8 | [Show key state, tail and source in profile list, show and resolve; warn profile.key_unused](./t08-key-state-in-list-show-resolve.md) | ports | CLI lead | M | T3, T5 | todo |
 | T9 | [Add the key step to profile add --interactive and the profile.key_not_saved warning](./t09-interactive-add-key-step.md) | ports | CLI lead | M | T4, T7, T8 | todo |
 | T10 | [Redact every known key from errors, warnings and diagnostics](./t10-redact-known-keys.md) | ports | CLI lead | M | T2 | todo |
