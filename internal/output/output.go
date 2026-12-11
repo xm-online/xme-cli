@@ -41,6 +41,9 @@ func StdStreams() Streams {
 
 // JSON writes v as indented JSON followed by a newline.
 func JSON(w io.Writer, v any) error {
+	if o, ok := w.(*redactingOut); ok {
+		v = redactWarnings(v, o.r.Redact)
+	}
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
 	return enc.Encode(v)

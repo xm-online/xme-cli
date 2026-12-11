@@ -3,6 +3,7 @@ package cli_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -164,10 +165,19 @@ func TestExecuteRedactsKeysInJSONWarnings(t *testing.T) {
 	if err != nil {
 		t.Fatalf("resolve failed: %v\n%s", err, stderr)
 	}
-	if !strings.Contains(stdout, `"warnings"`) {
-		t.Fatalf("expected a warnings array on stdout: %s", stdout)
+	var res struct {
+		Warnings []output.Warning `json:"warnings"`
 	}
-	assertRedacted(t, stdout, redactFlagKey)
+	if err := json.Unmarshal([]byte(stdout), &res); err != nil || len(res.Warnings) == 0 {
+		t.Fatalf("expected a warnings array on stdout (%v): %s", err, stdout)
+	}
+	// AC-09 covers messages and warnings; the address in the data is what the user typed.
+	for _, w := range res.Warnings {
+		assertRedacted(t, w.Message, redactFlagKey)
+		if !strings.Contains(w.Message, output.RedactedMark) {
+			t.Fatalf("warning not redacted: %q", w.Message)
+		}
+	}
 }
 
 func TestExecuteBlankEnvKeyKeepsSpaces(t *testing.T) {
@@ -178,5 +188,26 @@ func TestExecuteBlankEnvKeyKeepsSpaces(t *testing.T) {
 	}
 	if strings.Contains(stderr, "[redacted]") {
 		t.Fatalf("blank key was redacted: %q", stderr)
+	}
+}
+
+// A short flag key must not corrupt JSON data: only warning messages are redacted on stdout.
+func TestExecuteShortKeyKeepsJSONIntact(t *testing.T) {
+	stdout, stderr, err := runExecute(t, t.TempDir(), nil,
+		"-o", "json", "--base-url", "https://example.test", "--api-key", "e", "profile", "resolve")
+	if err != nil {
+		t.Fatalf("resolve failed: %v\n%s", err, stderr)
+	}
+	var got struct {
+		Environment struct {
+			Address string `json:"address"`
+			Source  string `json:"source"`
+		} `json:"environment"`
+	}
+	if err := json.Unmarshal([]byte(stdout), &got); err != nil {
+		t.Fatalf("stdout is not the JSON contract: %v\n%s", err, stdout)
+	}
+	if got.Environment.Address != "https://example.test" || got.Environment.Source != "address_env" && got.Environment.Source != "address_flag" {
+		t.Fatalf("data corrupted by redaction: %s", stdout)
 	}
 }

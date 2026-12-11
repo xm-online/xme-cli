@@ -3,6 +3,7 @@ package output
 import (
 	"bytes"
 	"io"
+	"reflect"
 	"sort"
 	"strings"
 	"sync"
@@ -95,4 +96,44 @@ func (l *LineWriter) Flush() error {
 	l.buf = nil
 	_, err := io.WriteString(l.w, l.r.Redact(s))
 	return err
+}
+
+// Out wraps the data stream. Bytes pass through unchanged (data never holds a full key, and
+// redacting it would break the JSON contract when a key is short); JSON redacts the messages
+// of a result's top-level Warnings when written to it.
+func (r *Redactor) Out(w io.Writer) io.Writer { return &redactingOut{w: w, r: r} }
+
+type redactingOut struct {
+	w io.Writer
+	r *Redactor
+}
+
+func (o *redactingOut) Write(p []byte) (int, error) { return o.w.Write(p) }
+
+var warningsType = reflect.TypeOf([]Warning(nil))
+
+// redactWarnings returns a copy of v (a struct or a pointer to one) whose top-level
+// `Warnings []Warning` field has every message redacted. Other values are returned as is.
+func redactWarnings(v any, redact func(string) string) any {
+	rv := reflect.ValueOf(v)
+	if rv.Kind() == reflect.Pointer && !rv.IsNil() {
+		rv = rv.Elem()
+	}
+	if rv.Kind() != reflect.Struct {
+		return v
+	}
+	cp := reflect.New(rv.Type()).Elem()
+	cp.Set(rv)
+	f := cp.FieldByName("Warnings")
+	if !f.IsValid() || f.Type() != warningsType || !f.CanSet() {
+		return v
+	}
+	ws := make([]Warning, f.Len())
+	for i := range ws {
+		w := f.Index(i).Interface().(Warning)
+		w.Message = redact(w.Message)
+		ws[i] = w
+	}
+	f.Set(reflect.ValueOf(ws))
+	return cp.Interface()
 }
