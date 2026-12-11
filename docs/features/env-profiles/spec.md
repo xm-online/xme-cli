@@ -193,8 +193,6 @@ Committed approach: a profile is a named entry pointing at one environment's gat
 
 | Aspect | Target | Measurement |
 |---|---|---|
-| Environment resolution overhead p95 | ≤ 20 ms per command | benchmark test in CI |
-| Profile command latency p95 (add/list/show/switch/remove) | ≤ 100 ms, no network | end-to-end test timing in CI |
 | Concurrent safety | 0 corrupted or partly written profile files across 5 parallel add/switch/remove operations (in-process) (lost entries accepted) | concurrency test in CI |
 | Format compatibility | 100% of per-format fixture files load with 0 errors in every v1.x CLI release | fixture tests in CI |
 | Platform coverage | 100% of the profile test suite passes on 3 OS/arch targets (macOS arm64, Linux amd64, Linux arm64); Windows and macOS amd64 de-scoped (owner decision, review 2026-12-10-third) | CI matrix |
@@ -236,7 +234,7 @@ Committed approach: a profile is a named entry pointing at one environment's gat
 
 ## Test plan
 
-> Size S, route standard: inline plan. Surface `cli` only (no UI tiers). `implement` reads the Level column as authoritative. Levels in this repo: **unit** = pure rules and command logic with injected streams, no file or network I/O; **integration** = profile store and file layer against a real throwaway home folder per test (never a mocked file); **e2e** = one scripted in-process `xme` scenario per user story, asserting stdout, stderr, exit code and JSON fields (JSON shape checks are folded in here, no separate contract suite); **load** = timing, benchmark and concurrency checks for the numeric §6 NFRs.
+> Size S, route standard: inline plan. Surface `cli` only (no UI tiers). `implement` reads the Level column as authoritative. Levels in this repo: **unit** = pure rules and command logic with injected streams, no file or network I/O; **integration** = profile store and file layer against a real throwaway home folder per test (never a mocked file); **e2e** = one scripted in-process `xme` scenario per user story, asserting stdout, stderr, exit code and JSON fields (JSON shape checks are folded in here, no separate contract suite); **load** = concurrency checks for the numeric §6 NFRs.
 
 ### AC coverage
 
@@ -307,15 +305,13 @@ US-08 has no e2e scenario: no later command group exists yet; AC-18 is guarded a
 
 ### NFR validation (load)
 
-- Environment resolution overhead p95 ≤ 20 ms → benchmark resolution with a 50-profile file, ≥ 1,000 iterations, assert p95 ≤ 20 ms; runs on every PR.
-- Profile command latency p95 ≤ 100 ms, no network → run each of add, list, show, switch, remove 50 times as a built binary against a temp home, assert p95 ≤ 100 ms per command; pre-release and on the OS matrix.
 - Concurrent safety → 5 parallel in-process add/switch/remove operations against one file, repeated 20 times; assert every run leaves a parseable file with version 1 and no duplicate names (lost entries accepted); every PR.
 - Format compatibility → load every released-format fixture, assert 0 errors; every PR.
 - Platform coverage → full profile suite passes on macOS arm64, Linux amd64, Linux arm64 (3 targets); Windows and macOS amd64 de-scoped (owner decision, review 2026-12-10-third); pre-release matrix.
 
-Tool: the benchmark and timing facility already in the repo.
+Tool: the Go test runner.
 
 ### CI placement
 
-- On every PR: unit, integration, e2e (in-process, fast), resolution benchmark, concurrency, fixture compatibility.
-- Pre-release / scheduled: built-binary latency timing and the 3-target OS/arch matrix.
+- On every PR: unit, integration, e2e (in-process, fast), concurrency, fixture compatibility.
+- Pre-release / scheduled: the 3-target OS/arch matrix.

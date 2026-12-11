@@ -20,7 +20,7 @@ architecture: `docs/architecture-map.md` and `docs/adr/`. This file restates the
 - `cmd/xme/` entry point: calls `cli.Execute`, maps the error to an exit code via `clierr.ExitCode`. Version vars injected with `-ldflags -X main.version/commit/date`.
 - `internal/cli/` root command + global flags (`--profile`, `--output/-o`, `--interactive`, `--no-color`). One sub-package per command group (`internal/cli/<group>/`) exposing `NewCmd(deps) *cobra.Command`, added in `root.go`.
 - `internal/cli/clierr/` typed errors and exit codes.
-- `internal/config/` profiles file + env overrides. `internal/auth/` placeholder, empty until a non-key auth method is needed. `internal/api/` wrappers over generated clients in `internal/api/gen/<service>/`. `internal/output/` table/JSON printers and error rendering. `internal/prompt/` `--interactive` forms.
+- `internal/config/` profiles file + env overrides. `internal/api/` wrappers over generated clients in `internal/api/gen/<service>/`. `internal/output/` table/JSON printers and error rendering. `internal/prompt/` `--interactive` forms.
 - `api/<service>/` vendored upstream specs. `tools/specconv/` Swagger 2.0 → OpenAPI 3 converter.
 
 ## Command shape

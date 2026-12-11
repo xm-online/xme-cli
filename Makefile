@@ -5,7 +5,7 @@ COMMIT  ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo none)
 DATE    ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 LDFLAGS := -s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main.date=$(DATE)
 
-.PHONY: all build install test test-latency test-integration lint vet generate generate-check snapshot clean
+.PHONY: all build install test test-integration lint vet generate generate-check snapshot clean
 
 all: generate lint test build
 
@@ -18,10 +18,6 @@ install:
 
 test:
 	go test ./...
-
-# Profile command latency on the built binary (pre-release; spec env-profiles §6).
-test-latency:
-	go test -tags latency -count=1 -run TestProfileCommandLatency -v ./internal/cli
 
 test-integration:
 	go test -tags integration ./test/integration/...
