@@ -67,15 +67,20 @@ func runShow(deps Deps, opts showOptions) error {
 	if err != nil {
 		return err
 	}
-	pj := profileJSON{Name: res.Profile.Name, BaseURL: res.Profile.BaseURL, Current: res.Current}
+	pj := profileJSON{Name: res.Profile.Name, BaseURL: res.Profile.BaseURL, Current: res.Current, Key: newKeyJSON(res.Profile)}
+	warnings := keyUnusedWarnings(deps)
 	if opts.Format == output.FormatJSON {
-		return output.JSON(deps.Streams.Out, showResultJSON{Profile: pj, Warnings: output.NonNil(nil)})
+		return output.JSON(deps.Streams.Out, showResultJSON{Profile: pj, Warnings: output.NonNil(warnings)})
 	}
 	cur := "no"
 	if pj.Current {
 		cur = "yes"
 	}
 	tw := tabwriter.NewWriter(deps.Streams.Out, 0, 4, 2, ' ', 0)
-	_, _ = fmt.Fprintf(tw, "NAME\t%s\nBASE URL\t%s\nCURRENT\t%s\n", pj.Name, pj.BaseURL, cur)
-	return tw.Flush()
+	_, _ = fmt.Fprintf(tw, "NAME\t%s\nBASE URL\t%s\nCURRENT\t%s\nKEY\t%s\n", pj.Name, pj.BaseURL, cur, keyCell(pj.Key))
+	if err := tw.Flush(); err != nil {
+		return err
+	}
+	output.Warnings(deps.Streams.ErrOut, opts.Format, warnings)
+	return nil
 }

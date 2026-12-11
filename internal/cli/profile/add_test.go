@@ -17,6 +17,8 @@ import (
 type harness struct {
 	out, errOut *bytes.Buffer
 	dir         string
+	// sources, when set, is what Deps.Sources returns (global flags and variables).
+	sources *config.Sources
 }
 
 func (h *harness) run(t *testing.T, p prompt.Prompter, args ...string) error {
@@ -26,6 +28,10 @@ func (h *harness) run(t *testing.T, p prompt.Prompter, args ...string) error {
 		Streams:  output.Streams{In: strings.NewReader(""), Out: h.out, ErrOut: h.errOut},
 		Store:    func() *config.ProfileStore { return config.NewProfileStore(h.dir) },
 		Prompter: p,
+	}
+	if h.sources != nil {
+		src := *h.sources
+		deps.Sources = func() config.Sources { return src }
 	}
 	root := &cobra.Command{Use: "xme", SilenceUsage: true, SilenceErrors: true}
 	root.PersistentFlags().StringP("output", "o", "table", "")
@@ -87,7 +93,7 @@ func TestAddJSON(t *testing.T) {
 	if err := json.Unmarshal(h.out.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	if got.Profile != (profileJSON{Name: "dev", BaseURL: "http://dev.xme.example.test", Current: true}) {
+	if got.Profile != (profileJSON{Name: "dev", BaseURL: "http://dev.xme.example.test", Current: true, Key: keyJSON{State: "none"}}) {
 		t.Errorf("profile = %+v", got.Profile)
 	}
 	if len(got.Warnings) != 1 || got.Warnings[0].Code != "profile.insecure_address" {

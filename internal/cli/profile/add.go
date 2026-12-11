@@ -14,6 +14,7 @@ import (
 // Warning codes carried in the result's warnings array.
 const (
 	warnFileUpgraded = "profile.file_upgraded"
+	warnKeyUnused    = "profile.key_unused"
 )
 
 // fileUpgradedWarning is emitted by every command that rewrote an older-format file (AC-05b).
@@ -31,9 +32,47 @@ type addOptions struct {
 
 // profileJSON is the profile shape shared by profile command results.
 type profileJSON struct {
-	Name    string `json:"name"`
-	BaseURL string `json:"base_url"`
-	Current bool   `json:"current"`
+	Name    string  `json:"name"`
+	BaseURL string  `json:"base_url"`
+	Current bool    `json:"current"`
+	Key     keyJSON `json:"key"`
+}
+
+// keyJSON is the key view of a profile: its state and, for a stored key, the last 4 characters.
+type keyJSON struct {
+	State string  `json:"state"`
+	Tail  *string `json:"tail"`
+}
+
+// newKeyJSON builds the key view of a profile entry; the key itself never leaves this function.
+func newKeyJSON(p config.Profile) keyJSON {
+	key, state := p.Key()
+	return keyJSON{State: string(state), Tail: tailPtr(key)}
+}
+
+// tailPtr is the 4-character tail of key, or nil when the key is too short to show one.
+func tailPtr(key string) *string {
+	t := config.Tail(key)
+	if t == "" {
+		return nil
+	}
+	return &t
+}
+
+// keyCell renders a key view for a table: `stored …tail`, `stored`, `invalid` or `none`.
+func keyCell(k keyJSON) string {
+	if k.Tail == nil {
+		return k.State
+	}
+	return k.State + " …" + *k.Tail
+}
+
+// keyUnusedWarnings returns profile.key_unused when --api-key was given to a command that ignores it.
+func keyUnusedWarnings(deps Deps) []output.Warning {
+	if deps.Sources == nil || deps.Sources().APIKeyFlag == "" {
+		return nil
+	}
+	return []output.Warning{{Code: warnKeyUnused, Message: "--api-key is not used by this command"}}
 }
 
 type addResultJSON struct {
@@ -121,7 +160,7 @@ func runAdd(deps Deps, opts addOptions) error {
 	}
 	if opts.Format == output.FormatJSON {
 		return output.JSON(deps.Streams.Out, addResultJSON{
-			Profile:  profileJSON{Name: res.Profile.Name, BaseURL: res.Profile.BaseURL, Current: res.BecameCurrent},
+			Profile:  profileJSON{Name: res.Profile.Name, BaseURL: res.Profile.BaseURL, Current: res.BecameCurrent, Key: newKeyJSON(res.Profile)},
 			Warnings: output.NonNil(warnings),
 		})
 	}

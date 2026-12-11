@@ -92,6 +92,7 @@ func runUse(deps Deps, opts useOptions) error {
 	if res.Upgraded {
 		warnings = append(warnings, fileUpgradedWarning)
 	}
+	warnings = append(warnings, keyUnusedWarnings(deps)...)
 	if deps.Sources != nil {
 		srcs := deps.Sources()
 		if src, ok := srcs.HighestActive(); ok {
@@ -101,7 +102,7 @@ func runUse(deps Deps, opts useOptions) error {
 	}
 	if opts.Format == output.FormatJSON {
 		return output.JSON(deps.Streams.Out, useResultJSON{
-			Profile:      profileJSON{Name: p.Name, BaseURL: p.BaseURL, Current: true},
+			Profile:      profileJSON{Name: p.Name, BaseURL: p.BaseURL, Current: true, Key: newKeyJSON(p)},
 			OverriddenBy: by,
 			Warnings:     output.NonNil(warnings),
 		})

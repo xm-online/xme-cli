@@ -38,6 +38,70 @@ stderr 'qa'
 ! exec xme profile show
 stderr 'name'
 
+# AC-08: key state and tail in list, table and JSON; no other key character
+cp keys.yaml $HOME/.xme-cli/config.yaml
+exec xme profile list
+stdout 'CURRENT\s+NAME\s+BASE URL\s+KEY'
+stdout '\*\s+kdev\s+https://kdev.xme.example.test\s+stored \x{2026}dev1$'
+stdout '^\s+knine\s+https://knine.xme.example.test\s+stored \x{2026}1234$'
+stdout '^\s+keight\s+https://keight.xme.example.test\s+stored$'
+stdout '^\s+kbare\s+https://kbare.xme.example.test\s+none$'
+stdout '^\s+kbad\s+https://kbad.xme.example.test\s+invalid$'
+! stdout 'create_date'
+! stderr .
+! stdout 'Zq7mNp'
+! stdout 'Np3xK9'
+! stdout 'abcde1'
+! stdout 'abcd56'
+exec xme -o json profile list
+stdout '"state": "stored"'
+stdout '"tail": "dev1"'
+stdout '"tail": "1234"'
+stdout '"state": "none"'
+stdout '"state": "invalid"'
+stdout '"tail": null'
+! stdout 'create_date'
+! stdout 'Zq7mNp'
+! stdout 'abcde1'
+! stdout 'abcd56'
+! stderr .
+
+# AC-08: show, table and JSON
+exec xme profile show kdev
+stdout 'KEY\s+stored \x{2026}dev1'
+exec xme profile show keight
+stdout 'KEY\s+stored$'
+exec xme profile show kbare
+stdout 'KEY\s+none'
+exec xme profile show kbad
+stdout 'KEY\s+invalid'
+exec xme -o json profile show kdev
+stdout '(?s)"key": \{\s+"state": "stored",\s+"tail": "dev1"'
+exec xme -o json profile show keight
+stdout '(?s)"key": \{\s+"state": "stored",\s+"tail": null'
+! stdout 'Zq7mNp'
+! stdout 'abcd56'
+
+# AC-08: --api-key on list and show warns profile.key_unused, exit 0, key not echoed
+exec xme --api-key Fq2Lw8RtYu5Hn4Jc profile list
+stderr 'Warning: --api-key is not used by this command'
+! stdout 'Fq2Lw8'
+! stderr 'Fq2Lw8'
+exec xme -o json --api-key Fq2Lw8RtYu5Hn4Jc profile show kdev
+stdout '"code": "profile.key_unused"'
+stdout '"message": "--api-key is not used by this command"'
+! stdout 'Fq2Lw8'
+! stderr 'Fq2Lw8'
+
+# XME_API_KEY alone never warns
+env XME_API_KEY=Xv3Bn6Mk9Pq2Wd7Z
+exec xme profile list
+! stderr .
+exec xme -o json profile list
+! stdout 'profile.key_unused'
+! stdout 'Xv3Bn6'
+env XME_API_KEY=
+
 # AC-05: malformed and newer files stop with file named, bytes untouched
 cp bad.yaml $HOME/.xme-cli/config.yaml
 ! exec xme profile list
@@ -50,6 +114,24 @@ cmp $HOME/.xme-cli/config.yaml v2.yaml
 ! exec xme profile show dev
 stderr 'config.yaml'
 
+-- keys.yaml --
+version: 1
+current: kdev
+profiles:
+  - name: kdev
+    base_url: https://kdev.xme.example.test
+    api_key: Zq7mNp3xK9vdev1
+  - name: knine
+    base_url: https://knine.xme.example.test
+    api_key: abcde1234
+  - name: keight
+    base_url: https://keight.xme.example.test
+    api_key: abcd5678
+  - name: kbare
+    base_url: https://kbare.xme.example.test
+  - name: kbad
+    base_url: https://kbad.xme.example.test
+    api_key: "has space"
 -- bad.yaml --
 version: 1
 profiles: [unterminated

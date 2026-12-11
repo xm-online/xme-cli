@@ -117,6 +117,7 @@ func printRemoved(deps Deps, opts removeOptions, res config.RemoveResult) error 
 	if res.Upgraded {
 		warnings = append(warnings, fileUpgradedWarning)
 	}
+	warnings = append(warnings, keyUnusedWarnings(deps)...)
 	if opts.Format == output.FormatJSON {
 		out := removeResultJSON{
 			Removed:  removedJSON{Name: res.Profile.Name, BaseURL: res.Profile.BaseURL, WasCurrent: res.WasCurrent},
@@ -134,6 +135,7 @@ func printRemoved(deps Deps, opts removeOptions, res config.RemoveResult) error 
 			msg += " and its stored key"
 		}
 		_, _ = fmt.Fprintln(deps.Streams.Out, msg)
+		output.Warnings(deps.Streams.ErrOut, opts.Format, warnings)
 		return nil
 	}
 	_, _ = fmt.Fprintf(deps.Streams.Out, "Removed profile %q (%s)\n", res.Profile.Name, res.Profile.BaseURL)

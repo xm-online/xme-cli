@@ -97,3 +97,77 @@ env XME_PROFILE=
 # --api-key with a saved winner is valid (login spec §1)
 exec xme --profile cur --api-key k profile resolve
 ! stdout 'k$'
+
+# AC-08: key source, state and tail, table and JSON
+cp keys.yaml $HOME/.xme-cli/config.yaml
+env XME_API_KEY=
+exec xme --profile kdev profile resolve
+stdout 'KEY\s+stored \x{2026}dev1'
+exec xme -o json --profile kdev profile resolve
+stdout '(?s)"key": \{\s+"source": "stored",\s+"state": "stored",\s+"tail": "dev1"'
+exec xme --profile keight profile resolve
+stdout 'KEY\s+stored$'
+exec xme -o json --profile keight profile resolve
+stdout '(?s)"source": "stored",\s+"state": "stored",\s+"tail": null'
+exec xme --profile kbare profile resolve
+stdout 'KEY\s+none$'
+exec xme -o json --profile kbare profile resolve
+stdout '(?s)"source": "none",\s+"state": "none",\s+"tail": null'
+# invalid stored key, no flag: succeeds with source none
+exec xme --profile kbad profile resolve
+stdout 'KEY\s+none \(stored key invalid\)'
+exec xme -o json --profile kbad profile resolve
+stdout '(?s)"source": "none",\s+"state": "invalid",\s+"tail": null'
+# flag wins over stored and over invalid, tail of the flag key, never warned
+exec xme --profile kdev --api-key Fq2Lw8RtYu5Hn4Jc profile resolve
+stdout 'KEY\s+flag \x{2026}n4Jc'
+exec xme -o json --profile kbad --api-key Fq2Lw8RtYu5Hn4Jc profile resolve
+stdout '(?s)"source": "flag",\s+"state": "invalid",\s+"tail": "n4Jc"'
+! stdout 'key_unused'
+! stderr 'key_unused'
+! stdout 'Fq2Lw8'
+! stderr 'Fq2Lw8'
+# XME_API_KEY fills in only when the stored state is none
+env XME_API_KEY=Xv3Bn6Mk9Pq2Wd7Z
+exec xme --profile kbare profile resolve
+stdout 'KEY\s+XME_API_KEY \x{2026}Wd7Z'
+exec xme -o json --profile kbare profile resolve
+stdout '(?s)"source": "env",\s+"state": "none",\s+"tail": "Wd7Z"'
+exec xme --profile kdev profile resolve
+stdout 'KEY\s+stored \x{2026}dev1'
+exec xme --profile kbad profile resolve
+stdout 'KEY\s+none \(stored key invalid\)'
+! stdout 'Xv3Bn6'
+! stderr 'Xv3Bn6'
+# ad-hoc: state none, tail of the per-run key
+env XME_BASE_URL=https://adhoc2.xme.example.test
+exec xme -o json profile resolve
+stdout '(?s)"source": "env",\s+"state": "none",\s+"tail": "Wd7Z"'
+env XME_BASE_URL=
+env XME_API_KEY=
+exec xme --base-url https://adhoc3.xme.example.test --api-key abcd5678 profile resolve
+stdout 'KEY\s+flag$'
+! stdout 'abcd56'
+! stderr 'abcd56'
+exec xme -o json --base-url https://adhoc3.xme.example.test --api-key abcd5678 profile resolve
+stdout '(?s)"source": "flag",\s+"state": "none",\s+"tail": null'
+! stdout 'abcd56'
+
+-- keys.yaml --
+version: 1
+current: kdev
+profiles:
+  - name: kdev
+    base_url: https://kdev.xme.example.test
+    api_key: Zq7mNp3xK9vdev1
+  - name: knine
+    base_url: https://knine.xme.example.test
+    api_key: abcde1234
+  - name: keight
+    base_url: https://keight.xme.example.test
+    api_key: abcd5678
+  - name: kbare
+    base_url: https://kbare.xme.example.test
+  - name: kbad
+    base_url: https://kbad.xme.example.test
+    api_key: "has space"
