@@ -114,13 +114,15 @@ Layering stays as in env-profiles (root ADR-0002): Cobra commands in `internal/c
 ```
 internal/
 ├── config/
-│   ├── file.go         Profile gains APIKey + APIKeySavedFor{Name, Address} (optional, v1); load checks key rules per profile
+│   ├── file.go         Profile gains APIKey + APIKeySavedFor{Name, Address} (optional, v1); load checks key rules per profile;
+│   │                   parse errors report line, profile and rule, never the parser's text
 │   ├── key.go          (new) key rules (one unbroken line, trim), KeyState stored|unbound|none + reason, Tail() last 4 (none if ≤ 8)
 │   ├── resolve.go      Environment gains KeySource flag|stored|env|none, KeyState; order flag > stored > env; api_key_unused removed
 │   ├── store.go        Add(profile, key) writes key + binding; Remove drops the entry (key with it); dry-run reports stored key
 │   └── identity.go     CredentialStore + NoopCredentialStore deleted (Identity kept)
 ├── cli/
-│   ├── root.go         Deps.Creds removed; redactor built from the keys known in this run
+│   ├── root.go         Deps.Creds removed; redactor built from the keys known in this run; --api-key help: env var for profiles
+│   │                   without a stored key, the flag as the only way to override a stored key (spec §6.1)
 │   ├── envtarget.go    ResolveTarget unchanged; RequireKey(env) → clierr.Auth (auth.key_missing | auth.key_unbound) for callers of the environment
 │   └── profile/        add: hidden key prompt under --interactive, profile.key_not_saved warning on --api-key;
 │                       list/show/resolve: key object; remove: dry-run key line from the entry
@@ -167,8 +169,11 @@ sequenceDiagram
     Caller->>CLI: runs a command (flags, env vars)
     CLI->>Resolver: resolve target
     Resolver->>File: load winning saved profile (skipped for ad-hoc)
-    File-->>Resolver: entry with key and binding, or no key
-    alt key flag given
+    File-->>Resolver: entry with key and binding, or no key (a blank key counts as no key)
+    alt ad-hoc target with no key flag and no env var
+        Resolver-->>CLI: usage error, missing API key for ad-hoc target
+        CLI-->>Caller: usage error naming the ways to pass a key
+    else key flag given
         Resolver-->>CLI: environment, key from flag, source flag
     else stored key and binding matches name and address
         Resolver-->>CLI: environment, stored key, source stored
@@ -179,14 +184,16 @@ sequenceDiagram
     else no key anywhere
         Resolver-->>CLI: environment, no key, source none, state none
     end
-    alt command calls the environment and no usable key
-        CLI-->>Caller: auth error naming the profile and the ways to provide a key, no key text
+    alt command calls the environment and no stored or per-run key
+        CLI-->>Caller: auth error naming the profile and the three ways to provide a key
+    else command calls the environment and stored key unbound
+        CLI-->>Caller: auth error naming the profile, the name or address reason, and re-add with key
     else key usable or command does not call the environment
         CLI-->>Caller: command output (resolve shows source, state, tail of chosen key)
     end
 ```
 
-Summary: the resolver loads the winning profile and picks the key in the fixed order. A key flag always wins. A stored key is used only when its binding matches; an unbound stored key blocks the environment variable and yields no key. The environment variable fills in only for a profile with no stored key. A command that calls the environment without a usable key fails as an auth error; commands that do not call it still work.
+Summary: an ad-hoc target without a key still fails at resolve time as a usage error, as in env-profiles. For a saved profile the resolver picks the key in the fixed order. A key flag always wins. A blank stored key counts as no key. A stored key is used only when its binding matches; an unbound stored key blocks the environment variable and yields no key. The environment variable fills in only for a profile with no stored key. A command that calls the environment without a usable key fails as an auth error: a missing key lists the three ways to provide one, an unbound key says which part of the binding changed and asks to re-add the profile. Commands that do not call the environment still work.
 
 **Critical flow 2: save a key when adding a profile interactively**
 
@@ -224,10 +231,10 @@ Summary: interactive add always ends with the hidden key prompt, repeated until 
 
 | Concept | Convention | Where defined |
 |---|---|---|
-| Errors and exit codes | No usable key when calling the environment → Auth (3) with `auth.key_missing` or `auth.key_unbound`, naming the profile and the ways to provide a key; ad-hoc missing key stays Usage (2) `env.api_key_missing`; `env.api_key_unused` and `profile.credentials_not_discarded` removed | CLAUDE.md, here, ADR-0003 |
-| Secrets in output | `Environment.APIKey` never serialized or formatted; one redactor removes every key known in this run (flag, env var, stored) from error and warning text, including text echoed by the environment (spec AC-09) | here |
+| Errors and exit codes | No usable key when calling the environment → Auth (3): `auth.key_missing` names the profile and lists the three ways to provide a key (re-add interactively, key flag, env var); `auth.key_unbound` names the profile, says the key was saved for a different name or address (or has no binding record, or breaks the key rules) and tells the Engineer to re-add the profile with its key (spec AC-07, AC-11, AC-12); ad-hoc missing key stays Usage (2) `env.api_key_missing`; `env.api_key_unused` and `profile.credentials_not_discarded` removed | CLAUDE.md, here, ADR-0003 |
+| Secrets in output | `Environment.APIKey` never serialized or formatted; one redactor removes every full key value known in this run (flag, env var, stored) from error and warning text, including text echoed by the environment. Profile-file errors (unreadable, malformed, rejected) never embed the YAML parser's message, which can quote part of a value: they report the line, the profile name and the rule only, so a file that fails to parse cannot leak a key the run does not know (spec AC-09). The 6+ character substring scan of QG-1 is the test check over all of this | here |
 | Key tail | Last 4 characters in list, show and resolve data only; none for keys of 8 characters or fewer (spec AC-08) | `config/key.go` |
-| Key rules | Trim surrounding whitespace; reject blank or any inner whitespace / control character; allowed character set pending spec §8 (default printable ASCII) | spec AC-02, §8 |
+| Key rules | A blank stored key counts as no key (state none, the env var fills in) before any rule applies; otherwise trim surrounding whitespace and reject any inner whitespace / control character (a stored key breaking these rules is unbound); allowed character set pending spec §8 (default printable ASCII) | spec AC-02, §8 |
 | Input modes | Key filled only by `Prompter.Secret` under `--interactive`; `--api-key` on add is never saved and yields warning `profile.key_not_saved` (exit 0) | spec AC-01, AC-03 |
 | Output contract | list/show/resolve gain a key object (state, tail, reason; resolve adds source); exact field names fixed at the `api` stage (contracts) | spec AC-08 |
 | File writes | Unchanged: temp file in `~/.xme-cli/`, fsync, rename; folder `0700`, file `0600`; v1 with optional key fields | env-profiles SAD §8 |
@@ -276,6 +283,7 @@ ADR files live under `docs/features/login/adr/NNNN-<title>.md`. Superseded elsew
 | Shipped env-profiles CLI rewrites a file with keys and keeps them (unknown keys preserved), but ignores them | Low | Intended: keys survive downgrade; the older CLI never presents them | CLI lead |
 | Open architectural decision: request header and scheme for the API key, and key scope (environment, tenant or user) | Open question | Resolve before the step 4 (list tenants) spec; spec §8 row 1, default one header, one environment per key | CLI lead |
 | Open architectural decision: allowed key characters and tail counting | Open question | Resolve before `sdd:api login`; spec §8 (due was before design, carried: affects key rules only, not the architecture), default printable ASCII, tail in characters | CLI lead |
+| Open architectural decision: items carried from env-profiles (error-reason pin table, `env.api_key_unused` AC now reversed, missing tests for env-profiles AC-10/11/16/18) | Open question | Resolve in this feature's tasks, before `sdd:tasks login`; spec §8 row 5. Its T4-1 part (typed reason for a failed dry-run credentials check) no longer applies: ADR-0001 retires the credential store | CLI lead |
 | Open architectural decision: recognizable key prefix for secret scanners | Open question | Resolve before `sdd:tasks login`; spec §8 row 2 (due was before design, carried: affects docs and scanning only, not the architecture) | CLI lead |
 
 **Accepted debt (acceptable in v1, plan to fix later):**
@@ -289,8 +297,8 @@ ADR files live under `docs/features/login/adr/NNNN-<title>.md`. Superseded elsew
 |---|---|
 | API key | Long-lived secret from the XME Admin UI that authenticates CLI calls (CONTEXT) |
 | Stored API key | Key saved on a saved profile through interactive add, bound to its name and normalized address (CONTEXT) |
-| Unbound key | A stored key whose binding record is missing or does not match the entry's name (ignoring case) or normalized address, or that breaks the key rules; never presented (spec AC-08, AC-11, AC-12; not yet in CONTEXT, run `/sdd:glossary login`) |
-| Key source | Where the chosen key came from: flag, stored, environment variable or none |
-| Key state | stored, unbound or none, as shown by list, show and resolve |
-| Key tail | The last 4 characters of a key, shown only for keys longer than 8 characters |
+| Unbound key | A non-blank stored key whose binding record is missing or does not match the entry's name (ignoring case) or normalized address, or that breaks the key rules; never presented, and the env var does not fill in (spec AC-08, AC-11, AC-12; not yet in CONTEXT, run `/sdd:glossary login`) |
+| Key source | Where the chosen key came from: flag, stored, environment variable or none (not yet in CONTEXT, run `/sdd:glossary login`) |
+| Key state | stored, unbound or none (a blank stored key is none), as shown by list, show and resolve (not yet in CONTEXT, run `/sdd:glossary login`) |
+| Key tail | The last 4 characters of a key, shown only for keys longer than 8 characters (not yet in CONTEXT, run `/sdd:glossary login`) |
 | Profile, Ad-hoc profile, Environment, Engineer, AI agent, CI pipeline | As in CONTEXT |

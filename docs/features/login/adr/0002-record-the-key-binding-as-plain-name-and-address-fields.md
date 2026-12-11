@@ -30,7 +30,7 @@ A stored key must be presented only for the profile name and normalized address 
 
 ## Decision outcome
 
-**Chosen:** Option 1. Readable and debuggable, and the reason can name which part changed (name or address). A fingerprint is no more tamper-proof (anyone can recompute it) and can only report "mismatch". Comparison on load: name ignoring letter case, address after normalization; a missing or mismatched record, or a key breaking the key rules, makes the key unbound. Final field names are fixed at the `api` / data-model stage.
+**Chosen:** Option 1. Readable and debuggable, and the reason can name which part changed (name or address). A fingerprint is no more tamper-proof (anyone can recompute it) and can only report "mismatch". Comparison on load: name ignoring letter case, address after normalization; a blank key counts as no key (the env var fills in); otherwise a missing or mismatched record, or a key breaking the key rules, makes the key unbound. Final field names are fixed at the `api` / data-model stage.
 
 ## Consequences
 

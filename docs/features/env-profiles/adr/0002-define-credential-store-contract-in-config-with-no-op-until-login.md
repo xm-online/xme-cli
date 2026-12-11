@@ -1,15 +1,15 @@
 ---
-status: Accepted
+status: Superseded by login 0001
 owner: "XME CLI lead"
 reviewers: ["Security Lead"]
-updated_at: "2026-12-10"
+updated_at: "2026-12-11"
 feature_size: "S"
 ticket: ""
 ---
 
 # 0002 — Define the credential-store contract in config, with a no-op until login
 
-- **Status:** Accepted
+- **Status:** Superseded by [login ADR-0001](../../login/adr/0001-retire-credential-store-and-keep-the-key-in-the-profile-entry.md) (the key lives in the profile entry; the credential store, its no-op and the discard-failure branch are retired)
 - **Date:** 2026-12-10
 - **Deciders:** CLI lead, during the design walk
 
