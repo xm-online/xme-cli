@@ -43,6 +43,7 @@ func TestScripts(t *testing.T) {
 		Cmds: map[string]func(ts *testscript.TestScript, neg bool, args []string){
 			"keyleak":  cmdKeyLeak,
 			"dirfiles": cmdDirFiles,
+			"agefile":  cmdAgeFile,
 		},
 	})
 }
@@ -65,6 +66,18 @@ func cmdDirFiles(ts *testscript.TestScript, neg bool, args []string) {
 	if same == neg {
 		ts.Fatalf("%s holds %v; want exactly %v (negated: %v)", args[0], got, want, neg)
 	}
+}
+
+// cmdAgeFile implements `agefile <path> <duration>`: it sets the file's modification time
+// that far in the past, e.g. to seed a temp file left by a killed save.
+func cmdAgeFile(ts *testscript.TestScript, neg bool, args []string) {
+	if neg || len(args) != 2 {
+		ts.Fatalf("usage: agefile path duration")
+	}
+	d, err := time.ParseDuration(args[1])
+	ts.Check(err)
+	old := time.Now().Add(-d)
+	ts.Check(os.Chtimes(ts.MkAbs(args[0]), old, old))
 }
 
 // minLeakLen is the shortest key fragment that counts as a leak; the 4-character

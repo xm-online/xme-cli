@@ -26,7 +26,7 @@
 | T19 | [Fail a rejected piped name, address, select or confirm answer without quoting it](./t19-piped-rejection-fails-without-value.md) | ports | CLI lead | S | — | done |
 | T20 | [Redact the error once and write it to the raw stderr](./t20-error-path-redacted-once.md) | ports | CLI lead | XS | — | done |
 | T21 | [Make the temp-file check real, close env-profiles AC-16 rows, word the YAML error contract](./t21-tmp-check-docs-yaml-error-wording.md) | tests | CLI lead | XS | — | done |
-| T22 | [Sweep stale temp save files and keep the profile folder 0700](./t22-sweep-stale-temp-and-folder-mode.md) | infra | CLI lead | S | — | todo |
+| T22 | [Sweep stale temp save files and keep the profile folder 0700](./t22-sweep-stale-temp-and-folder-mode.md) | infra | CLI lead | S | — | done |
 | T23 | [Redact escaped key forms and skip non-string stored keys](./t23-redact-escaped-forms-and-non-string-keys.md) | ports | CLI lead | S | — | todo |
 | T24 | [Keep stderr clean on a rejected piped key](./t24-piped-key-retry-quiet.md) | ports | CLI lead | XS | — | todo |
 | T25 | [Align data-model and SAD with the file-error wording and the piped rejection branch](./t25-docs-file-error-wording-and-flow2.md) | docs | CLI lead | XS | — | todo |

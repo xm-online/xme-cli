@@ -1,0 +1,35 @@
+# login spec §6 File protection, AC-10: a temp save file left by a killed save (it may
+# hold keys) is gone after any later command; review-2026-12-11-3 S1.
+env HOME=$WORK/home
+
+# a read-only command removes it
+agefile $HOME/.xme-cli/.config-999.tmp 1h
+exec xme profile list
+dirfiles $HOME/.xme-cli config.yaml
+
+# a write command removes it
+cp stale.tmp $HOME/.xme-cli/.config-777.tmp
+agefile $HOME/.xme-cli/.config-777.tmp 1h
+exec xme profile remove dev --yes
+dirfiles $HOME/.xme-cli config.yaml
+! grep 'Kx9q-Ts4Lw7Nb2Vd' $HOME/.xme-cli/config.yaml
+
+-- home/.xme-cli/config.yaml --
+version: 1
+current: dev
+profiles:
+  - name: dev
+    base_url: https://dev.xme.example.test
+    api_key: Kx9q-Ts4Lw7Nb2Vd
+-- home/.xme-cli/.config-999.tmp --
+version: 1
+profiles:
+  - name: dev
+    base_url: https://dev.xme.example.test
+    api_key: Kx9q-Ts4Lw7Nb2Vd
+-- stale.tmp --
+version: 1
+profiles:
+  - name: dev
+    base_url: https://dev.xme.example.test
+    api_key: Kx9q-Ts4Lw7Nb2Vd

@@ -591,3 +591,73 @@ func TestFileErrorsNeverQuoteParserTextOrKey(t *testing.T) {
 		})
 	}
 }
+
+// seedTemp writes a temp save file holding a key, aged by age (login T22).
+func seedTemp(t *testing.T, dir, name string, age time.Duration) string {
+	t.Helper()
+	must(t, os.MkdirAll(dir, 0o700))
+	p := filepath.Join(dir, name)
+	must(t, os.WriteFile(p, []byte("version: 1\nprofiles:\n  - name: x\n    api_key: STALE-KEY-123456\n"), 0o600))
+	old := time.Now().Add(-age)
+	must(t, os.Chtimes(p, old, old))
+	return p
+}
+
+func TestSaveSweepsStaleTempFiles(t *testing.T) {
+	dir := t.TempDir()
+	stale := seedTemp(t, dir, ".config-999.tmp", time.Hour)
+	fresh := seedTemp(t, dir, ".config-888.tmp", 0)
+	other := seedTemp(t, dir, ".other-1.tmp", time.Hour)
+	if _, err := Save(dir, &File{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(stale); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("stale temp file kept: %v", err)
+	}
+	if _, err := os.Stat(fresh); err != nil {
+		t.Errorf("fresh temp file (a live writer's) removed: %v", err)
+	}
+	if _, err := os.Stat(other); err != nil {
+		t.Errorf("unrelated file removed: %v", err)
+	}
+}
+
+func TestLoadSweepsStaleTempFiles(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		fixture string
+	}{
+		{"file present", "v1-valid.yaml"},
+		{"file absent", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if tc.fixture != "" {
+				dir = dirWith(t, tc.fixture)
+			}
+			stale := seedTemp(t, dir, ".config-999.tmp", time.Hour)
+			if _, err := Load(dir); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := os.Stat(stale); !errors.Is(err, os.ErrNotExist) {
+				t.Errorf("stale temp file kept after Load: %v", err)
+			}
+		})
+	}
+}
+
+func TestSaveTightensExistingFolder(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX mode bits are not meaningful on Windows")
+	}
+	dir := filepath.Join(t.TempDir(), ".xme-cli")
+	must(t, os.Mkdir(dir, 0o700))
+	must(t, os.Chmod(dir, 0o755))
+	if _, err := Save(dir, &File{}); err != nil {
+		t.Fatal(err)
+	}
+	di, _ := os.Stat(dir)
+	if di.Mode().Perm() != 0o700 {
+		t.Errorf("folder mode = %v, want 0700", di.Mode().Perm())
+	}
+}

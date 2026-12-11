@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -130,6 +131,7 @@ func Load(dir string) (*File, error) {
 	if dir == "" {
 		return nil, fileErr(ReasonFileUnreadable, "cannot read profile file: %s", homeUnknown)
 	}
+	sweepStaleTemps(dir)
 	path := Path(dir)
 	data, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -203,7 +205,9 @@ func Save(dir string, f *File) (upgraded bool, err error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return fail(err)
 	}
-	tmp, err := os.CreateTemp(dir, ".config-*.tmp")
+	tightenDir(dir)
+	sweepStaleTemps(dir)
+	tmp, err := os.CreateTemp(dir, tempPattern)
 	if err != nil {
 		return fail(err)
 	}
@@ -232,4 +236,42 @@ func Save(dir string, f *File) (upgraded bool, err error) {
 	}
 	committed = true
 	return f.older, nil
+}
+
+// tempPattern names the temp file of an atomic save.
+const tempPattern = ".config-*.tmp"
+
+// staleTempAge is how old a temp save file must be before it counts as left by a killed
+// save. A live save holds its temp file for milliseconds, so a concurrent writer's file is
+// never removed (login spec §6 File protection; review-2026-12-11-3 S1).
+const staleTempAge = 10 * time.Second
+
+// sweepStaleTemps removes temp save files a killed save left behind; they may hold keys.
+// Best effort: errors are ignored so a read never fails on cleanup.
+func sweepStaleTemps(dir string) {
+	matches, err := filepath.Glob(filepath.Join(dir, tempPattern))
+	if err != nil {
+		return
+	}
+	for _, m := range matches {
+		fi, err := os.Lstat(m)
+		if err != nil || !fi.Mode().IsRegular() || time.Since(fi.ModTime()) < staleTempAge {
+			continue
+		}
+		_ = os.Remove(m)
+	}
+}
+
+// tightenDir drops group and other permission bits from an existing profile folder, so a
+// folder created before xme stays owner-only (login spec §6; review-2026-12-11-3 S7). Owner
+// bits are kept as they are. Best effort; a no-op on Windows.
+func tightenDir(dir string) {
+	if runtime.GOOS == "windows" {
+		return
+	}
+	fi, err := os.Stat(dir)
+	if err != nil || fi.Mode().Perm()&0o077 == 0 {
+		return
+	}
+	_ = os.Chmod(dir, fi.Mode().Perm()&0o700)
 }

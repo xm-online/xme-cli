@@ -7,7 +7,7 @@ acs: ["AC-10"]
 files_hint: ["internal/config/file.go", "internal/config/file_test.go", "internal/cli/testdata/script/profile_add_key.txtar"]
 owner: "CLI lead"
 estimate: "S"
-status: "todo"
+status: "done"
 source: "review-2026-12-11-3 S1, S7"
 ---
 
@@ -33,10 +33,10 @@ source: "review-2026-12-11-3 S1, S7"
 
 ## Checklist (tests first)
 
-- [ ] `file_test.go`: a stale `.config-*.tmp` holding a key is gone after `Save`; a fresh one (inside the grace period) is kept.
-- [ ] `file_test.go` (POSIX): a pre-existing `0755` folder is `0700` after `Save`.
-- [ ] txtar: seed a stale temp file with a key, run a write command, `dirfiles $HOME/.xme-cli config.yaml`, `keyleak`.
+- [x] `file_test.go`: a stale `.config-*.tmp` holding a key is gone after `Save`; a fresh one (inside the grace period) is kept.
+- [x] `file_test.go` (POSIX): a pre-existing `0755` folder is `0700` after `Save`.
+- [x] txtar: seed a stale temp file with a key, run a write command, `dirfiles $HOME/.xme-cli config.yaml`, `keyleak`.
 
 ## Definition of Done
 
-- [ ] `go test ./...`, `go vet ./...`, `golangci-lint run` clean.
+- [x] `go test ./...`, `go vet ./...`, `golangci-lint run` clean.
