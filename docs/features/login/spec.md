@@ -37,7 +37,7 @@ Committed approach: an Engineer saves the API key of a profile once, as the last
 ## 3. Non-goals
 
 - Password login, tokens, token refresh, client credentials: XME issues API keys for CLI use; the OAuth path is dropped.
-- Saving a key in flags-only mode: keys are entered only by a person in interactive mode, so a key never passes through command lines, scripts or logs on its way into the file.
+- Saving a key in flags-only mode or from a command-line flag: keys are saved only through interactive add, so a key never appears on a command line on its way into the file. Interactive add also reads a key piped on its input, so a script can provision a profile without a person at a terminal (user, clarify 2026-12-11).
 - Rotate, replace or remove-key commands (login / logout): a key is changed by removing and re-adding the profile, or by replacing the key text by hand; revisit on demand.
 - Checking the key against the environment when saving: no lookup exists today; a wrong key shows up on the first command that calls the environment.
 - OS secret store or a separate credentials file: rejected for simplicity; the key sits in the profile file protected by owner-only access.
@@ -69,7 +69,7 @@ Committed approach: an Engineer saves the API key of a profile once, as the last
 ### AC-01 (US-01) — happy path
 **Given** an Engineer adding profile "dev" in interactive mode
 **When** they give the name, then the address, then paste the API key at the hidden key prompt
-**Then** the system saves the profile with its key, confirms the profile was added with a key stored, and never shows the key on screen; interactive add does not finish without a key (an empty answer is asked again, per AC-02); the hidden key prompt is always shown in interactive mode, even when the name and address were given up front, and a key given by flag is never saved; aborting at the key prompt saves nothing
+**Then** the system saves the profile with its key, confirms the profile was added with a key stored, and never shows the key on screen; interactive add does not finish without a key (an empty answer is asked again, per AC-02); the hidden key prompt is always shown in interactive mode, even when the name and address were given up front, and a key given by flag is never saved (the same warning as AC-03 is returned); a key piped on input instead of typed is accepted the same way; the name, address, duplicate-name and file checks run before the key prompt, so no key is asked for an add that cannot succeed; aborting at the key prompt saves nothing
 
 ### AC-02 (US-01) — error
 **Given** an Engineer at the key prompt
@@ -89,12 +89,12 @@ Committed approach: an Engineer saves the API key of a profile once, as the last
 ### AC-05 (US-03) — happy path
 **Given** any winning profile, saved or ad-hoc
 **When** a CI pipeline or AI agent gives a key with the key flag
-**Then** the command uses that key for this run only, reports the flag as its key source, and saves nothing
+**Then** the command uses that key for this run only, as given (the key rules of AC-02 apply to stored keys only), reports the flag as its key source, and saves nothing
 
 ### AC-06 (US-03) — happy path
 **Given** saved profile "stage" has no stored key
 **When** a CI pipeline runs a command targeting "stage" with the API key environment variable set and no key flag
-**Then** the command uses the key from the environment variable and reports it as the key source
+**Then** the command uses the key from the environment variable as given (the key rules of AC-02 apply to stored keys only) and reports it as the key source
 
 ### AC-07 (US-03) — error
 **Given** saved profile "stage" has no stored key
@@ -104,12 +104,12 @@ Committed approach: an Engineer saves the API key of a profile once, as the last
 ### AC-08 (US-04) — happy path
 **Given** profiles "dev" (key stored) and "prod" (no key)
 **When** an Engineer or AI agent lists, shows or resolves profiles, in table or machine-readable format
-**Then** each profile shows its key state (stored, invalid or none) and, for a stored key, only its last 4 characters (none for a key of 8 characters or fewer); an invalid key (AC-14) shows no tail; the resolved environment shows the key source (flag, stored, environment variable or none), the key state, and the last 4 characters of the chosen key whatever its source; resolving a profile with an invalid key and no key flag succeeds with key source none (with the key flag, the flag is the source); no other part of the key ever appears
+**Then** each profile shows its key state (stored, invalid or none) and, for a stored key, only its last 4 characters (none for a key of 8 characters or fewer, for every key source); an invalid key (AC-14) shows no tail; an ad-hoc target's key state is none; the resolved environment shows the key source (flag, stored, environment variable or none), the key state, and the last 4 characters of the chosen key whatever its source; resolving a profile with an invalid key and no key flag succeeds with key source none (with the key flag, the flag is the source); no other part of the key ever appears
 
 ### AC-09 (US-04) — domain invariant
 **Given** a profile file with stored keys that is unreadable, malformed or rejected for any reason
 **When** any command reports the problem, in any format, or any command fails for any other reason, including an environment response that echoes the key back
-**Then** no message, warning or diagnostic quotes a key or part of one (a key echoed by the environment is removed before printing); problems are described by profile name and rule only
+**Then** no message, warning or diagnostic quotes a key or part of one (the full value of every key known in the run, presented or stored, is removed before printing, including a key echoed by the environment); problems are described by profile name and rule only
 
 ### AC-10 (US-05) — cross-context
 **Given** profile "old" has a stored key
@@ -135,7 +135,7 @@ Committed approach: an Engineer saves the API key of a profile once, as the last
 ### AC-15 (US-01) — domain invariant
 **Given** an Engineer or AI agent adds a profile, in interactive or flags-only mode
 **When** the profile is saved
-**Then** its entry holds only the name, the address, the key when one was saved, and the date the profile was added; the date appears in no output; entries saved before this release have no date and keep working; a key replaced or added by hand in an entry counts as a stored key and is used when it meets the key rules of AC-02 after the same trimming, otherwise AC-14 applies
+**Then** add writes only the name, the address, the key when one was saved, and the date and time the profile was added (UTC); other keys already present in an entry are kept on rewrite, as in env-profiles; the date appears in no output, is never filled in for entries saved before this release, and a missing or unreadable date is ignored, never an error; a key replaced or added by hand in an entry counts as a stored key and is used when it meets the key rules of AC-02 after the same trimming, otherwise AC-14 applies
 
 ## 6. Non-functional requirements
 
@@ -172,4 +172,6 @@ Committed approach: an Engineer saves the API key of a profile once, as the last
 - [ ] Does an XME API key have a recognizable prefix that secret scanners can detect? Default now: unknown, no scanner rule. — owner: CLI lead, due: before sdd:tasks login (carried from before sdd:design: does not change the architecture, sad.md §11)
 - [x] Resolved in design 2026-12-11: retire ([ADR-0001](./adr/0001-retire-credential-store-and-keep-the-key-in-the-profile-entry.md)). Was: Keep, repoint at the profile entry, or retire env-profiles ADR-0002's credential store contract and its "credentials not discarded" error branch (earlier user preference: retire, chosen when storage was not planned)? Default now: repoint. — owner: CLI lead, due: before sdd:design login
 - [ ] Which characters may an API key contain, and is the last-4 tail counted in characters? Default now: printable ASCII only, tail counted in characters. — owner: CLI lead, due: before sdd:api login (carried from before sdd:design: affects key rules only, sad.md §11)
+- [ ] Are partial or truncated echoes of a key in environment responses also removed before printing, and how? Default now: only full key values are removed. — owner: CLI lead, due: before the step 4 (list tenants) spec, when the gateway's error format is known
+- [ ] What does `--api-key` do on profile commands that target no environment (list, show, use, remove): ignored silently or a warning? Default now: ignored silently. — owner: CLI lead, due: before sdd:api login
 - [ ] Carried from env-profiles §8 (due "before the step 3 spec"): error-reason pin table; `env.api_key_unused` AC (now reversed by this spec); missing tests for env-profiles AC-10, AC-11, AC-16, AC-18; typed reason for a failed dry-run credentials check (T4-1). Default now: resolve in this feature's tasks; T4-1 no longer applies (credential store retired, ADR-0001). — owner: CLI lead, due: before sdd:tasks login
