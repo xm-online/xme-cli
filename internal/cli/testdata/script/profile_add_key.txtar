@@ -45,7 +45,7 @@ stdin empty.txt
 ! exec xme profile add never https://never.xme.example.test --interactive
 keyleak zq81-Lm0Tx7vBd3Rk qp7R-vXc5Yh8Tk2Nw mB6s-Dz4Gu1Ea9Lf uV3c-Pq8Rn5Jd0Ae gH5t-Ys1Wb6Lm4Qc fl4g-Ww9Hy2NcPe6u en7v-Zk2Ms6Bq1Tx
 ! grep 'never' $HOME/.xme-cli/config.yaml
-! exists $HOME/.xme-cli/config.yaml.tmp
+dirfiles $HOME/.xme-cli config.yaml
 
 # AC-01: duplicate name is rejected before any key is read
 stdin key_ok.txt

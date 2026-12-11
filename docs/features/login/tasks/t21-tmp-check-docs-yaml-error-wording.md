@@ -7,7 +7,7 @@ acs: ["AC-09", "AC-10"]
 files_hint: ["internal/cli/cli_test.go", "internal/cli/testdata/script/profile_add_key.txtar", "internal/cli/testdata/script/profile_remove.txtar", "docs/features/env-profiles/spec.md", "docs/features/login/contracts/cli.md", "docs/features/login/spec.md"]
 owner: "CLI lead"
 estimate: "XS"
-status: "todo"
+status: "done"
 source: "review-2026-12-11-2 R3, R4"
 ---
 

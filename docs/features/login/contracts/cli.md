@@ -162,7 +162,7 @@ Added:
 
 Removed: `env.api_key_unused`, `profile.credentials_not_discarded`.
 
-Changed: `profile.file_malformed` and the other `profile.file_*` messages report the file, line, profile name and rule only, never the YAML parser's message (spec AC-09).
+Changed: `profile.file_malformed` and the other `profile.file_*` messages report the file and line, plus the profile name and rule when known, never the YAML parser's message (spec AC-09). A YAML syntax error has no reliable profile, so it reports file and line only (review-2026-12-11-2 R4).
 
 **Redaction:** every error and warning message is passed through the redactor before printing; the full value of every key known in the run (flag, `XME_API_KEY`, every stored key in the loaded file) is replaced with `[redacted]` (spec AC-09).
 

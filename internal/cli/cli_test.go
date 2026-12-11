@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -38,9 +39,32 @@ func TestMain(m *testing.M) {
 // TestScripts runs the end-to-end CLI scripts in testdata/script.
 func TestScripts(t *testing.T) {
 	testscript.Run(t, testscript.Params{
-		Dir:  "testdata/script",
-		Cmds: map[string]func(ts *testscript.TestScript, neg bool, args []string){"keyleak": cmdKeyLeak},
+		Dir: "testdata/script",
+		Cmds: map[string]func(ts *testscript.TestScript, neg bool, args []string){
+			"keyleak":  cmdKeyLeak,
+			"dirfiles": cmdDirFiles,
+		},
 	})
+}
+
+// cmdDirFiles implements `dirfiles <dir> <name>...`: it fails unless dir holds exactly the
+// named entries, hidden ones included (e.g. a leftover .config-*.tmp from an atomic save).
+func cmdDirFiles(ts *testscript.TestScript, neg bool, args []string) {
+	if len(args) == 0 {
+		ts.Fatalf("usage: dirfiles dir name...")
+	}
+	entries, err := os.ReadDir(ts.MkAbs(args[0]))
+	ts.Check(err)
+	got := make([]string, 0, len(entries))
+	for _, e := range entries {
+		got = append(got, e.Name())
+	}
+	want := slices.Clone(args[1:])
+	slices.Sort(want)
+	same := slices.Equal(got, want) // ReadDir returns entries sorted by name
+	if same == neg {
+		ts.Fatalf("%s holds %v; want exactly %v (negated: %v)", args[0], got, want, neg)
+	}
 }
 
 // minLeakLen is the shortest key fragment that counts as a leak; the 4-character

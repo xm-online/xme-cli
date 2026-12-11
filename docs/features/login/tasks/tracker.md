@@ -25,6 +25,6 @@
 | T18 | [Fix docs drift: env-profiles AC-16 superseded note and dead Identity.Key](./t18-docs-drift-ac16-and-identity.md) | docs | CLI lead | XS | — | done |
 | T19 | [Fail a rejected piped name, address, select or confirm answer without quoting it](./t19-piped-rejection-fails-without-value.md) | ports | CLI lead | S | — | done |
 | T20 | [Redact the error once and write it to the raw stderr](./t20-error-path-redacted-once.md) | ports | CLI lead | XS | — | done |
-| T21 | [Make the temp-file check real, close env-profiles AC-16 rows, word the YAML error contract](./t21-tmp-check-docs-yaml-error-wording.md) | tests | CLI lead | XS | — | todo |
+| T21 | [Make the temp-file check real, close env-profiles AC-16 rows, word the YAML error contract](./t21-tmp-check-docs-yaml-error-wording.md) | tests | CLI lead | XS | — | done |
 
 **Total:** 21 tasks (T14 to T18: follow-ups from review-2026-12-11; T19 to T21: from review-2026-12-11-2), ~13 person-days (XS = 0.25 day, S = 0.5 day, M = 1 day).

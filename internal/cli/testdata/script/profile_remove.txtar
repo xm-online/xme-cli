@@ -75,7 +75,7 @@ keyleak zx9kq-bw3mj-4417
 stdout 'Removed profile "old"'
 ! stderr .
 ! grep 'zx9kq-bw3mj-4417' $HOME/.xme-cli/config.yaml
-! exists $HOME/.xme-cli/config.yaml.tmp
+dirfiles $HOME/.xme-cli config.yaml
 exec xme profile show dev
 keyleak zx9kq-bw3mj-4417
 
