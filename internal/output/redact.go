@@ -2,9 +2,12 @@ package output
 
 import (
 	"bytes"
+	"encoding/json"
 	"io"
 	"reflect"
+	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -23,25 +26,43 @@ type Redactor struct {
 // NewRedactor returns a redactor that knows no key yet.
 func NewRedactor() *Redactor { return &Redactor{} }
 
-// Add registers a key value. Empty or blank values and values already known are ignored.
+// Add registers a key value and the escaped forms a message may carry it in: Go-quoted (%q)
+// and JSON-escaped. Empty or blank values and values already known are ignored.
 func (r *Redactor) Add(key string) {
 	if strings.TrimSpace(key) == "" {
 		return
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	for _, k := range r.keys {
-		if k == key {
-			return
+	added := false
+	for _, form := range escapedForms(key) {
+		if !slices.Contains(r.keys, form) {
+			r.keys = append(r.keys, form)
+			added = true
 		}
 	}
-	r.keys = append(r.keys, key)
+	if !added {
+		return
+	}
 	sort.SliceStable(r.keys, func(i, j int) bool { return len(r.keys[i]) > len(r.keys[j]) })
 	pairs := make([]string, 0, 2*len(r.keys))
 	for _, k := range r.keys {
 		pairs = append(pairs, k, RedactedMark)
 	}
 	r.repl = strings.NewReplacer(pairs...)
+}
+
+// escapedForms returns key, its Go-quoted inner form and its JSON-escaped inner form,
+// without duplicates (login AC-09; review-2026-12-11-3 S2).
+func escapedForms(key string) []string {
+	forms := []string{key}
+	quoted := strconv.Quote(key)
+	forms = append(forms, quoted[1:len(quoted)-1])
+	if b, err := json.Marshal(key); err == nil {
+		forms = append(forms, string(b[1:len(b)-1]))
+	}
+	slices.Sort(forms)
+	return slices.Compact(forms)
 }
 
 // Redact replaces every known key in s with [redacted], longest keys first.

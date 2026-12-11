@@ -661,3 +661,31 @@ func TestSaveTightensExistingFolder(t *testing.T) {
 		t.Errorf("folder mode = %v, want 0700", di.Mode().Perm())
 	}
 }
+
+func TestRawKeysSkipsNullAndShortNonStrings(t *testing.T) {
+	parse := func(t *testing.T, val string) *File {
+		t.Helper()
+		var f File
+		must(t, yaml.Unmarshal([]byte("version: 1\nprofiles:\n  - name: dev\n    base_url: https://dev.xme.example.test\n    api_key: "+val+"\n"), &f))
+		return &f
+	}
+	for _, tc := range []struct {
+		val  string
+		want []string
+	}{
+		{"null", nil},
+		{"~", nil},
+		{"1", nil},
+		{"true", nil},
+		{"3.5", nil},
+		{"12345678901234", []string{"12345678901234"}},
+		{`"1"`, []string{"1"}},
+		{"Kx9q-Ts4Lw7Nb2Vd", []string{"Kx9q-Ts4Lw7Nb2Vd"}},
+	} {
+		t.Run(tc.val, func(t *testing.T) {
+			if got := parse(t, tc.val).RawKeys(); !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("RawKeys() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

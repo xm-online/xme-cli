@@ -1,0 +1,52 @@
+# AC-09: a key with a backslash or a double quote is redacted in its quoted form too
+# (an error quotes a name with %q, the JSON envelope escapes it); review-2026-12-11-3 S2.
+env HOME=$WORK/home
+env XME_PROFILE=
+env XME_BASE_URL=
+
+env XME_API_KEY='ab\cdefgh12xyz'
+! exec xme profile show 'ab\cdefgh12xyz'
+stderr 'not found'
+keyleak 'ab\cdefgh12xyz'
+! exec xme -o json profile show 'ab\cdefgh12xyz'
+stderr '"reason": "profile.not_found"'
+keyleak 'ab\cdefgh12xyz'
+
+env XME_API_KEY='ab"cdefgh12xyz'
+! exec xme profile show 'ab"cdefgh12xyz'
+stderr 'not found'
+keyleak 'ab"cdefgh12xyz'
+! exec xme -o json profile show 'ab"cdefgh12xyz'
+stderr '"reason": "profile.not_found"'
+keyleak 'ab"cdefgh12xyz'
+
+# AC-09: a null or short non-text stored key does not mask unrelated text
+cp onekey.yaml $HOME/.xme-cli/config.yaml
+! exec xme profile show nope1
+stderr 'profile "nope1" not found'
+! stderr 'redacted'
+cp nullkey.yaml $HOME/.xme-cli/config.yaml
+! exec xme profile show null-ish
+stderr 'profile "null-ish" not found'
+! stderr 'redacted'
+
+-- home/.xme-cli/config.yaml --
+version: 1
+current: dev
+profiles:
+  - name: dev
+    base_url: https://dev.xme.example.test
+-- onekey.yaml --
+version: 1
+current: dev
+profiles:
+  - name: dev
+    base_url: https://dev.xme.example.test
+    api_key: 1
+-- nullkey.yaml --
+version: 1
+current: dev
+profiles:
+  - name: dev
+    base_url: https://dev.xme.example.test
+    api_key: null

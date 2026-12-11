@@ -51,19 +51,29 @@ func (p Profile) Key() (string, KeyState) {
 	return "", KeyInvalid
 }
 
+// minNonTextKeyLen is the shortest non-string api_key value (a number or boolean) treated
+// as a key to redact: shorter values such as 1 or true cannot leak a key under the key-leak
+// NFR (6+ characters) and would mask unrelated text (review-2026-12-11-3 S5).
+const minNonTextKeyLen = 6
+
 // RawKeys returns every api_key scalar of the file as written and trimmed, valid or not, so a
-// redactor can remove them from any message. It never fails and returns nothing for a nil file.
+// redactor can remove them from any message. A null value (state none) and a non-string value
+// shorter than minNonTextKeyLen are skipped. It never fails and returns nothing for a nil file.
 func (f *File) RawKeys() []string {
 	if f == nil {
 		return nil
 	}
 	var out []string
 	for _, p := range f.Profiles {
-		if p.APIKey.Kind != yaml.ScalarNode || p.APIKey.Value == "" {
+		n := p.APIKey
+		if n.Kind != yaml.ScalarNode || n.Value == "" || n.Tag == "!!null" {
 			continue
 		}
-		out = append(out, p.APIKey.Value)
-		if t := strings.TrimSpace(p.APIKey.Value); t != p.APIKey.Value {
+		if n.Tag != "!!str" && len(strings.TrimSpace(n.Value)) < minNonTextKeyLen {
+			continue
+		}
+		out = append(out, n.Value)
+		if t := strings.TrimSpace(n.Value); t != n.Value {
 			out = append(out, t)
 		}
 	}

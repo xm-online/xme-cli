@@ -27,6 +27,10 @@ func TestRedactorRedact(t *testing.T) {
 		{"key inside the mark", []string{"dact", "kq83mzv1wx"}, "kq83mzv1wx dact", "[redacted] [redacted]"},
 		{"key red inside the mark", []string{"red", "kq83mzv1wx"}, "kq83mzv1wx red", "[redacted] [redacted]"},
 		{"partial echo not removed", []string{"kq83mzv1wx"}, "kq83mz", "kq83mz"},
+		{"Go-quoted backslash form", []string{`ab\cdefgh12xyz`}, `profile "ab\\cdefgh12xyz" not found`, `profile "[redacted]" not found`},
+		{"Go-quoted double-quote form", []string{`ab"cdefgh12xyz`}, `profile "ab\"cdefgh12xyz" not found`, `profile "[redacted]" not found`},
+		{"JSON-escaped HTML form", []string{`ab<cdefgh12xyz`}, `{"m":"ab\u003ccdefgh12xyz"}`, `{"m":"[redacted]"}`},
+		{"raw form still removed", []string{`ab"cdefgh12xyz`}, `key ab"cdefgh12xyz`, `key [redacted]`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

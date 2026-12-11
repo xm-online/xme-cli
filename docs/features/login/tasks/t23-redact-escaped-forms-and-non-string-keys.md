@@ -7,7 +7,7 @@ acs: ["AC-09", "AC-14"]
 files_hint: ["internal/output/redact.go", "internal/output/redact_test.go", "internal/config/file.go", "internal/config/file_test.go", "internal/cli/testdata/script/login_key_leak.txtar", "docs/features/login/contracts/cli.md"]
 owner: "CLI lead"
 estimate: "S"
-status: "todo"
+status: "done"
 source: "review-2026-12-11-3 S2, S5"
 ---
 
@@ -33,10 +33,10 @@ source: "review-2026-12-11-3 S2, S5"
 
 ## Checklist (tests first)
 
-- [ ] `redact_test.go`: key with `"` and `\` redacted in `%q` and JSON-encoded text.
-- [ ] `login_key_leak.txtar`: flag and env key with `"` and `\`, error path in table and JSON, `keyleak`.
-- [ ] `file_test.go`: `api_key: null` and `api_key: 1` leave unrelated message text intact.
+- [x] `redact_test.go`: key with `"` and `\` redacted in `%q` and JSON-encoded text.
+- [x] `login_key_leak.txtar`: flag and env key with `"` and `\`, error path in table and JSON, `keyleak`.
+- [x] `file_test.go`: `api_key: null` and `api_key: 1` leave unrelated message text intact.
 
 ## Definition of Done
 
-- [ ] `go test ./...`, `go vet ./...`, `golangci-lint run` clean.
+- [x] `go test ./...`, `go vet ./...`, `golangci-lint run` clean.
