@@ -494,6 +494,45 @@
         "docs/features/login/contracts/api-sync-report.md"
       ],
       "file": "docs/features/login/tasks/t25-docs-file-error-wording-and-flow2.md"
+    },
+    {
+      "id": "T26",
+      "title": "Sweep stale temp files on every command, tighten the folder on reads, match names without glob",
+      "layer": "infra",
+      "deps": [],
+      "acs": [
+        "AC-10",
+        "AC-09"
+      ],
+      "dod": "Every command (incl. version and ad-hoc targets) removes temp save files older than the grace period and tightens an existing profile folder to 0700 on POSIX; the sweep lists the folder with ReadDir and matches base names only, so a folder path with [ * ? still sweeps; login_stale_temp.txtar runs keyleak after each exec; spec §6, cli.md and sad §8 record the 10 s grace; go test, vet, golangci-lint clean.",
+      "files_hint": [
+        "internal/config/file.go",
+        "internal/config/file_test.go",
+        "internal/cli/root.go",
+        "internal/cli/testdata/script/login_stale_temp.txtar",
+        "docs/features/login/spec.md",
+        "docs/features/login/contracts/cli.md",
+        "docs/features/login/sad.md",
+        "docs/features/login/data-model.md"
+      ],
+      "file": "docs/features/login/tasks/t26-sweep-every-command-and-literal-match.md"
+    },
+    {
+      "id": "T27",
+      "title": "Align data-model, SAD and cli.md with the key character set, null key state and redaction rules",
+      "layer": "docs",
+      "deps": [],
+      "acs": [
+        "AC-09",
+        "AC-14"
+      ],
+      "dod": "data-model.md and sad.md §8 state the 0x21-0x7E rule (no 'pending'); data-model and cli.md §6 list null as none; sad §8 'Secrets in output' mirrors cli.md §5 (quoted and JSON-escaped forms, skip null and short non-text values).",
+      "files_hint": [
+        "docs/features/login/data-model.md",
+        "docs/features/login/sad.md",
+        "docs/features/login/contracts/cli.md"
+      ],
+      "file": "docs/features/login/tasks/t27-docs-key-charset-null-state-redaction.md"
     }
   ]
 }

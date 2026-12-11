@@ -30,12 +30,14 @@
 | T23 | [Redact escaped key forms and skip non-string stored keys](./t23-redact-escaped-forms-and-non-string-keys.md) | ports | CLI lead | S | — | done |
 | T24 | [Keep stderr clean on a rejected piped key](./t24-piped-key-retry-quiet.md) | ports | CLI lead | XS | — | done |
 | T25 | [Align data-model and SAD with the file-error wording and the piped rejection branch](./t25-docs-file-error-wording-and-flow2.md) | docs | CLI lead | XS | — | done |
+| T26 | [Sweep stale temp files on every command, tighten the folder on reads, match names without glob](./t26-sweep-every-command-and-literal-match.md) | infra | CLI lead | S | — | todo |
+| T27 | [Align data-model, SAD and cli.md with the key character set, null key state and redaction rules](./t27-docs-key-charset-null-state-redaction.md) | docs | CLI lead | XS | — | todo |
 
-**Total:** 25 tasks (T14 to T18: follow-ups from review-2026-12-11; T19 to T21: from review-2026-12-11-2; T22 to T25: from review-2026-12-11-3), ~14.5 person-days (XS = 0.25 day, S = 0.5 day, M = 1 day).
+**Total:** 27 tasks (T14 to T18: follow-ups from review-2026-12-11; T19 to T21: from review-2026-12-11-2; T22 to T25: from review-2026-12-11-3; T26, T27: from review-2026-12-11-4), ~15.25 person-days (XS = 0.25 day, S = 0.5 day, M = 1 day).
 
 ## Commits
 
-T1 to T13 were committed without `SDD-Task` / `SDD-AC` trailers (review-2026-12-11-3 S6); the mapping is recorded here. T14 onward carry trailers.
+Commits without `SDD-Task` / `SDD-AC` trailers (T1 to T13, T18 to T25; review-2026-12-11-3 S6, review-2026-12-11-4 F5) are mapped here. T14 to T17 carry trailers; T14 also covers `50318ab`. New commits must carry trailers.
 
 | Task | Commit |
 |---|---|
@@ -52,3 +54,15 @@ T1 to T13 were committed without `SDD-Task` / `SDD-AC` trailers (review-2026-12-
 | T11 | `c0e964c` |
 | T12 | `937cc18` |
 | T13 | `200795b` |
+| T14 | `90c38a3`, `50318ab` |
+| T15 | `c5eeeb1` |
+| T16 | `b960fce` |
+| T17 | `2091bdb` |
+| T18 | `539f25a` |
+| T19 | `68b8f60` |
+| T20 | `e35bf94` |
+| T21 | `f2be4ea` |
+| T22 | `b533cf5` |
+| T23 | `5fd811b` |
+| T24 | `6771f11` |
+| T25 | `da15912` |
