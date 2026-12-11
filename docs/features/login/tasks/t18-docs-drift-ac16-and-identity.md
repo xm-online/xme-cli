@@ -7,7 +7,7 @@ acs: []
 files_hint: ["docs/features/env-profiles/spec.md", "internal/config/identity.go", "internal/config/identity_test.go"]
 owner: "CLI lead"
 estimate: "XS"
-status: "todo"
+status: "done"
 source: "review-2026-12-11 F10"
 ---
 

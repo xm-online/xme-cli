@@ -7,7 +7,7 @@ acs: ["AC-05", "AC-06", "AC-08", "AC-09"]
 files_hint: ["internal/cli/testdata/script/login_key_resolution.txtar", "internal/config/resolve_test.go"]
 owner: "CLI lead"
 estimate: "S"
-status: "todo"
+status: "done"
 source: "review-2026-12-11 F7, F8, F9"
 ---
 

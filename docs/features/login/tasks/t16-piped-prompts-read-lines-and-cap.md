@@ -7,7 +7,7 @@ acs: ["AC-01", "AC-02", "AC-09"]
 files_hint: ["internal/prompt/huh.go", "internal/prompt/prompt_test.go", "internal/cli/testdata/script/profile_add_interactive_piped.txtar"]
 owner: "CLI lead"
 estimate: "S"
-status: "todo"
+status: "done"
 source: "review-2026-12-11 F4, F6"
 ---
 

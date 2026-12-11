@@ -18,10 +18,10 @@
 | T11 | [Add the shared key-leak scan and end-to-end scripts for key resolution](./t11-key-leak-scan-and-login-e2e.md) | tests | CLI lead | M | T6, T9, T10 | done |
 | T12 | [Pin every error reason to its exit code and close the env-profiles carried test gaps](./t12-reason-pin-table-and-carried-tests.md) | tests | CLI lead | S | T3, T6 | done |
 | T13 | [Update CLAUDE.md, root ADR-0004, internal/auth doc and the carried open-question rows](./t13-docs-claude-md-adr-0004-and-carried-rows.md) | docs | CLI lead | S | T6, T10, T12 | done |
-| T14 | [Redact JSON warnings and harden the redactor (blank keys, single pass)](./t14-redact-json-warnings-and-harden-redactor.md) | ports | CLI lead | S | — | todo |
-| T15 | [Make the key hand-off reachable from command groups and align CLAUDE.md](./t15-key-handoff-reachable-from-groups.md) | ports | CLI lead | S | — | todo |
-| T16 | [Read every piped prompt answer as one line and cap piped line length](./t16-piped-prompts-read-lines-and-cap.md) | ports | CLI lead | S | — | todo |
-| T17 | [Close test gaps: leak scan after resolve, inner-space keys, benchmark winners](./t17-close-test-gaps-leak-scan-inner-spaces-benchmark.md) | tests | CLI lead | S | — | todo |
-| T18 | [Fix docs drift: env-profiles AC-16 superseded note and dead Identity.Key](./t18-docs-drift-ac16-and-identity.md) | docs | CLI lead | XS | — | todo |
+| T14 | [Redact JSON warnings and harden the redactor (blank keys, single pass)](./t14-redact-json-warnings-and-harden-redactor.md) | ports | CLI lead | S | — | done |
+| T15 | [Make the key hand-off reachable from command groups and align CLAUDE.md](./t15-key-handoff-reachable-from-groups.md) | ports | CLI lead | S | — | done |
+| T16 | [Read every piped prompt answer as one line and cap piped line length](./t16-piped-prompts-read-lines-and-cap.md) | ports | CLI lead | S | — | done |
+| T17 | [Close test gaps: leak scan after resolve, inner-space keys, benchmark winners](./t17-close-test-gaps-leak-scan-inner-spaces-benchmark.md) | tests | CLI lead | S | — | done |
+| T18 | [Fix docs drift: env-profiles AC-16 superseded note and dead Identity.Key](./t18-docs-drift-ac16-and-identity.md) | docs | CLI lead | XS | — | done |
 
 **Total:** 18 tasks (T14 to T18: follow-ups from review-2026-12-11), ~12 person-days (XS = 0.25 day, S = 0.5 day, M = 1 day).

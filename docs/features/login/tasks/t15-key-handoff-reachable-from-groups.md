@@ -7,7 +7,7 @@ acs: ["AC-07", "AC-13", "AC-14"]
 files_hint: ["internal/cli/envkey/envkey.go", "internal/cli/envkey/envkey_test.go", "internal/cli/envtarget.go", "internal/cli/envtarget_test.go", "internal/cli/errmap_test.go", "CLAUDE.md", "docs/features/login/sad.md"]
 owner: "CLI lead"
 estimate: "S"
-status: "todo"
+status: "done"
 source: "review-2026-12-11 F2, F11"
 ---
 
