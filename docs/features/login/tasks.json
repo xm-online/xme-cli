@@ -369,6 +369,62 @@
         "internal/config/identity_test.go"
       ],
       "file": "docs/features/login/tasks/t18-docs-drift-ac16-and-identity.md"
+    },
+    {
+      "id": "T19",
+      "title": "Fail a rejected piped name, address, select or confirm answer without quoting it",
+      "layer": "ports",
+      "deps": [],
+      "acs": [
+        "AC-01",
+        "AC-09"
+      ],
+      "dod": "Piped Text/Select/Confirm rejection returns prompt.ErrRejected (exit 2, reason prompt.answer_rejected) with no value in any output; Secret still re-asks; contract rows added; tests first, full gate clean.",
+      "files_hint": [
+        "internal/prompt/huh.go",
+        "internal/prompt/prompt.go",
+        "internal/prompt/prompt_test.go",
+        "internal/cli/errmap.go",
+        "internal/cli/errmap_test.go",
+        "internal/cli/testdata/script/profile_add_interactive_piped.txtar",
+        "docs/features/login/contracts/cli.md"
+      ],
+      "file": "docs/features/login/tasks/t19-piped-rejection-fails-without-value.md"
+    },
+    {
+      "id": "T20",
+      "title": "Redact the error once and write it to the raw stderr",
+      "layer": "ports",
+      "deps": [],
+      "acs": [
+        "AC-09"
+      ],
+      "dod": "Error path redacts once; stderr JSON envelope stays valid with a 1-character key; [redacted] mark intact; tests through Execute; full gate clean.",
+      "files_hint": [
+        "internal/cli/root.go",
+        "internal/cli/redact_test.go"
+      ],
+      "file": "docs/features/login/tasks/t20-error-path-redacted-once.md"
+    },
+    {
+      "id": "T21",
+      "title": "Make the temp-file check real, close env-profiles AC-16 rows, word the YAML error contract",
+      "layer": "tests",
+      "deps": [],
+      "acs": [
+        "AC-09",
+        "AC-10"
+      ],
+      "dod": "dirfiles testscript command replaces both vacuous tmp checks; env-profiles AC-16 rows obsolete; YAML error wording 'profile name when known' in contract and test plan; full gate clean.",
+      "files_hint": [
+        "internal/cli/cli_test.go",
+        "internal/cli/testdata/script/profile_add_key.txtar",
+        "internal/cli/testdata/script/profile_remove.txtar",
+        "docs/features/env-profiles/spec.md",
+        "docs/features/login/contracts/cli.md",
+        "docs/features/login/spec.md"
+      ],
+      "file": "docs/features/login/tasks/t21-tmp-check-docs-yaml-error-wording.md"
     }
   ]
 }
