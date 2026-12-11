@@ -15,7 +15,7 @@ ticket: ""
 
 ## Context
 
-Removing a profile must actively discard its stored credentials (spec AC-10), and credentials must be bound to an identity so they are never presented to a different address (spec AC-16). Login and the keychain store arrive in roadmap step 3; step 2 must fix the contract so step 3 does not change the profile format or rules.
+Removing a profile must actively discard its stored credentials (spec AC-10), and credentials must be bound to an identity so they are never presented to a different address (spec AC-16). Login and the credential store arrive in roadmap step 3; step 2 must fix the contract so step 3 does not change the profile format or rules.
 
 ## Decision drivers
 

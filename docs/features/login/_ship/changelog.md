@@ -7,7 +7,7 @@
 **Why:** saved profiles had no way to authenticate, so engineers exported a key before each command, and nothing stopped a key exported for one environment from reaching another ([spec](../spec.md) §1, §2). List tenants (step 4) is the first command that calls an environment and needs a key on every call. Key decisions:
 
 - Authentication is API key only: password login, tokens, refresh and client credentials are dropped (spec §1, roadmap D3/D4 obsolete).
-- [ADR-0001](../adr/0001-retire-credential-store-and-keep-the-key-in-the-profile-entry.md): the env-profiles credential store contract is retired; the key lives in the profile entry in `~/.xme-cli/config.yaml`. No OS keychain, no separate credentials file.
+- [ADR-0001](../adr/0001-retire-credential-store-and-keep-the-key-in-the-profile-entry.md): the env-profiles credential store contract is retired; the key lives in the profile entry in `~/.xme-cli/config.yaml`. No separate credentials file.
 - [ADR-0002](../adr/0002-keep-the-stored-key-in-the-entry-without-a-binding-record.md): no binding record; the key moves with its entry on rename, copy or address edit (accepted residual risk, spec §6.1).
 - [ADR-0003](../adr/0003-choose-the-api-key-in-the-environment-resolver.md): the key is chosen in the environment resolver, order `--api-key` > stored key > `XME_API_KEY`; command groups get it only through `cli.ResolveTarget` + `envkey.Require`.
 

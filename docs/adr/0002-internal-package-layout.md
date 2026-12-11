@@ -21,7 +21,7 @@ The CLI must serve three audiences (engineers, agents, CI) with separate input m
 
 - Interactive and flags-only paths must not drift apart (idea-brief §6 risk)
 - New command groups added without touching unrelated code
-- Commands testable without a real terminal, network or keychain
+- Commands testable without a real terminal, or network
 
 ## Considered options
 

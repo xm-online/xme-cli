@@ -267,10 +267,10 @@
       "acs": [
         "AC-13"
       ],
-      "dod": "CLAUDE.md states stored keys, key order and the new/removed reasons; ADR-0004 marks the superseded parts; internal/auth/doc.go no longer promises keychain tokens; env-profiles §8 and login §8 row 7 / sad §11 carried rows are closed with pointers to T12.",
+      "dod": "CLAUDE.md states stored keys, key order and the new/removed reasons; ADR-0004 marks the superseded parts; internal/auth/doc.go no longer promises stored tokens; env-profiles §8 and login §8 row 7 / sad §11 carried rows are closed with pointers to T12.",
       "files_hint": [
         "CLAUDE.md",
-        "docs/adr/0004-profiles-file-and-os-keychain.md",
+        "docs/adr/0004-profiles-file-with-env-overrides.md",
         "internal/auth/doc.go",
         "docs/features/env-profiles/spec.md",
         "docs/features/login/spec.md",

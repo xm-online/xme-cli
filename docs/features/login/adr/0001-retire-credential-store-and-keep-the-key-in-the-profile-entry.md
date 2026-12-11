@@ -39,7 +39,7 @@ env-profiles ADR-0002 defined `CredentialStore {Has, Discard}` in `internal/conf
 - Less code; one error reason and one dependency fewer
 
 **Negative**
-- If an OS keychain is reintroduced later, a store interface must be added again
+- If a separate credential store is reintroduced later, a store interface must be added again
 
 **Neutral**
 - `Identity` stays (resolve output uses it); the dry-run JSON field `credentials_stored` keeps its name, now backed by the entry

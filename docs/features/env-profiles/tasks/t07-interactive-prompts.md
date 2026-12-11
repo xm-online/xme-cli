@@ -39,7 +39,7 @@ Provides the `--interactive` forms that fill the same options structs, injected 
 >
 > — `CLAUDE.md §Command shape, verbatim` · full text: [CLAUDE.md](../../../../CLAUDE.md)
 
-> - Cobra for commands; charmbracelet/huh for `--interactive` prompts only; YAML for the profile file (root [ADR-0004](../../adr/0004-profiles-file-and-os-keychain.md), format part kept)
+> - Cobra for commands; charmbracelet/huh for `--interactive` prompts only; YAML for the profile file (root [ADR-0004](../../adr/0004-profiles-file-with-env-overrides.md), format part kept)
 >
 > — `sad.md §2, Technical constraints, verbatim` · full text: [sad.md](../sad.md)
 
