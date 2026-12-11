@@ -1,0 +1,166 @@
+---
+status: Draft
+owner: "XME CLI lead"
+reviewers: ["Tech Lead", "Security Lead"]
+updated_at: "2026-12-11"
+feature_size: "S"
+---
+
+# Spec — login
+
+> **Glossary:** [CONTEXT](../../../CONTEXT.md)
+> **Reference module / docs / channels used:** `docs/features/env-profiles/` (spec, contracts/cli.md, ADR-0002, ADR-0003), `docs/adr/0004-profiles-file-and-os-keychain.md`, `docs/architecture-map.md`. Confluence / Jira: deferred by the CLI lead ("I'll give info later"), see §8.
+
+## 1. Context
+
+Engineers, AI agents and CI pipelines can point xme at any XME environment through profiles (env-profiles), but a saved profile has no way to authenticate: today only ad-hoc targets carry an API key, and only for one command. Engineers who work against dev, stage and prod every day have to export the right API key before each command, and nothing stops a key exported for one environment from being used against another.
+
+There is no external trigger. Roadmap step 3 sits on the critical path: list tenants (step 4) is the first command that calls an environment, and it needs a credential for every call it makes. The original plan (password login with cached, refreshed tokens and client credentials for CI) is replaced: XME issues long-lived API keys in the XME Admin UI, and the CLI authenticates with those keys only.
+
+Committed approach: an Engineer saves the API key of a profile once, as the last step of adding the profile interactively; the key is stored with that profile in the profile file in `~/.xme-cli/`, bound to that profile's name and address, and never shown again beyond its last 4 characters. Each command takes its key from the explicit key flag first, then the key stored for the winning saved profile, then the API key environment variable; ad-hoc profiles keep working as today. Grounding: comparable CLIs keep keys in an OS secret store or a separate credentials file, so a key inside the shared profile file is the weakest common pattern and needs explicit safeguards (researcher, 2026-12-10); the sharpest failure found is an exported key reaching a different environment than the one it was issued for (devil's advocate, 2026-12-10), which the key order and the profile binding close. Success: an Engineer configures dev, stage and prod with keys once and never exports a key again.
+
+- Decision: authentication is API key only; no password login, tokens, refresh or client credentials (user, specify 2026-12-10). Roadmap D3 and D4 become obsolete.
+- Decision: the key is stored as part of the profile entry in the existing profile file, not in an OS secret store or a separate file (user, specify 2026-12-10). This reverses "API keys are never stored" (env-profiles §3, §6.1, CLAUDE.md) and partly supersedes ADR-0004's "secrets never stored in plain config files".
+- Decision: a key is saved only through interactive profile add, and interactive add requires one; flags-only mode never saves a key. This is an explicit exception to the rule that interactive prompts and flags fill the same inputs (user, specify 2026-12-10).
+- Decision: key order is key flag > stored key > API key environment variable (user, specify 2026-12-10). This reverses env-profiles' rule that a key flag with a saved profile is a usage error.
+- Decision: no key check against the environment when saving; no rotate, login or logout command (user, specify 2026-12-10).
+- Decision: a stored key is bound to the profile name and normalized address, the identity env-profiles defined for credentials (AC-16, ADR-0002); a key text replaced by hand inside an entry the CLI saved keeps the binding (user, critic resolution 2026-12-11).
+- Decision: breaking changes to the shipped env-profiles contract, accepted: the "API key unused" usage error is removed (a key flag with a saved profile is now valid); the key is now partly printed (last 4 characters), reversing "never printed" (env-profiles §6.1, cli.md §6); the profile entry and profile and resolve output gain key fields. This misses env-profiles' KPI of 0 breaking changes by step 5 (critic resolution 2026-12-11).
+
+## 2. Goals
+
+- Engineers run any environment-targeting command against a saved profile without handling the API key again after saving it.
+- A key is only ever presented to the profile and address it was saved for, and is never shown beyond its last 4 characters in profile list, show and resolve output.
+- AI agents and CI pipelines authenticate with no interactive step: through a profile prepared in advance or a key given per run.
+
+## 3. Non-goals
+
+- Password login, tokens, token refresh, client credentials: XME issues API keys for CLI use; the OAuth path is dropped.
+- Saving a key in flags-only mode: keys are entered only by a person in interactive mode, so a key never passes through command lines, scripts or logs on its way into the file.
+- Rotate, replace or remove-key commands (login / logout): a key is changed by removing and re-adding the profile, or by replacing the key text by hand in an entry the CLI saved; revisit on demand.
+- Checking the key against the environment when saving: no lookup exists today; a wrong key shows up on the first command that calls the environment.
+- OS secret store or a separate credentials file: rejected for simplicity; the key sits in the profile file protected by owner-only access.
+- A one-time warning that the profile file now holds secrets: not adopted; risk: users keep treating the file as shareable (pasting, committing, syncing it), mitigated only by documentation.
+
+## 4. User stories
+
+### US-01: Save a key when adding a profile
+**As an** Engineer **I want** to enter the API key from XME Admin UI right after naming the profile and giving its address in interactive mode **so that** later commands against that profile authenticate without me handling the key again.
+
+### US-02: Commands use the stored key
+**As an** Engineer or AI agent **I want** commands that target a saved profile to use the key stored for it **so that** I only choose the profile, never the key.
+
+### US-03: Give a key per run
+**As a** CI pipeline or AI agent **I want** to give an API key for one command by flag, or by environment variable when the profile has none stored **so that** I can authenticate without a stored key and without editing files.
+
+### US-04: See whether a key is set, never the key
+**As an** Engineer or AI agent **I want** to see whether a profile has a stored key, its last 4 characters, and which key source a command used **so that** I can tell why a command is or is not authenticated and which key is set without the key ever being displayed in full.
+
+### US-05: Keys go away with their profile
+**As an** Engineer **I want** removing a profile to remove its key **so that** no key is left behind on my machine or a shared runner.
+
+### US-06: A key never reaches another environment
+**As an** Engineer **I want** a stored key to be used only for the profile name and address it was saved for **so that** renaming, editing or copying a profile never sends a key where it was not saved.
+
+## 5. Acceptance criteria
+
+### AC-01 (US-01) — happy path
+**Given** an Engineer adding profile "dev" in interactive mode
+**When** they give the name, then the address, then paste the API key at the hidden key prompt
+**Then** the system saves the profile with its key, confirms the profile was added with a key stored, and never shows the key on screen; interactive add does not finish without a key (an empty answer is asked again, per AC-02)
+
+### AC-02 (US-01) — error
+**Given** an Engineer at the key prompt
+**When** the pasted key is blank or contains spaces, line breaks or control characters inside it (surrounding spaces and line breaks are removed first)
+**Then** the system rejects the key, asks for it again, and explains that a key is one unbroken line of characters
+
+### AC-03 (US-01) — domain invariant
+**Given** an Engineer or AI agent adding a profile in flags-only mode
+**When** the command runs
+**Then** the system saves the profile without a key and offers no way to pass a key for saving; it explains that keys are saved only in interactive mode when a key was offered as a flag
+
+### AC-04 (US-02) — happy path
+**Given** profile "dev" has a stored key and no key flag is given
+**When** an Engineer or AI agent runs a command that targets "dev" (by profile flag, profile variable or as the current profile), even with the API key environment variable set
+**Then** the command uses the key stored for "dev" and reports the stored key as its key source
+
+### AC-05 (US-03) — happy path
+**Given** any winning profile, saved or ad-hoc
+**When** a CI pipeline or AI agent gives a key with the key flag
+**Then** the command uses that key for this run only, reports the flag as its key source, and saves nothing
+
+### AC-06 (US-03) — happy path
+**Given** saved profile "stage" has no stored key
+**When** a CI pipeline runs a command targeting "stage" with the API key environment variable set and no key flag
+**Then** the command uses the key from the environment variable and reports it as the key source
+
+### AC-07 (US-03) — error
+**Given** saved profile "stage" has no stored key
+**When** an AI agent runs a command that calls the environment with no key flag and no API key environment variable
+**Then** the system fails as an authentication problem, names the profile, and lists the ways to provide a key (re-add the profile interactively, the key flag, the environment variable); commands that do not call the environment still work
+
+### AC-08 (US-04) — happy path
+**Given** profiles "dev" (key stored) and "prod" (no key)
+**When** an Engineer or AI agent lists, shows or resolves profiles, in table or machine-readable format
+**Then** each profile shows whether a key is stored and, if so, only its last 4 characters (none for a key of 8 characters or fewer); the resolved environment shows the key source (flag, stored, environment variable or none) and the same tail; no other part of the key ever appears
+
+### AC-09 (US-04) — domain invariant
+**Given** a profile file with stored keys that is unreadable, malformed or rejected for any reason
+**When** any command reports the problem, in any format, or any command fails for any other reason
+**Then** no message, warning or diagnostic quotes a key or part of one; problems are described by profile name and rule only
+
+### AC-10 (US-05) — cross-context
+**Given** profile "old" has a stored key
+**When** the Engineer removes "old" (with confirmation), or previews removal with the dry-run flag
+**Then** removal deletes the profile and its key together, leaving no copy of the key in the profile folder; the dry run reports that a stored key would be removed and changes nothing
+
+### AC-11 (US-06) — authorization
+**Given** a key was saved for profile "prod" at address A
+**When** the profile's address is changed to address B by hand, or the "prod" entry with its key is copied or renamed to another name (at any address)
+**Then** the system does not present the key; a command that calls the environment fails as an authentication problem, says the stored key was saved for a different profile name or address, and tells the Engineer to re-add the profile with its key
+
+### AC-12 (US-06) — domain invariant
+**Given** a profile entry holds a key with no record of the profile name and address it was saved for (written by hand, not through interactive profile add)
+**When** a command targets that profile
+**Then** the system treats the key as unbound, does not present it, and explains how to save the key through interactive profile add; replacing only the key text by hand in an entry the CLI saved keeps that entry's binding, and the new key is used
+
+### AC-13 (US-02) — cross-context
+**Given** a later command group (tenants, step 4) calls an environment
+**When** it needs credentials
+**Then** it receives the key chosen by these rules together with the resolved environment, and no command group reads a key from flags, variables or the file on its own
+
+## 6. Non-functional requirements
+
+| Aspect | Target | Measurement |
+|---|---|---|
+| Key leakage | 0 occurrences of a test key (or any 6+ character substring of it) in stdout or stderr across the whole profile and resolve test suite, all formats, all error paths; the only allowed key characters are the last-4 tail in list, show and resolve data output (AC-08) | test-suite key-leak scan in CI |
+| File protection | profile folder owner-only (`0700`), file and any temporary save file owner-only (`0600`) on 100% of runs; 0 leftover temporary files after an interrupted save is followed by any command | permission + crash-recovery tests in CI on 3 OS/arch targets |
+| Key resolution overhead p95 | ≤ 20 ms per command (unchanged from env-profiles), no network | benchmark test in CI |
+| Format compatibility | 100% of env-profiles v1 fixture files load unchanged; a file with stored keys loads in the current release with 0 errors | fixture tests in CI |
+
+## 6.1 Security / privacy
+
+- **Data classification:** confidential: the profile file now holds long-lived API keys that authenticate against XME environments until revoked in the XME Admin UI.
+- **Personal data touched:** none; the key identifies a platform credential, not a person.
+- **AuthZ/AuthN impact:** saved profiles gain a credential; the key order (flag > stored > environment variable) and the profile name + address binding decide which key is presented to which environment. No new permission checks inside the CLI; the environment decides what the key may do.
+- **Abuse cases:**
+  - Key exported for one environment reaching another: a stored key always beats the environment variable; the environment variable only fills in for profiles without a key.
+  - Key carried by a hand edit, rename or copied profile block: the key is bound to the profile name and address it was saved for and is not presented elsewhere (AC-11, AC-12).
+  - Key read from the file by people, backups, dotfile managers or AI coding agents: owner-only file access; not mitigated beyond that (§3 non-goal), documented as a residual risk.
+  - Key leaking through output, error messages or partial quotes: only the last 4 characters appear, in list, show and resolve data output, to tell keys apart; errors and warnings show no part of a key (AC-08, AC-09, NFR key leakage).
+  - Key left on a shared CI runner: CI is steered to per-run keys; a profile removal deletes its key (AC-10); cleaning runners stays the pipeline owner's job.
+  - Key typed on a command line: never accepted for saving; the per-run key flag remains visible in shell history and process lists; its help text recommends the environment variable for profiles without a stored key and the key flag as the only way to override a stored key.
+- **Security review:** Required: stores long-lived secrets in a plain file and reverses the env-profiles "never stored" rule.
+
+## 7. Metrics / KPIs
+
+- **Exported keys needed for daily work against saved profiles** — baseline: one export per environment switch, target: 0 within 2 weeks of release for engineers who re-added their profiles, checked with 2 engineers.
+- **Keys found in CLI output or logs** — baseline: 0, target: 0 reported in the first 3 months after release.
+- **Commands authenticated against an unintended environment** — baseline: 0 (no authenticated commands yet), target: 0 reported incidents in the first 3 months after step 4 ships.
+
+## 8. Open questions
+
+- [ ] Which request header and scheme does the XME gateway expect for an API key, and is a key scoped to one environment, one tenant or one user? Default now: one header, one environment per key. Source: Confluence / Jira page the CLI lead will provide. — owner: CLI lead, due: before the step 4 (list tenants) spec
+- [ ] Does an XME API key have a recognizable prefix that secret scanners can detect? Default now: unknown, no scanner rule. — owner: CLI lead, due: before sdd:design login
+- [ ] Keep, repoint at the profile entry, or retire env-profiles ADR-0002's credential store contract and its "credentials not discarded" error branch (earlier user preference: retire, chosen when storage was not planned)? Default now: repoint. — owner: CLI lead, due: before sdd:design login
+- [ ] Carried from env-profiles §8 (due "before the step 3 spec"): error-reason pin table; `env.api_key_unused` AC (now reversed by this spec); missing tests for AC-10, AC-11, AC-16, AC-18; typed reason for a failed dry-run credentials check (T4-1). Default now: resolve in this feature's tasks. — owner: CLI lead, due: before sdd:tasks login

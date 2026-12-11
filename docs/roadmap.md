@@ -21,7 +21,7 @@ Engineers, AI agents and CI pipelines log in to any XME environment and list, cr
 |---|---|---|:---:|---|
 | 1 | Project skeleton: the CLI builds, prints its version, has a test harness and release builds | idea-brief.md §7 Recommendation | S | shipped (7e26428) |
 | 2 | Environment profiles: named environments (dev/stage/prod), each with its own API base URL, switchable per command | idea-brief.md §7 Recommendation | S | shipped (2026-12-10, [changelog](features/env-profiles/_ship/changelog.md); merged 3ea0947) |
-| 3 | Login and tokens: interactive login for people with a cached, refreshed token; token or client credentials via environment variables for agents and CI; tokens kept per profile | idea-brief.md §3 Users | M | idea |
+| 3 | API key login: an API key generated in the XME Admin UI is stored per saved profile through interactive profile add; a per-run key by flag or environment variable for agents and CI | idea-brief.md §3 Users; [login spec](features/login/spec.md) §1 | S | spec'd → [features/login](features/login/spec.md) |
 | 4 | List tenants: first real command, brings the generated API client, table / machine-readable output and the flags-only vs `--interactive` input pattern | idea-brief.md §1 Raw idea | S | idea |
 | 5 | Suspend and resume tenant: guarded suspend (confirmation, `--yes`, `--dry-run`) with resume as the undo | idea-brief.md §6 Risks | S | idea |
 | 6 | Create tenant with services → see [Not yet specified](#not-yet-specified) | idea-brief.md §1 Raw idea | fog | idea |
@@ -45,8 +45,6 @@ Engineers, AI agents and CI pipelines log in to any XME environment and list, cr
 |---|---|:---:|:---:|:---:|
 | D1 | Does the private XME tenant manager expose one call that creates a tenant with a chosen set of services, or must the CLI create it per service? | research | human | 6 |
 | D2 | Which status value suspends a tenant via the tenant state-change endpoint, and is `ACTIVE` the resume value? (Public code defines only `ACTIVE`.) | research | human | 5 |
-| D3 | Which OAuth client is the CLI registered as on XME deployments, and are the password and client-credentials grants enabled for it? | task | human | 3 |
-| D4 | What is the token endpoint path behind the XME gateway (code default `/oauth/token`, likely `/uaa/oauth/token`)? | research | human | 3 |
 
 ## Decisions so far
 
@@ -55,7 +53,7 @@ Engineers, AI agents and CI pipelines log in to any XME environment and list, cr
 - Flags-only by default, prompts only with explicit `--interactive` → [`idea-brief.md §6 Risks`](idea-brief.md)
 - Login for people plus environment-variable override for agents and CI → [`idea-brief.md §7 Recommendation`](idea-brief.md)
 - Generated API client from the published spec, hand-written commands on top → [`idea-brief.md §7 Recommendation`](idea-brief.md)
-- Login uses the password grant (no PKCE / device grant in the auth server); client credentials and refresh tokens are on by default → [xm-uaa application.yml](https://github.com/xm-online/xm-uaa/blob/f200a623ad1de829462fd701de07111bf086b92a/src/main/resources/config/application.yml#L204)
+- Login is API key only; password grant, tokens and client credentials dropped, closing D3 and D4 as obsolete → [login spec §1](features/login/spec.md) (supersedes: login uses the password grant → [xm-uaa application.yml](https://github.com/xm-online/xm-uaa/blob/f200a623ad1de829462fd701de07111bf086b92a/src/main/resources/config/application.yml#L204))
 - `--interactive` and flags-only share one input path: one options struct per command, prompts fill the same struct, one run function → [ADR-0002](adr/0002-internal-package-layout.md) (closes D5)
 - Tenant API spec to generate from → [xm-commons swagger-tenant-spec.yaml](https://github.com/xm-online/xm-commons/blob/master/xm-commons-tenant-endpoint/src/main/resources/swagger-spec/tenant/swagger-tenant-spec.yaml)
 
@@ -64,7 +62,7 @@ Engineers, AI agents and CI pipelines log in to any XME environment and list, cr
 ```mermaid
 flowchart LR
   s1["1 · Project skeleton"] -->|needs build + test harness| s2["2 · Environment profiles"]
-  s2 -->|tokens are stored per profile| s3["3 · Login and tokens"]
+  s2 -->|API keys are stored per profile| s3["3 · Login and tokens"]
   s3 -->|auth precondition for every API call| s4["4 · List tenants"]
   s4 -->|reuses API client, output layer, tenant selection| s5["5 · Suspend and resume"]
   s4 -->|reuses API client and output layer| s6["6 · Create tenant with services (fog)"]
