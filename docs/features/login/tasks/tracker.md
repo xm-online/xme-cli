@@ -26,5 +26,29 @@
 | T19 | [Fail a rejected piped name, address, select or confirm answer without quoting it](./t19-piped-rejection-fails-without-value.md) | ports | CLI lead | S | — | done |
 | T20 | [Redact the error once and write it to the raw stderr](./t20-error-path-redacted-once.md) | ports | CLI lead | XS | — | done |
 | T21 | [Make the temp-file check real, close env-profiles AC-16 rows, word the YAML error contract](./t21-tmp-check-docs-yaml-error-wording.md) | tests | CLI lead | XS | — | done |
+| T22 | [Sweep stale temp save files and keep the profile folder 0700](./t22-sweep-stale-temp-and-folder-mode.md) | infra | CLI lead | S | — | todo |
+| T23 | [Redact escaped key forms and skip non-string stored keys](./t23-redact-escaped-forms-and-non-string-keys.md) | ports | CLI lead | S | — | todo |
+| T24 | [Keep stderr clean on a rejected piped key](./t24-piped-key-retry-quiet.md) | ports | CLI lead | XS | — | todo |
+| T25 | [Align data-model and SAD with the file-error wording and the piped rejection branch](./t25-docs-file-error-wording-and-flow2.md) | docs | CLI lead | XS | — | todo |
 
-**Total:** 21 tasks (T14 to T18: follow-ups from review-2026-12-11; T19 to T21: from review-2026-12-11-2), ~13 person-days (XS = 0.25 day, S = 0.5 day, M = 1 day).
+**Total:** 25 tasks (T14 to T18: follow-ups from review-2026-12-11; T19 to T21: from review-2026-12-11-2; T22 to T25: from review-2026-12-11-3), ~14.5 person-days (XS = 0.25 day, S = 0.5 day, M = 1 day).
+
+## Commits
+
+T1 to T13 were committed without `SDD-Task` / `SDD-AC` trailers (review-2026-12-11-3 S6); the mapping is recorded here. T14 onward carry trailers.
+
+| Task | Commit |
+|---|---|
+| T1 | `f2c9ab4` |
+| T2 | `2b4e479` |
+| T3 | `10e70d0` |
+| T4 | `efc2573` |
+| T5 | `6236056` |
+| T6 | `99386be` |
+| T7 | `fa157e5` |
+| T8 | `e7223c5` |
+| T9 | `c2e4521` |
+| T10 | `93c2aa5` |
+| T11 | `c0e964c` |
+| T12 | `937cc18` |
+| T13 | `200795b` |

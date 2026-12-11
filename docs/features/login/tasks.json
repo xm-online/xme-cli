@@ -425,6 +425,75 @@
         "docs/features/login/spec.md"
       ],
       "file": "docs/features/login/tasks/t21-tmp-check-docs-yaml-error-wording.md"
+    },
+    {
+      "id": "T22",
+      "title": "Sweep stale temp save files and keep the profile folder 0700",
+      "layer": "infra",
+      "deps": [],
+      "acs": [
+        "AC-10"
+      ],
+      "dod": "Save removes stale .config-*.tmp left by a killed save and tightens an existing folder to 0700 on POSIX; unit + txtar (dirfiles, keyleak) tests first; full gate clean.",
+      "files_hint": [
+        "internal/config/file.go",
+        "internal/config/file_test.go",
+        "internal/cli/testdata/script/profile_add_key.txtar"
+      ],
+      "file": "docs/features/login/tasks/t22-sweep-stale-temp-and-folder-mode.md"
+    },
+    {
+      "id": "T23",
+      "title": "Redact escaped key forms and skip non-string stored keys",
+      "layer": "ports",
+      "deps": [],
+      "acs": [
+        "AC-09",
+        "AC-14"
+      ],
+      "dod": "Redactor covers %q and JSON-escaped forms of every key; RawKeys skips !!null and handles non-string scalars as recorded in cli.md §5; keyleak txtar with \" and \\ in the key; null/int key leaves unrelated messages intact; full gate clean.",
+      "files_hint": [
+        "internal/output/redact.go",
+        "internal/output/redact_test.go",
+        "internal/config/file.go",
+        "internal/config/file_test.go",
+        "internal/cli/testdata/script/login_key_leak.txtar",
+        "docs/features/login/contracts/cli.md"
+      ],
+      "file": "docs/features/login/tasks/t23-redact-escaped-forms-and-non-string-keys.md"
+    },
+    {
+      "id": "T24",
+      "title": "Keep stderr clean on a rejected piped key",
+      "layer": "ports",
+      "deps": [],
+      "acs": [
+        "AC-02"
+      ],
+      "dod": "With non-terminal input a rejected key prints nothing and the next line is read; contract step 3 updated; JSON-mode retry case asserts empty stderr; full gate clean.",
+      "files_hint": [
+        "internal/prompt/huh.go",
+        "internal/prompt/prompt_test.go",
+        "internal/cli/testdata/script/profile_add_interactive_piped.txtar",
+        "docs/features/login/contracts/cli.md"
+      ],
+      "file": "docs/features/login/tasks/t24-piped-key-retry-quiet.md"
+    },
+    {
+      "id": "T25",
+      "title": "Align data-model and SAD with the file-error wording and the piped rejection branch",
+      "layer": "docs",
+      "deps": [],
+      "acs": [
+        "AC-09"
+      ],
+      "dod": "data-model.md and sad.md match cli.md §5 file-error wording; sad Flow 2 shows prompt.answer_rejected (exit 2); api-sync-report lists the reason.",
+      "files_hint": [
+        "docs/features/login/data-model.md",
+        "docs/features/login/sad.md",
+        "docs/features/login/contracts/api-sync-report.md"
+      ],
+      "file": "docs/features/login/tasks/t25-docs-file-error-wording-and-flow2.md"
     }
   ]
 }
