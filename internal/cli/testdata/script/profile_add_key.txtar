@@ -23,11 +23,11 @@ stdout '"warnings": \[\]'
 ! stderr 'qp7R-vX'
 grep 'api_key: qp7R-vXc5Yh8Tk2Nw' $HOME/.xme-cli/config.yaml
 
-# AC-02: blank, inner-space and control-character lines are rejected and the next line is read
+# AC-02: blank, inner-space and control-character lines are rejected silently and the next line is read
 stdin key_retry.txt
 exec xme profile add retried https://retried.xme.example.test --interactive
 keyleak zq81-Lm0Tx7vBd3Rk qp7R-vXc5Yh8Tk2Nw mB6s-Dz4Gu1Ea9Lf uV3c-Pq8Rn5Jd0Ae gH5t-Ys1Wb6Lm4Qc fl4g-Ww9Hy2NcPe6u en7v-Zk2Ms6Bq1Tx
-stderr 'an API key is one unbroken line'
+! stderr .
 ! stdout 'mB6s-Dz'
 ! stderr 'mB6s-Dz'
 grep 'api_key: mB6s-Dz4Gu1Ea9Lf' $HOME/.xme-cli/config.yaml

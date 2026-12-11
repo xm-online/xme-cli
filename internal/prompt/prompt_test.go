@@ -108,25 +108,19 @@ func TestHuhSecretPiped(t *testing.T) {
 		validate   func(string) error
 		want       string
 		wantErr    error
-		wantErrOut []string // substrings that must appear on ErrOut
+		wantErrMsg string // substring of the error; piped rejections are never written to ErrOut
 	}{
 		{name: "one line", input: "abc123\n", validate: noSpaces, want: "abc123"},
 		{name: "crlf trimmed", input: "abc123\r\n", validate: noSpaces, want: "abc123"},
 		{name: "last line without newline", input: "abc123", validate: noSpaces, want: "abc123"},
 		{name: "only first line is read", input: "first\nsecond\n", validate: noSpaces, want: "first"},
 		{name: "nil validate", input: "abc\n", want: "abc"},
-		{
-			name: "blank then valid", input: "\nabc123\n", validate: noSpaces, want: "abc123",
-			wantErrOut: []string{"a key is one unbroken line of characters"},
-		},
-		{
-			name: "rejected then valid", input: "bad key\ngood\n", validate: noSpaces, want: "good",
-			wantErrOut: []string{"a key must not contain spaces"},
-		},
+		{name: "blank then valid", input: "\nabc123\n", validate: noSpaces, want: "abc123"},
+		{name: "rejected then valid", input: "bad key\ngood\n", validate: noSpaces, want: "good"},
 		{name: "empty input aborts", input: "", validate: noSpaces, wantErr: prompt.ErrAborted},
 		{
-			name: "ends before a valid key aborts", input: "\nbad key\n", validate: noSpaces, wantErr: prompt.ErrAborted,
-			wantErrOut: []string{"a key is one unbroken line of characters", "a key must not contain spaces"},
+			name: "ends before a valid key aborts with the last rule", input: "\nbad key\n", validate: noSpaces,
+			wantErr: prompt.ErrAborted, wantErrMsg: "a key must not contain spaces",
 		},
 	}
 	for _, tt := range tests {
@@ -140,10 +134,12 @@ func TestHuhSecretPiped(t *testing.T) {
 			if got != tt.want {
 				t.Fatalf("got %q, want %q", got, tt.want)
 			}
-			for _, s := range tt.wantErrOut {
-				if !strings.Contains(errOut.String(), s) {
-					t.Fatalf("ErrOut = %q, want it to contain %q", errOut.String(), s)
-				}
+			if tt.wantErrMsg != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErrMsg)) {
+				t.Fatalf("err = %v, want it to contain %q", err, tt.wantErrMsg)
+			}
+			// A piped rejection is never printed: stderr stays clean for -o json (review-2026-12-11-3 S3).
+			if errOut.Len() != 0 {
+				t.Fatalf("ErrOut = %q, want empty", errOut.String())
 			}
 			// The secret value (accepted or rejected) is never written to any stream.
 			for _, secret := range []string{"abc123", "good", "bad key", "first", "second"} {

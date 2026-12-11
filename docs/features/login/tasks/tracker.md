@@ -28,7 +28,7 @@
 | T21 | [Make the temp-file check real, close env-profiles AC-16 rows, word the YAML error contract](./t21-tmp-check-docs-yaml-error-wording.md) | tests | CLI lead | XS | — | done |
 | T22 | [Sweep stale temp save files and keep the profile folder 0700](./t22-sweep-stale-temp-and-folder-mode.md) | infra | CLI lead | S | — | done |
 | T23 | [Redact escaped key forms and skip non-string stored keys](./t23-redact-escaped-forms-and-non-string-keys.md) | ports | CLI lead | S | — | done |
-| T24 | [Keep stderr clean on a rejected piped key](./t24-piped-key-retry-quiet.md) | ports | CLI lead | XS | — | todo |
+| T24 | [Keep stderr clean on a rejected piped key](./t24-piped-key-retry-quiet.md) | ports | CLI lead | XS | — | done |
 | T25 | [Align data-model and SAD with the file-error wording and the piped rejection branch](./t25-docs-file-error-wording-and-flow2.md) | docs | CLI lead | XS | — | todo |
 
 **Total:** 25 tasks (T14 to T18: follow-ups from review-2026-12-11; T19 to T21: from review-2026-12-11-2; T22 to T25: from review-2026-12-11-3), ~14.5 person-days (XS = 0.25 day, S = 0.5 day, M = 1 day).

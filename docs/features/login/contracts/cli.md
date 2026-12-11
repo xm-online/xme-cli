@@ -61,8 +61,8 @@ The key never appears in the diagnostic line.
 3. Key step, always shown:
    - input is a terminal → hidden prompt "API key (from XME Admin UI)", nothing echoed;
    - input is not a terminal → one line is read from input (piped key, spec §3).
-   The answer is trimmed (surrounding spaces and line breaks) and must pass the key rules (§6). A blank or failing answer is rejected with "an API key is one unbroken line of printable characters" and asked again (spec AC-02); with piped input the next line is read.
-4. Abort (Ctrl+C / Esc) or end of piped input → nothing saved, exit 1 as for any aborted prompt (unchanged env-profiles behaviour, untyped error).
+   The answer is trimmed (surrounding spaces and line breaks) and must pass the key rules (§6). A blank or failing answer is rejected with "an API key is one unbroken line of printable characters" and asked again (spec AC-02); with piped input the rejection is not printed and the next line is read, so stderr stays empty on success, also with `-o json` (review-2026-12-11-3 S3).
+4. Abort (Ctrl+C / Esc) or end of piped input → nothing saved, exit 1 as for any aborted prompt (unchanged env-profiles behaviour, untyped error). When piped key lines were rejected before the input ended, the error message adds the last rule broken, never the value.
 5. Write the entry with name, address, key and `create_date` (RFC 3339 UTC), atomically.
 6. `--api-key` given as well → ignored, warning `profile.key_not_saved`.
 

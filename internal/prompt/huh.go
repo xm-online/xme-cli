@@ -132,20 +132,25 @@ func (h *Huh) pipedOnce(title string, validate func(string) error) (string, erro
 }
 
 // pipedLine reads one line at a time from a non-terminal In until validate (may be nil)
-// accepts one; a rejection is printed to ErrOut and the next line is read. Used for Secret
-// only, whose validator never quotes the value. End of input aborts.
+// accepts one. A rejection is not printed (stderr stays clean for -o json; review-2026-12-11-3
+// S3); the next line is read. Used for Secret only, whose validator never quotes the value.
+// End of input aborts; after a rejection the abort names the last rule.
 func (h *Huh) pipedLine(validate func(string) error) (string, error) {
+	var last error
 	for {
 		line, ok, err := readLine(h.streams.In)
 		if err != nil {
 			return "", fmt.Errorf("prompt: %w", err)
 		}
 		if !ok {
+			if last != nil {
+				return "", fmt.Errorf("%w: no accepted answer, last one rejected: %s", ErrAborted, last.Error())
+			}
 			return "", ErrAborted
 		}
 		if validate != nil {
 			if verr := validate(line); verr != nil {
-				_, _ = fmt.Fprintln(h.streams.ErrOut, verr.Error())
+				last = verr
 				continue
 			}
 		}

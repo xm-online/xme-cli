@@ -7,7 +7,7 @@ acs: ["AC-02"]
 files_hint: ["internal/prompt/huh.go", "internal/prompt/prompt_test.go", "internal/cli/testdata/script/profile_add_interactive_piped.txtar", "docs/features/login/contracts/cli.md"]
 owner: "CLI lead"
 estimate: "XS"
-status: "todo"
+status: "done"
 source: "review-2026-12-11-3 S3"
 ---
 
@@ -29,9 +29,9 @@ source: "review-2026-12-11-3 S3"
 
 ## Checklist (tests first)
 
-- [ ] `prompt_test.go`: piped secret with a bad then a good line writes nothing to ErrOut.
-- [ ] `profile_add_interactive_piped.txtar` retry case with `-o json`: `! stderr .`, stdout is the JSON result.
+- [x] `prompt_test.go`: piped secret with a bad then a good line writes nothing to ErrOut.
+- [x] `profile_add_interactive_piped.txtar` retry case with `-o json`: `! stderr .`, stdout is the JSON result.
 
 ## Definition of Done
 
-- [ ] `go test ./...`, `go vet ./...`, `golangci-lint run` clean.
+- [x] `go test ./...`, `go vet ./...`, `golangci-lint run` clean.

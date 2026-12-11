@@ -15,12 +15,21 @@ stdout 'Added profile "piped" \(https://piped.xme.example.test\) with a stored k
 grep 'api_key: pQ7x-Wm3Lc9Rt5Vb' $HOME/.xme-cli/config.yaml
 grep 'piped.xme.example.test' $HOME/.xme-cli/config.yaml
 
-# AC-02: a bad key line is rejected, the next line is read
+# AC-02: a bad key line is rejected silently, the next line is read; stderr stays clean
+# so -o json leaves stderr empty on success (review-2026-12-11-3 S3)
 stdin retry.txt
 exec xme profile add --interactive
 keyleak pQ7x-Wm3Lc9Rt5Vb hD2k-Nf8Ys4Gj6Ua
-stderr 'an API key is one unbroken line'
+! stderr .
 grep 'api_key: hD2k-Nf8Ys4Gj6Ua' $HOME/.xme-cli/config.yaml
+
+stdin retry_json.txt
+exec xme -o json profile add --interactive
+keyleak pQ7x-Wm3Lc9Rt5Vb hD2k-Nf8Ys4Gj6Ua Rb5n-Tq2Wx8Kc4Hm
+! stderr .
+stdout '"name": "pipedjson"'
+stdout '"state": "stored"'
+grep 'api_key: Rb5n-Tq2Wx8Kc4Hm' $HOME/.xme-cli/config.yaml
 
 # AC-01: end of input at the key prompt saves nothing
 stdin nokey.txt
@@ -66,3 +75,8 @@ two words
 -- nokey.txt --
 nokey
 https://nokey.xme.example.test
+-- retry_json.txt --
+pipedjson
+https://pipedjson.xme.example.test
+two words
+Rb5n-Tq2Wx8Kc4Hm
