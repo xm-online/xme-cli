@@ -4,6 +4,8 @@ package cli
 
 import (
 	"context"
+	"errors"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -31,6 +33,18 @@ type Deps struct {
 	ConfigDir string
 	// Prompter asks for input under --interactive.
 	Prompter prompt.Prompter
+
+	// onLoad sees every profile file a command loads (set by Execute for redaction).
+	onLoad func(*config.File)
+}
+
+// loadFile loads the profile file and reports it to the load hook.
+func (d Deps) loadFile() (*config.File, error) {
+	f, err := config.Load(d.ConfigDir)
+	if err == nil && d.onLoad != nil {
+		d.onLoad(f)
+	}
+	return f, err
 }
 
 // GlobalOptions hold the values of the persistent root flags.
@@ -85,7 +99,7 @@ func NewRootCmd(deps Deps, g *GlobalOptions) *cobra.Command {
 	root.AddCommand(profile.NewCmd(profile.Deps{
 		Streams: deps.Streams,
 		Store: func() *config.ProfileStore {
-			return config.NewProfileStore(deps.ConfigDir)
+			return config.NewProfileStore(deps.ConfigDir).OnLoad(deps.onLoad)
 		},
 		Prompter: deps.Prompter,
 		Resolve: func(cmd *cobra.Command) (config.Environment, error) {
@@ -100,11 +114,49 @@ func NewRootCmd(deps Deps, g *GlobalOptions) *cobra.Command {
 // --output json) and returned so the caller can map them to an exit code.
 func Execute(ctx context.Context, args []string, deps Deps) error {
 	g := &GlobalOptions{}
+	red := output.NewRedactor()
+	red.Add(deps.getenv(envAPIKey))
+	// Errors, warnings and diagnostics go through the redactor. deps.Prompter keeps the raw
+	// stream it was built with: prompts have no trailing newline, so a line-buffered wrapper
+	// would hide them, and huh needs the real terminal file.
+	errOut := red.Writer(deps.Streams.ErrOut)
+	deps.Streams.ErrOut = errOut
+	deps.onLoad = func(f *config.File) {
+		for _, k := range f.RawKeys() {
+			red.Add(k)
+		}
+	}
 	root := NewRootCmd(deps, g)
+	inner := root.PersistentPreRunE
+	root.PersistentPreRunE = func(cmd *cobra.Command, a []string) error {
+		red.Add(g.APIKey)
+		return inner(cmd, a)
+	}
+	// Cobra rejects an unknown command before parsing flags, so scan args for the key too.
+	red.Add(apiKeyArg(args))
 	root.SetArgs(args)
 	err := mapError(root.ExecuteContext(ctx))
+	red.Add(g.APIKey)
 	if err != nil {
-		output.Error(deps.Streams.ErrOut, g.Format(), clierr.Kind(err), clierr.Reason(err), err)
+		shown := errors.New(red.Redact(err.Error()))
+		output.Error(errOut, g.Format(), clierr.Kind(err), clierr.Reason(err), shown)
 	}
+	_ = errOut.Flush()
 	return err
+}
+
+// apiKeyArg returns the value of --api-key in args (`--api-key v` or `--api-key=v`), or "".
+func apiKeyArg(args []string) string {
+	for i, a := range args {
+		if a == "--" {
+			return ""
+		}
+		if v, ok := strings.CutPrefix(a, "--api-key="); ok {
+			return v
+		}
+		if a == "--api-key" && i+1 < len(args) {
+			return args[i+1]
+		}
+	}
+	return ""
 }

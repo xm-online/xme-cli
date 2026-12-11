@@ -7,12 +7,27 @@ import (
 
 // ProfileStore is the use-case layer over the profile file in dir.
 type ProfileStore struct {
-	dir string
+	dir    string
+	onLoad func(*File)
 }
 
 // NewProfileStore returns a store for the profile file in dir.
 func NewProfileStore(dir string) *ProfileStore {
 	return &ProfileStore{dir: dir}
+}
+
+// OnLoad registers a hook that sees every file the store loads (no second read). It returns s.
+func (s *ProfileStore) OnLoad(fn func(*File)) *ProfileStore {
+	s.onLoad = fn
+	return s
+}
+
+func (s *ProfileStore) load() (*File, error) {
+	f, err := Load(s.dir)
+	if err == nil && s.onLoad != nil {
+		s.onLoad(f)
+	}
+	return f, err
 }
 
 // AddResult describes a saved profile.
@@ -82,7 +97,7 @@ func (s *ProfileStore) Add(name, rawURL string) (AddResult, error) {
 	if err != nil {
 		return AddResult{}, err
 	}
-	f, err := Load(s.dir)
+	f, err := s.load()
 	if err != nil {
 		return AddResult{}, err
 	}
@@ -109,7 +124,7 @@ func (s *ProfileStore) Add(name, rawURL string) (AddResult, error) {
 
 // List returns all profiles and the current name.
 func (s *ProfileStore) List() (ListResult, error) {
-	f, err := Load(s.dir)
+	f, err := s.load()
 	if err != nil {
 		return ListResult{}, err
 	}
@@ -118,7 +133,7 @@ func (s *ProfileStore) List() (ListResult, error) {
 
 // Get returns one profile by name, ignoring letter case.
 func (s *ProfileStore) Get(name string) (GetResult, error) {
-	f, err := Load(s.dir)
+	f, err := s.load()
 	if err != nil {
 		return GetResult{}, err
 	}
@@ -132,7 +147,7 @@ func (s *ProfileStore) Get(name string) (GetResult, error) {
 
 // SetCurrent makes the named profile current, storing its name as saved.
 func (s *ProfileStore) SetCurrent(name string) (SetCurrentResult, error) {
-	f, err := Load(s.dir)
+	f, err := s.load()
 	if err != nil {
 		return SetCurrentResult{}, err
 	}
@@ -151,7 +166,7 @@ func (s *ProfileStore) SetCurrent(name string) (SetCurrentResult, error) {
 // Remove deletes a profile; its key is part of the entry and goes in the same write.
 // With dryRun it only reports the profile and whether a stored key would be removed.
 func (s *ProfileStore) Remove(name string, dryRun bool) (RemoveResult, error) {
-	f, err := Load(s.dir)
+	f, err := s.load()
 	if err != nil {
 		return RemoveResult{}, err
 	}

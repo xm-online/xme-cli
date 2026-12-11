@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	"go.yaml.in/yaml/v3"
@@ -47,6 +48,25 @@ func (p Profile) Key() (string, KeyState) {
 		return StoredKey(n.Value)
 	}
 	return "", KeyInvalid
+}
+
+// RawKeys returns every api_key scalar of the file as written and trimmed, valid or not, so a
+// redactor can remove them from any message. It never fails and returns nothing for a nil file.
+func (f *File) RawKeys() []string {
+	if f == nil {
+		return nil
+	}
+	var out []string
+	for _, p := range f.Profiles {
+		if p.APIKey.Kind != yaml.ScalarNode || p.APIKey.Value == "" {
+			continue
+		}
+		out = append(out, p.APIKey.Value)
+		if t := strings.TrimSpace(p.APIKey.Value); t != p.APIKey.Value {
+			out = append(out, t)
+		}
+	}
+	return out
 }
 
 // CreatedAt returns when the profile was added. A missing or unparsable date reports false.

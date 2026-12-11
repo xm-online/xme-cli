@@ -1,0 +1,91 @@
+package output
+
+import (
+	"bytes"
+	"io"
+	"sort"
+	"strings"
+	"sync"
+)
+
+// RedactedMark replaces every known key in printed text.
+const RedactedMark = "[redacted]"
+
+// Redactor removes the full value of every known API key from text. It is safe for concurrent use.
+// Only full values are removed; a partial or truncated echo is left as is.
+type Redactor struct {
+	mu   sync.Mutex
+	keys []string // longest first
+}
+
+// NewRedactor returns a redactor that knows no key yet.
+func NewRedactor() *Redactor { return &Redactor{} }
+
+// Add registers a key value. Empty values and values already known are ignored.
+func (r *Redactor) Add(key string) {
+	if key == "" {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, k := range r.keys {
+		if k == key {
+			return
+		}
+	}
+	r.keys = append(r.keys, key)
+	sort.SliceStable(r.keys, func(i, j int) bool { return len(r.keys[i]) > len(r.keys[j]) })
+}
+
+// Redact replaces every known key in s with [redacted], longest keys first.
+func (r *Redactor) Redact(s string) string {
+	r.mu.Lock()
+	keys := append([]string(nil), r.keys...)
+	r.mu.Unlock()
+	for _, k := range keys {
+		s = strings.ReplaceAll(s, k, RedactedMark)
+	}
+	return s
+}
+
+// LineWriter redacts line by line: text is held until its newline (or Flush) so a key split
+// across writes is still found. Use it for diagnostics and errors, never for interactive prompts.
+type LineWriter struct {
+	r   *Redactor
+	w   io.Writer
+	mu  sync.Mutex
+	buf []byte
+}
+
+// Writer wraps w so everything written through it is redacted.
+func (r *Redactor) Writer(w io.Writer) *LineWriter { return &LineWriter{r: r, w: w} }
+
+// Write buffers p and emits every complete line, redacted.
+func (l *LineWriter) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.buf = append(l.buf, p...)
+	i := bytes.LastIndexByte(l.buf, '\n')
+	if i < 0 {
+		return len(p), nil
+	}
+	chunk := string(l.buf[:i+1])
+	l.buf = append(l.buf[:0], l.buf[i+1:]...)
+	if _, err := io.WriteString(l.w, l.r.Redact(chunk)); err != nil {
+		return len(p), err
+	}
+	return len(p), nil
+}
+
+// Flush emits a pending incomplete line, redacted.
+func (l *LineWriter) Flush() error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if len(l.buf) == 0 {
+		return nil
+	}
+	s := string(l.buf)
+	l.buf = nil
+	_, err := io.WriteString(l.w, l.r.Redact(s))
+	return err
+}
