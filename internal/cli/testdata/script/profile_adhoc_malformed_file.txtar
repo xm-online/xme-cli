@@ -1,0 +1,25 @@
+env HOME=$WORK/home
+mkdir $HOME/.xme-cli
+cp bad.yaml $HOME/.xme-cli/config.yaml
+cp bad.yaml before.yaml
+
+# env-profiles AC-11: an ad-hoc target ignores a malformed profile file and leaves it untouched
+env XME_BASE_URL=https://stage.xme.example.test/gw
+env XME_API_KEY=adhoc-key-1234567
+exec xme profile resolve -o json
+stdout '"kind": "ad_hoc"'
+stdout '"address": "https://stage.xme.example.test/gw"'
+stdout '"source": "address_env"'
+! stderr .
+cmp $HOME/.xme-cli/config.yaml before.yaml
+
+# the same file still fails a command that needs it
+env XME_BASE_URL=
+env XME_API_KEY=
+! exec xme profile list -o json
+stderr '"reason": "profile.file_malformed"'
+cmp $HOME/.xme-cli/config.yaml before.yaml
+
+-- bad.yaml --
+version: 1
+profiles: [

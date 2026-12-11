@@ -3,6 +3,11 @@ package cli
 import (
 	"bytes"
 	"errors"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io/fs"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -215,5 +220,52 @@ func TestRequireKeyMessagesDistinct(t *testing.T) {
 	}
 	if strings.Contains(invalid.Error(), "XME_API_KEY") {
 		t.Errorf("key_invalid message offers XME_API_KEY: %q", invalid)
+	}
+}
+
+// TestSingleSelectionReader pins AC-13: the environment selection sources (flags, variables, file)
+// are read in one place. Only internal/cli/envtarget.go builds the resolver, and nothing under
+// internal/ reads the process environment directly.
+func TestSingleSelectionReader(t *testing.T) {
+	var resolverCalls []string
+	err := filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		f, perr := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+		if perr != nil {
+			return perr
+		}
+		ast.Inspect(f, func(n ast.Node) bool {
+			call, ok := n.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			switch fn := call.Fun.(type) {
+			case *ast.SelectorExpr:
+				x, _ := fn.X.(*ast.Ident)
+				switch {
+				case fn.Sel.Name == "NewResolver":
+					resolverCalls = append(resolverCalls, filepath.ToSlash(path))
+				case x != nil && x.Name == "os" && (fn.Sel.Name == "Getenv" || fn.Sel.Name == "LookupEnv"):
+					t.Errorf("%s reads the process environment directly; use Deps.Getenv", path)
+				}
+			case *ast.Ident:
+				if fn.Name == "NewResolver" {
+					resolverCalls = append(resolverCalls, filepath.ToSlash(path))
+				}
+			}
+			return true
+		})
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(resolverCalls) != 1 || resolverCalls[0] != "../cli/envtarget.go" {
+		t.Fatalf("config.NewResolver must be called only from internal/cli/envtarget.go, got %v", resolverCalls)
 	}
 }

@@ -479,3 +479,31 @@ func TestAddFlagsOnlyKey(t *testing.T) {
 		}
 	})
 }
+
+// A profile removed and re-added flags-only starts without a key (env-profiles AC-10, now: key state none).
+func TestReAddedProfileStartsWithoutKey(t *testing.T) {
+	h := &harness{dir: t.TempDir()}
+	f := &spyPrompter{Fake: &prompt.Fake{Secrets: []string{testKey}}}
+	if err := h.run(t, f, "--interactive", "add", "dev", "https://dev.xme.example.test"); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(h.file(t), "api_key: "+testKey) {
+		t.Fatalf("setup: key not stored:\n%s", h.file(t))
+	}
+	if err := h.run(t, nil, "remove", "dev", "--yes"); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.run(t, nil, "-o", "json", "add", "dev", "https://dev.xme.example.test"); err != nil {
+		t.Fatal(err)
+	}
+	var got addResultJSON
+	if err := json.Unmarshal(h.out.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Profile.Key.State != "none" || got.Profile.Key.Tail != nil {
+		t.Errorf("key = %+v, want state none and no tail", got.Profile.Key)
+	}
+	if strings.Contains(h.file(t), "api_key") || strings.Contains(h.file(t), testKey) {
+		t.Errorf("re-added profile kept the old key:\n%s", h.file(t))
+	}
+}
