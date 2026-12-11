@@ -1,0 +1,282 @@
+{
+  "slug": "login",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Add stored-key rules, key state and key tail in config",
+      "layer": "domain",
+      "deps": [],
+      "acs": [
+        "AC-02",
+        "AC-14"
+      ],
+      "dod": "Table-driven tests in internal/config/key_test.go pass for trimming, printable-ASCII rejection, blank→none, invalid, stored and the >8-character tail rule.",
+      "files_hint": [
+        "internal/config/key.go",
+        "internal/config/key_test.go"
+      ],
+      "file": "docs/features/login/tasks/t01-stored-key-rules-state-and-tail.md"
+    },
+    {
+      "id": "T2",
+      "title": "Load and keep api_key and create_date in the v1 profile file; file errors without parser text",
+      "layer": "infra",
+      "deps": [
+        "T1"
+      ],
+      "acs": [
+        "AC-15",
+        "AC-14",
+        "AC-09"
+      ],
+      "dod": "file_test.go proves v1 fixtures load unchanged, per-profile key state on load (incl. non-string api_key) without failing the file, create_date round-trip, unknown keys kept, and that no file error message contains YAML parser text or a key.",
+      "files_hint": [
+        "internal/config/file.go",
+        "internal/config/file_test.go",
+        "internal/config/testdata/"
+      ],
+      "file": "docs/features/login/tasks/t02-profile-file-key-and-creation-date-fields.md"
+    },
+    {
+      "id": "T3",
+      "title": "Retire CredentialStore and back remove --dry-run with the entry's key",
+      "layer": "app",
+      "deps": [
+        "T2"
+      ],
+      "acs": [
+        "AC-10"
+      ],
+      "dod": "CredentialStore, NoopCredentialStore, Deps.Creds and profile.credentials_not_discarded are gone; go build ./... passes; remove tests prove the dry run reports credentials_stored from the entry and removal drops the key in one atomic write.",
+      "files_hint": [
+        "internal/config/identity.go",
+        "internal/config/identity_test.go",
+        "internal/config/store.go",
+        "internal/config/store_test.go",
+        "internal/config/errors.go",
+        "internal/cli/root.go",
+        "internal/cli/profile/remove.go",
+        "internal/cli/profile/remove_test.go",
+        "internal/cli/testdata/script/profile_remove.txtar"
+      ],
+      "file": "docs/features/login/tasks/t03-retire-credential-store.md"
+    },
+    {
+      "id": "T4",
+      "title": "Make ProfileStore.Add write the key and create_date from an injected clock",
+      "layer": "app",
+      "deps": [
+        "T3"
+      ],
+      "acs": [
+        "AC-15",
+        "AC-01"
+      ],
+      "dod": "store_test.go proves Add writes name, base_url, the key only when given, and create_date in RFC 3339 UTC from a fixed clock, with folder 0700 / file 0600; Deps.Now is wired to time.Now in main.",
+      "files_hint": [
+        "internal/config/store.go",
+        "internal/config/store_test.go",
+        "internal/cli/root.go",
+        "internal/cli/profile/profile.go",
+        "internal/cli/profile/add.go",
+        "cmd/xme/main.go"
+      ],
+      "file": "docs/features/login/tasks/t04-store-add-writes-key-and-creation-date.md"
+    },
+    {
+      "id": "T5",
+      "title": "Choose the key in config.Resolver: flag > stored > XME_API_KEY, with source and state",
+      "layer": "app",
+      "deps": [
+        "T2"
+      ],
+      "acs": [
+        "AC-04",
+        "AC-05",
+        "AC-06",
+        "AC-14"
+      ],
+      "dod": "Table-driven resolver tests cover every combination of flag, stored key (valid, blank, invalid, non-text, hand-replaced) and XME_API_KEY for saved and ad-hoc winners; env.api_key_unused is gone; the p95 latency test still passes.",
+      "files_hint": [
+        "internal/config/resolve.go",
+        "internal/config/resolve_test.go",
+        "internal/config/errors.go"
+      ],
+      "file": "docs/features/login/tasks/t05-resolver-chooses-the-key.md"
+    },
+    {
+      "id": "T6",
+      "title": "Add RequireKey with auth.key_missing / auth.key_invalid and the new --api-key help text",
+      "layer": "ports",
+      "deps": [
+        "T5"
+      ],
+      "acs": [
+        "AC-07",
+        "AC-14",
+        "AC-13"
+      ],
+      "dod": "envtarget_test.go proves RequireKey returns Auth (exit 3) with reason auth.key_missing or auth.key_invalid, naming the profile and the remedies, and nil for a usable key; --api-key help text matches the contract.",
+      "files_hint": [
+        "internal/cli/envtarget.go",
+        "internal/cli/envtarget_test.go",
+        "internal/cli/root.go"
+      ],
+      "file": "docs/features/login/tasks/t06-require-key-auth-errors-and-flag-help.md"
+    },
+    {
+      "id": "T7",
+      "title": "Add Prompter.Secret: hidden prompt on a terminal, one line from piped input",
+      "layer": "ports",
+      "deps": [],
+      "acs": [
+        "AC-01",
+        "AC-02"
+      ],
+      "dod": "prompt_test.go proves Secret reads one line from non-terminal input, re-reads after a rejected or blank line, returns ErrAborted at end of input, and Fake serves scripted secrets.",
+      "files_hint": [
+        "internal/prompt/prompt.go",
+        "internal/prompt/huh.go",
+        "internal/prompt/fake.go",
+        "internal/prompt/prompt_test.go"
+      ],
+      "file": "docs/features/login/tasks/t07-prompter-secret.md"
+    },
+    {
+      "id": "T8",
+      "title": "Show key state, tail and source in profile list, show and resolve; warn profile.key_unused",
+      "layer": "ports",
+      "deps": [
+        "T3",
+        "T5"
+      ],
+      "acs": [
+        "AC-08"
+      ],
+      "dod": "list/show/resolve tests and txtar scripts match contracts/cli.md §3.2, §3.3, §3.6 and §4 in table and JSON (state, tail only for stored keys > 8 characters, resolve source), and list/show/use/remove return warning profile.key_unused when --api-key is given.",
+      "files_hint": [
+        "internal/cli/profile/add.go",
+        "internal/cli/profile/list.go",
+        "internal/cli/profile/list_test.go",
+        "internal/cli/profile/show.go",
+        "internal/cli/profile/resolve.go",
+        "internal/cli/profile/use.go",
+        "internal/cli/profile/use_test.go",
+        "internal/cli/profile/remove.go",
+        "internal/cli/testdata/script/profile_list.txtar",
+        "internal/cli/testdata/script/profile_resolve.txtar"
+      ],
+      "file": "docs/features/login/tasks/t08-key-state-in-list-show-resolve.md"
+    },
+    {
+      "id": "T9",
+      "title": "Add the key step to profile add --interactive and the profile.key_not_saved warning",
+      "layer": "ports",
+      "deps": [
+        "T4",
+        "T7",
+        "T8"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-02",
+        "AC-03",
+        "AC-15"
+      ],
+      "dod": "add_test.go and profile_add_key.txtar prove: checks run before the key prompt, blank/invalid keys are asked again, piped keys are accepted, abort/end of input saves nothing (exit 1), the entry has name/base_url/api_key/create_date, and --api-key in any add mode yields profile.key_not_saved without saving it.",
+      "files_hint": [
+        "internal/cli/profile/add.go",
+        "internal/cli/profile/add_test.go",
+        "internal/config/store.go",
+        "internal/cli/testdata/script/profile_add.txtar",
+        "internal/cli/testdata/script/profile_add_key.txtar"
+      ],
+      "file": "docs/features/login/tasks/t09-interactive-add-key-step.md"
+    },
+    {
+      "id": "T10",
+      "title": "Redact every known key from errors, warnings and diagnostics",
+      "layer": "ports",
+      "deps": [
+        "T2"
+      ],
+      "acs": [
+        "AC-09"
+      ],
+      "dod": "redact_test.go and an Execute-level test prove that the full value of the flag key, XME_API_KEY and every stored key in a loaded file is replaced with [redacted] in error text (table and JSON), warnings and diagnostics, and that ad-hoc runs still never read the profile file.",
+      "files_hint": [
+        "internal/output/redact.go",
+        "internal/output/redact_test.go",
+        "internal/cli/root.go",
+        "internal/config/file.go"
+      ],
+      "file": "docs/features/login/tasks/t10-redact-known-keys.md"
+    },
+    {
+      "id": "T11",
+      "title": "Add the shared key-leak scan and end-to-end scripts for key resolution",
+      "layer": "tests",
+      "deps": [
+        "T6",
+        "T9",
+        "T10"
+      ],
+      "acs": [
+        "AC-04",
+        "AC-08",
+        "AC-09"
+      ],
+      "dod": "A testscript command (e.g. `keyleak <key>`) fails on any 6+ character substring of the key in the last stdout/stderr; it runs in every profile/resolve txtar script that sets a test key, and the new scripts pass for AC-04, AC-08 and AC-09 paths.",
+      "files_hint": [
+        "internal/cli/cli_test.go",
+        "internal/cli/testdata/script/login_key_resolution.txtar",
+        "internal/cli/testdata/script/login_key_leak.txtar"
+      ],
+      "file": "docs/features/login/tasks/t11-key-leak-scan-and-login-e2e.md"
+    },
+    {
+      "id": "T12",
+      "title": "Pin every error reason to its exit code and close the env-profiles carried test gaps",
+      "layer": "tests",
+      "deps": [
+        "T3",
+        "T6"
+      ],
+      "acs": [
+        "AC-07",
+        "AC-13"
+      ],
+      "dod": "errmap_test.go pins every reason in contracts/cli.md §5 (env-profiles + login) to exit code and JSON code; tests exist for a re-added profile starting without a key, an ad-hoc run ignoring a malformed file (e2e), and a single reader of selection sources.",
+      "files_hint": [
+        "internal/cli/errmap_test.go",
+        "internal/cli/envtarget_test.go",
+        "internal/cli/testdata/script/profile_adhoc_malformed_file.txtar",
+        "internal/cli/profile/add_test.go"
+      ],
+      "file": "docs/features/login/tasks/t12-reason-pin-table-and-carried-tests.md"
+    },
+    {
+      "id": "T13",
+      "title": "Update CLAUDE.md, root ADR-0004, internal/auth doc and the carried open-question rows",
+      "layer": "docs",
+      "deps": [
+        "T6",
+        "T10",
+        "T12"
+      ],
+      "acs": [
+        "AC-13"
+      ],
+      "dod": "CLAUDE.md states stored keys, key order and the new/removed reasons; ADR-0004 marks the superseded parts; internal/auth/doc.go no longer promises keychain tokens; env-profiles §8 and login §8 row 7 / sad §11 carried rows are closed with pointers to T12.",
+      "files_hint": [
+        "CLAUDE.md",
+        "docs/adr/0004-profiles-file-and-os-keychain.md",
+        "internal/auth/doc.go",
+        "docs/features/env-profiles/spec.md",
+        "docs/features/login/spec.md",
+        "docs/features/login/sad.md"
+      ],
+      "file": "docs/features/login/tasks/t13-docs-claude-md-adr-0004-and-carried-rows.md"
+    }
+  ]
+}
