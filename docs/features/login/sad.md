@@ -49,7 +49,7 @@ target_surfaces: [cli]  # filled in §4 — subset of: backend-service | web-fro
 **Conventions.**
 - [CLAUDE.md](../../../CLAUDE.md): one options struct + `run<Cmd>(deps, opts)`, `--interactive` fills the same struct, typed `clierr` errors, `--output table|json`, data on stdout, diagnostics on stderr, testscript end-to-end tests
 - Spec §1 decision 3 is an explicit exception: the key is filled only by the interactive prompt (typed or piped), never by a flag
-- CLAUDE.md "Local state" ("the key is never stored") and root [ADR-0004](../../adr/0004-profiles-file-and-os-keychain.md) (keychain, "secrets never stored in plain config files") are reversed by this feature and must be updated in the same change
+- CLAUDE.md "Local state" ("the key is never stored") and root [ADR-0004](../../adr/0004-profiles-file-and-os-keychain.md) (keychain, "secrets never stored in plain config files") are reversed by this feature and must be updated in the same change; the CLAUDE.md "Errors and exit codes" reason list too (remove `env.api_key_unused`, add `auth.key_missing`, `auth.key_invalid`)
 
 **Regulatory / external.**
 - No personal data; the profile file becomes confidential (long-lived API keys, spec §6.1)
@@ -131,7 +131,7 @@ internal/
 │   └── redact.go       (new) removes known key values from error and warning text before printing
 └── prompt/
     └── prompt.go       Prompter gains Secret(title, validate): hidden huh prompt on a terminal, one line read from input otherwise
-                        (empty input = abort); Fake gets scripted secrets
+                        (end of input = abort; a blank answer is asked again); Fake gets scripted secrets
 ```
 
 **C4 Container (L2):**
@@ -216,9 +216,9 @@ sequenceDiagram
     else checks pass
         loop until the key passes the key rules
             CLI->>Prompt: key (hidden prompt on a terminal, one line from input otherwise)
-            Prompt-->>CLI: key (trimmed), or abort or empty input
+            Prompt-->>CLI: key (trimmed), or abort or end of input
         end
-        alt aborted or empty input
+        alt aborted or end of input
             CLI-->>Engineer: nothing saved
         else key accepted
             CLI->>Store: add profile with key
@@ -229,7 +229,7 @@ sequenceDiagram
     end
 ```
 
-Summary: interactive add first runs every check that does not need the key, so no key is asked for an add that cannot succeed. The key is then read at the hidden prompt, or as one line from input when a script pipes it in, and asked again until it is one unbroken line. Aborting or empty input saves nothing. The store writes the entry with the key and the creation date atomically; a key flag given alongside is ignored with the "keys are saved only in interactive mode" warning.
+Summary: interactive add first runs every check that does not need the key, so no key is asked for an add that cannot succeed. The key is then read at the hidden prompt, or as one line from input when a script pipes it in, and asked again until it is one unbroken line. Aborting or reaching the end of piped input saves nothing; a blank answer, typed or piped, is rejected and asked again (AC-02). The store writes the entry with the key and the creation date atomically; a key flag given alongside is ignored with the "keys are saved only in interactive mode" warning.
 
 ### Flow 3: add a profile in flags-only mode (US-01, AC-03)
 
@@ -334,7 +334,7 @@ sequenceDiagram
         Service->>Service: state stored, trimmed key usable (also when replaced or added by hand)
     end
     Note over Service: creation date missing or unreadable is ignored, never an error
-    Note over Service: only the state leaves this step, never the key text
+    Note over Service: no key text goes to output, key values go only to the resolver (valid key) and the redactor (all keys)
 ```
 
 Summary: the key state is derived in memory on every load. A blank or absent key means none. A key that is not text, or breaks the key rules after trimming, is invalid for that profile only, and the file still loads. Otherwise the trimmed key is stored and usable, whether the CLI saved it or it was replaced or added by hand. A missing or unreadable creation date is ignored.
@@ -392,7 +392,7 @@ Summary: file problems are reported by line, profile name and rule, never with t
 | AC-15 | Flow 2 (write), Flow 6 (load), Flow 3 (flags-only write) |
 | AC-13 | Non-runtime: architectural rule (ADR-0003, single resolver through `ResolveTarget`), verified in review; Flow 1 is the shared path |
 
-**Flags for design:** flows 3 to 7 use the generic participants (`<client>` = command layer, `<service>` = resolver / profile store, `<data-store>` = saved profiles file, `<external-system>` = XME environment gateway). No new participants, no new ADR-worthy decisions. Data-model hint: the only persisted change is the optional `api_key` and `create_date` fields on the profile entry (Flows 2, 3, 5); no index concept applies (small YAML file, whole-file load).
+**Flags for design:** Flows 3 to 6 and the cross-cutting redaction flow use the generic participants (`<client>` = command layer, `<service>` = resolver / profile store, `<data-store>` = saved profiles file, `<external-system>` = XME environment gateway). No new participants, no new ADR-worthy decisions. Data-model hint: the only persisted change is the optional `api_key` and `create_date` fields on the profile entry (Flows 2, 3, 5); no index concept applies (small YAML file, whole-file load).
 
 ## 7. Deployment view
 
@@ -406,7 +406,7 @@ Summary: file problems are reported by line, profile name and rule, never with t
 | Secrets in output | `Environment.APIKey` never serialized or formatted; one redactor removes every full key value known in this run (flag, env var, every stored key in the loaded file) from error and warning text, including text echoed by the environment. Profile-file errors (unreadable, malformed, rejected) never embed the YAML parser's message, which can quote part of a value: they report the line, the profile name and the rule only, so a file that fails to parse cannot leak a key the run does not know (spec AC-09). The 6+ character substring scan of QG-1 is the test check over all of this | here |
 | Key tail | Last 4 characters in list, show and resolve data only; none for keys of 8 characters or fewer, for every key source (spec AC-08) | `config/key.go` |
 | Key rules | Stored keys only: blank counts as no key (state none, the env var fills in); otherwise trim surrounding whitespace and reject any inner whitespace / control character (a stored key breaking these rules is invalid); per-run keys are used as given; allowed character set pending spec §8 (default printable ASCII) | spec AC-02, AC-05, AC-06, AC-14, §8 |
-| Input modes | Key filled only by `Prompter.Secret` under `--interactive` (hidden prompt on a terminal, one line from input otherwise, empty = abort), after all other add checks; `--api-key` on add is never saved and yields warning `profile.key_not_saved` (exit 0) in any mode | spec AC-01, AC-03 |
+| Input modes | Key filled only by `Prompter.Secret` under `--interactive` (hidden prompt on a terminal, one line from input otherwise; end of input = abort, a blank answer is asked again), after all other add checks; `--api-key` on add is never saved and yields warning `profile.key_not_saved` (exit 0) in any mode | spec AC-01, AC-03 |
 | Output contract | list/show/resolve gain a key object (state, tail; resolve adds source); `create_date` appears in no output; exact field names fixed at the `api` stage (contracts) | spec AC-08, AC-15 |
 | File writes | Unchanged: temp file in `~/.xme-cli/`, fsync, rename; folder `0700`, file `0600`; v1 with optional `api_key` and `create_date`, unknown keys kept | env-profiles SAD §8 |
 | Clock | `create_date` from `Deps.Now`, written as RFC 3339 UTC; never back-filled | root ADR-0002 (no globals), here |
@@ -457,7 +457,7 @@ ADR files live under `docs/features/login/adr/NNNN-<title>.md`. Superseded elsew
 | Shipped env-profiles CLI rewrites a file with keys and keeps them (unknown keys preserved), but ignores them | Low | Intended: keys survive downgrade; the older CLI never presents them | CLI lead |
 | Open architectural decision: request header and scheme for the API key, and key scope (environment, tenant or user) | Open question | Resolve before the step 4 (list tenants) spec; spec §8 row 1, default one header, one environment per key | CLI lead |
 | Open architectural decision: allowed key characters and tail counting | Open question | Resolve before `sdd:api login`; spec §8 (due was before design, carried: affects key rules only, not the architecture), default printable ASCII, tail in characters | CLI lead |
-| Open architectural decision: items carried from env-profiles (error-reason pin table, `env.api_key_unused` AC now reversed, missing tests for env-profiles AC-10/11/16/18) | Open question | Resolve in this feature's tasks, before `sdd:tasks login`; spec §8 row 5. Its T4-1 part (typed reason for a failed dry-run credentials check) no longer applies: ADR-0001 retires the credential store | CLI lead |
+| Open architectural decision: items carried from env-profiles (error-reason pin table, `env.api_key_unused` AC now reversed, missing tests for env-profiles AC-10/11/16/18) | Open question | Resolve in this feature's tasks, before `sdd:tasks login`; spec §8 row 7. Its T4-1 part (typed reason for a failed dry-run credentials check) no longer applies: ADR-0001 retires the credential store | CLI lead |
 | Open architectural decision: partial or truncated key echoes in environment responses | Open question | Resolve before the step 4 (list tenants) spec; spec §8, default only full key values removed | CLI lead |
 | Open architectural decision: `--api-key` on profile commands that target no environment | Open question | Resolve before `sdd:api login`; spec §8, default ignored silently | CLI lead |
 | Open architectural decision: recognizable key prefix for secret scanners | Open question | Resolve before `sdd:tasks login`; spec §8 row 2 (due was before design, carried: affects docs and scanning only, not the architecture) | CLI lead |
