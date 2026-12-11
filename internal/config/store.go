@@ -105,27 +105,43 @@ func notFound(name string, f *File) *Error {
 	return &Error{Kind: KindNotFound, Reason: ReasonNotFound, Msg: msg}
 }
 
-// Add validates and saves a new profile; the first profile becomes current. The entry gets
-// create_date from the store clock (RFC 3339 UTC) and api_key only when key is not empty.
-func (s *ProfileStore) Add(name, rawURL, key string) (AddResult, error) {
+// checkAdd runs every check that does not need the key: name, address, duplicate, file readable.
+func (s *ProfileStore) checkAdd(name, rawURL string) (f *File, addr string, insecure bool, err error) {
 	if err := ValidateName(name); err != nil {
-		return AddResult{}, err
+		return nil, "", false, err
 	}
-	addr, insecure, err := NormalizeAddress(rawURL)
+	addr, insecure, err = NormalizeAddress(rawURL)
 	if err != nil {
-		return AddResult{}, err
+		return nil, "", false, err
 	}
-	f, err := s.load()
+	f, err = s.load()
 	if err != nil {
-		return AddResult{}, err
+		return nil, "", false, err
 	}
 	if i := f.index(name); i >= 0 {
-		return AddResult{}, &Error{
+		return nil, "", false, &Error{
 			Kind:   KindConflict,
 			Reason: ReasonNameTaken,
 			Msg: fmt.Sprintf("profile %q already exists as %q; profile names are unique regardless of letter case",
 				name, f.Profiles[i].Name),
 		}
+	}
+	return f, addr, insecure, nil
+}
+
+// CheckAdd runs the checks Add would run, without writing, so a key is never asked for an add
+// that cannot succeed.
+func (s *ProfileStore) CheckAdd(name, rawURL string) error {
+	_, _, _, err := s.checkAdd(name, rawURL)
+	return err
+}
+
+// Add validates and saves a new profile; the first profile becomes current. The entry gets
+// create_date from the store clock (RFC 3339 UTC) and api_key only when key is not empty.
+func (s *ProfileStore) Add(name, rawURL, key string) (AddResult, error) {
+	f, addr, insecure, err := s.checkAdd(name, rawURL)
+	if err != nil {
+		return AddResult{}, err
 	}
 	p := Profile{
 		Name:    name,
