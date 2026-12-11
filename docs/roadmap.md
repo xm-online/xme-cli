@@ -21,7 +21,7 @@ Engineers, AI agents and CI pipelines log in to any XME environment and list, cr
 |---|---|---|:---:|---|
 | 1 | Project skeleton: the CLI builds, prints its version, has a test harness and release builds | idea-brief.md §7 Recommendation | S | shipped (7e26428) |
 | 2 | Environment profiles: named environments (dev/stage/prod), each with its own API base URL, switchable per command | idea-brief.md §7 Recommendation | S | shipped (2026-12-10, [changelog](features/env-profiles/_ship/changelog.md); merged 3ea0947) |
-| 3 | API key login: an API key generated in the XME Admin UI is stored per saved profile through interactive profile add; a per-run key by flag or environment variable for agents and CI | idea-brief.md §3 Users; [login spec](features/login/spec.md) §1 | S | spec'd → [features/login](features/login/spec.md) |
+| 3 | API key login: an API key generated in the XME Admin UI is stored per saved profile through interactive profile add; a per-run key by flag or environment variable for agents and CI | idea-brief.md §3 Users; [login spec](features/login/spec.md) §1 | S | shipped (2026-12-11, [changelog](features/login/_ship/changelog.md); PR pending) |
 | 4 | List tenants: first real command, brings the generated API client, table / machine-readable output and the flags-only vs `--interactive` input pattern | idea-brief.md §1 Raw idea | S | idea |
 | 5 | Suspend and resume tenant: guarded suspend (confirmation, `--yes`, `--dry-run`) with resume as the undo | idea-brief.md §6 Risks | S | idea |
 | 6 | Create tenant with services → see [Not yet specified](#not-yet-specified) | idea-brief.md §1 Raw idea | fog | idea |
@@ -82,3 +82,4 @@ flowchart LR
 
 | Step | Shipped | Link |
 |---|---|---|
+| 3 · API key login | 2026-12-11 | [changelog](features/login/_ship/changelog.md), PR pending |
