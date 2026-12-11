@@ -4,302 +4,293 @@ owner: "XME CLI lead"
 reviewers: ["Tech Lead", "Security Lead"]
 updated_at: "2026-12-11"
 feature_size: "S"
-target_surfaces: []  # filled in §4 — subset of: backend-service | web-frontend | mobile-app | desktop-app | cli | worker | library-sdk. Read (never re-derived) by api/sequences/tasks/plan-tests/review → _shared/surfaces.md
+target_surfaces: [cli]  # filled in §4 — subset of: backend-service | web-frontend | mobile-app | desktop-app | cli | worker | library-sdk. Read (never re-derived) by api/sequences/tasks/plan-tests/review → _shared/surfaces.md
 ---
 
 # Software Architecture Document — login
 
-<!-- 12 Arc42 sections. Empty section → <!-- N/A: <one-line reason> -->. -->
-<!-- C4 Context (L1) lives inline in §3. C4 Container (L2) lives inline in §5. -->
-<!-- Numbers in §10 come VERBATIM from spec.md §6 NFR — no inventing, no rounding. -->
+> **Spec:** [spec.md](./spec.md) · **Glossary:** [CONTEXT](../../../CONTEXT.md) · **Builds on:** [env-profiles SAD](../env-profiles/sad.md)
 
 ## 1. Introduction and goals
 
-<!-- 🎯 Why: durable memory of «what + the three dominant qualities + who cares». A year from
-     now nobody recalls which three qualities were critical for this system.
-     📋 Write: 1 ¶ intent + 3 lines of top-3 quality goals + a stakeholders table.
-     ¶4 is the override slot — critic `Override` resolutions emit «Decision override: <headline>
-     — rationale: <reason>» bullets here so downstream skills see the deliberate choice. -->
-
-**Intent.** <One paragraph from spec §2 Goals — what we're building and for whom.>
+**Intent.** Let a saved profile carry its own API key. An Engineer saves the key once, at the hidden prompt that ends interactive profile add; the key is stored in the profile entry in `~/.xme-cli/config.yaml`, bound to the profile name and normalized address it was saved for. Every environment-targeting command gets its key from one place, the environment resolver, in the order key flag > stored key > `XME_API_KEY`. AI agents and CI pipelines keep authenticating without prompts, through a prepared profile or a per-run key. No password login, tokens or OS secret store (spec §3).
 
 **Top-3 quality goals (1-liners; full scenarios in §10):**
 
-1. <e.g. "Availability under partial failure of a downstream module">
-2. <e.g. "Read performance for the dashboard under data-scale growth">
-3. <e.g. "Recoverability with <30 min RTO">
+1. **No key leakage:** no output, error or diagnostic shows a key beyond the last-4 tail in list, show and resolve data.
+2. **Right key, right environment:** a stored key is presented only for the profile name and address it was saved for; it beats an exported environment variable.
+3. **Compatibility and protection:** env-profiles v1 files load unchanged, a file with keys still loads in the shipped release, and the file stays owner-only with 0 leftover temporary files.
 
 **Stakeholders.**
 
 | Role | Interest | Sign-off owner? |
 |---|---|---|
-| <author role from glossary> | <feature usage> | No |
-| <consumer role from glossary> | <read usage> | No |
+| Engineer | Saves a key once per profile, never exports keys again | No |
+| AI agent | Key source and state visible in machine-readable resolve output; per-run key | No |
+| CI pipeline | Per-run key by flag or environment variable, reliable auth exit code | No |
+| Engineer building later command groups (tenants, step 4) | One resolver that hands over the key with the environment | No |
+| Security Lead | Secrets in a plain file, binding, redaction (spec §6.1: review required) | Yes |
 | Tech Lead | SAD approval | Yes |
 
 <!-- Decision overrides (¶4) — populated by the critic resolution loop, empty otherwise. -->
 
 ## 2. Constraints
 
-<!-- 🎯 Why: §4 strategy only works when §2 has fixed WHAT IS ALREADY FIXED — stack, versions,
-     deadline, regulatory. This is an input, not an output.
-     📋 Write: four blocks — Technical / Organisational / Conventions / Regulatory.
-     📌 Pin versions («<datastore> 18», not «<datastore>»); «Q3 deadline — hard», not «ideally».
-     Never N/A — every feature inherits at least Conventions + Technical. -->
-
 **Technical.**
-- <Language + version>
-- <Framework(s) + version>
-- <Datastore(s) + version>
-- <Architecture convention — e.g. the layering style from the project convention file>
+- Go 1.27, Cobra, charmbracelet/huh v1.0.1 for `--interactive` prompts, go.yaml.in/yaml/v3 for the profile file → root [ADR-0001](../../adr/0001-use-go-and-cobra.md), [ADR-0002](../../adr/0002-internal-package-layout.md)
+- No datastore and no OS keychain library; the only persistence is the profile file (spec §1 decision 2, §3)
+- Profile file format version 1 with unknown-key preservation, atomic save, folder `0700`, file `0600` (env-profiles [data-model](../env-profiles/data-model.md), `internal/config/file.go`)
+- Environment resolution through the single injected resolver → env-profiles [ADR-0001](../env-profiles/adr/0001-resolve-environment-lazily-through-an-injected-resolver.md), precedence → env-profiles [ADR-0003](../env-profiles/adr/0003-store-saved-profiles-in-home-dot-folder-with-flag-first-precedence.md)
 
 **Organisational.**
-- <Effort budget — e.g. 3 person-weeks>
-- <Deadline — e.g. 2026-Q3 hard>
-- <Team composition>
+- Size S, roadmap step 3, on the critical path to step 4 (list tenants); no hard deadline
+- One team (CLI lead + contributors)
 
 **Conventions.**
-- <Link to the project's convention file>
-- <Naming, ID strategy, error-handling pattern>
+- [CLAUDE.md](../../../CLAUDE.md): one options struct + `run<Cmd>(deps, opts)`, `--interactive` fills the same struct, typed `clierr` errors, `--output table|json`, data on stdout, diagnostics on stderr, testscript end-to-end tests
+- Spec §1 decision 3 is an explicit exception: the key is filled only by the interactive prompt, never by a flag
+- CLAUDE.md "Local state" ("the key is never stored") and root [ADR-0004](../../adr/0004-profiles-file-and-os-keychain.md) (keychain, "secrets never stored in plain config files") are reversed by this feature and must be updated in the same change
 
 **Regulatory / external.**
-- <e.g. data-retention / deletion behaviour per ADR-NNNN>
-- <e.g. applicable compliance controls, or N/A with a reason>
+- No personal data; the profile file becomes confidential (long-lived API keys, spec §6.1)
+- Security review required (spec §6.1)
 
 ## 3. Context and scope
 
-<!-- 🎯 Why: draws the SYSTEM BOUNDARY — who talks to it from outside, where the trust zone ends.
-     Without §3, §5 and §8 (authorization) blur — unclear what's «inside» vs «outside».
-     📋 Write: 2–3 sentences of business context + an external-systems table + a C4Context block.
-     📌 «External: none (deliberate, no third-party in v1)» is itself a decision worth stating.
-     Trust boundary — the line past which you don't trust data without checking it.
-     Never N/A — greenfield still draws the planned actors + external systems. -->
+xme runs on engineer laptops, in agent sandboxes and on CI runners. This feature makes no network calls: it stores keys and chooses which key later commands present to which environment. The trust boundary is the local user account: the profile file and environment variables are trusted for ownership but validated (key rules, binding, format version); the environment gateway is outside the boundary and its responses may echo a key back.
 
-<Business context in 2–3 sentences. What the system does for whom.>
-
-<!-- brownfield: <one-line scan summary> (or «N/A — greenfield repo» if no source existed) -->
+<!-- brownfield: scanned af90ec8 (explorer). env-profiles shipped: internal/config (file, profile rules, ProfileStore, Resolver, Identity, CredentialStore no-op), internal/cli/profile (add/list/show/use/remove/resolve), internal/prompt (Text/Select/Confirm, no hidden input), internal/output (JSON, warnings, error renderer), internal/auth empty, internal/api generated tenant client with request editors and no caller. architecture-map.md is stale (greenfield-bootstrap, reflects c87e8a9) — run /sdd:survey to refresh. -->
 
 **External systems (in / out):**
 
 | Actor or system | Type | Interaction |
 |---|---|---|
-| <author role> | Person | <what they do> |
-| <external service> | System (internal/external) | <interaction> |
-| <identity provider> | System (external) | <provides auth tokens> |
+| Engineer | Person | Adds profiles with a key at the hidden prompt, removes them, lists keys by tail |
+| AI agent | Person (automated) | Targets profiles, passes a per-run key, reads key source and state |
+| CI pipeline | Person (automated) | Passes a per-run key by `--api-key` or `XME_API_KEY` |
+| XME Admin UI | System (external) | Issues the API keys an Engineer pastes; never called by the CLI |
+| Local profile file `~/.xme-cli/config.yaml` | Local store | Now also holds stored keys and their binding |
+| Process environment | Local input | `XME_API_KEY` fills in for profiles without a stored key |
+| XME environment gateway | System (internal) | Not called by this feature; step 4 presents the chosen key to it |
 
-**C4 Context (L1):** <!-- syntax → references/c4-mermaid-syntax.md. Real names, no <placeholder> stubs. -->
+**C4 Context (L1):**
 
 ```mermaid
 C4Context
-    title <feature> — System Context
+    title login — System Context
 
-    Person(actor, "<Actor role>", "<intent>")
-    System(app, "<Our system>", "<one-sentence description>")
-    System_Ext(ext, "<External system>", "<one-sentence description>")
+    Person(engineer, "Engineer", "Saves a key once per profile, runs commands by hand")
+    Person(agent, "AI agent", "Runs commands flags-only, reads key source and state")
+    Person(ci, "CI pipeline", "Runs commands with a per-run key")
+    System(xme, "xme CLI", "Stores keys on saved profiles and picks the key for every command")
+    System_Ext(adminui, "XME Admin UI", "Issues long-lived API keys")
+    System_Ext(gateway, "XME environment gateway", "dev / stage / prod, called from step 4")
 
-    Rel(actor, app, "<interaction>", "<protocol>")
-    Rel(app, ext, "<interaction>", "<protocol>")
+    Rel(engineer, adminui, "copies an API key", "browser")
+    Rel(engineer, xme, "adds profiles with a key, runs commands", "terminal")
+    Rel(agent, xme, "runs commands, queries resolved key source", "shell, JSON")
+    Rel(ci, xme, "runs commands with key flag or env var", "shell")
+    Rel(xme, gateway, "presents the chosen key (step 4)", "HTTPS or HTTP")
 ```
+
+Summary: three roles drive the CLI. The Engineer copies keys from the XME Admin UI, which the CLI never calls. The only system the CLI will talk to is the environment gateway, from step 4 on, using the key this feature picks.
 
 ## 4. Solution strategy
 
-<!-- 🎯 Why: the 3–4 STRATEGIC PILLARS every ADR grows from. Without §4 each ADR looks random —
-     there's no umbrella. ⭐ The densest section — the blast-radius gate fires almost always here
-     (decisions are irreversible + multi-module).
-     📋 Write: 3–4 choices; each a heading + 2–3 sentences of rationale.
-     📌 «Store content as a table of typed blocks» is a pillar — ADR-0001 grows from it. -->
+**Target surface:** `cli` only. The feature changes commands, a local file and resolution; no service, UI or worker. Single surface, so no surface ADR.
 
-**Top strategic choices (the seeds for ADRs):**
+**Top strategic choices:**
 
-1. **<e.g. Module isolation through events>** — <2–3 sentences citing quality goals + constraints>.
-2. **<e.g. Single-store persistence>** — <2–3 sentences>.
-3. **<e.g. Server-rendered read side>** — <2–3 sentences>.
-
-Each tactical decision in later sections should trace to one of these seeds. Tactical decisions that *contradict* a strategic choice are red flags — surface them in §11.
+1. **Key lives in the profile entry; the credential-store seam is retired** — the entry holds the key, so removing the entry removes the key in the same atomic write and no separate store exists to fail. env-profiles ADR-0002's `CredentialStore`, its no-op and the "credentials not discarded" branch are deleted; dry-run reads the entry. → [ADR-0001](./adr/0001-retire-credential-store-and-keep-the-key-in-the-profile-entry.md)
+2. **Binding as plain name and address fields** — interactive add writes the key and a readable record of the profile name and normalized address it was saved for; on load the record is compared with the entry (name ignoring case, address normalized). A mismatch or a missing record makes the key unbound. Guards against accidental copies, renames and edits, not tampering (spec §6.1). → [ADR-0002](./adr/0002-record-the-key-binding-as-plain-name-and-address-fields.md)
+3. **The environment resolver chooses the key** — `config.Resolver` returns the environment with the key, its source and its state, in the order flag > stored > `XME_API_KEY`. `ResolveTarget` stays the single entry point (spec AC-13); `env.api_key_unused` is removed. → [ADR-0003](./adr/0003-choose-the-api-key-in-the-environment-resolver.md)
 
 ## 5. Building block view
 
-<!-- 🎯 Why: INTERNAL DECOMPOSITION — modules, containers, datastores. The static topology: who
-     may talk to whom. Without §5, §6 (the flows) has no vocabulary of participants.
-     📋 Write: 1 ¶ on the style (layered / hexagonal / clean / event-driven) + a folder tree + a
-     C4Container block.
-     📌 Draw ONE Container per declared `target_surface` (frontmatter): a fullstack
-     [backend-service, web-frontend] = a backend-API container + a web/SPA container; a
-     [backend-service, mobile-app] = the API + the mobile app. The Container(web, …) line below is
-     just one surface's container — swap/add per what was declared in §4. → _shared/surfaces.md
-     📌 e.g. «web app, content API, media worker, datastore, object store, CDN». -->
+Layering stays as in env-profiles (root ADR-0002): Cobra commands in `internal/cli/<group>/`, domain and persistence in `internal/config/`, rendering in `internal/output/`, prompts in `internal/prompt/`. `config` still imports nothing from `cli`, `auth` or `api`. `internal/auth` stays empty (its package comment is updated); step 4's `internal/api` wrapper consumes the key from the resolved environment.
 
-<One paragraph: layered / hexagonal / clean / event-driven, and why.>
-
-**Internal decomposition:**
+**Internal decomposition (changes only):**
 
 ```
-<e.g. modules/<feature>/>
-├── domain/       <entities + sentinel errors>
-├── app/          <use cases / services>
-├── infra/        <repository + integration impl>
-├── ports/        <handlers, DTOs, error mapping>
-└── wiring        <self-wiring entry point>
+internal/
+├── config/
+│   ├── file.go         Profile gains APIKey + APIKeySavedFor{Name, Address} (optional, v1); load checks key rules per profile
+│   ├── key.go          (new) key rules (one unbroken line, trim), KeyState stored|unbound|none + reason, Tail() last 4 (none if ≤ 8)
+│   ├── resolve.go      Environment gains KeySource flag|stored|env|none, KeyState; order flag > stored > env; api_key_unused removed
+│   ├── store.go        Add(profile, key) writes key + binding; Remove drops the entry (key with it); dry-run reports stored key
+│   └── identity.go     CredentialStore + NoopCredentialStore deleted (Identity kept)
+├── cli/
+│   ├── root.go         Deps.Creds removed; redactor built from the keys known in this run
+│   ├── envtarget.go    ResolveTarget unchanged; RequireKey(env) → clierr.Auth (auth.key_missing | auth.key_unbound) for callers of the environment
+│   └── profile/        add: hidden key prompt under --interactive, profile.key_not_saved warning on --api-key;
+│                       list/show/resolve: key object; remove: dry-run key line from the entry
+├── output/
+│   └── redact.go       (new) removes known key values from error and warning text before printing
+└── prompt/
+    └── prompt.go       Prompter gains Secret(title, validate) (huh password echo mode); Fake gets scripted secrets
 ```
 
-**C4 Container (L2):** <!-- syntax → references/c4-mermaid-syntax.md. Real names, no <placeholder> stubs. ONE Container per declared target_surface (frontmatter); the web container below is one example surface. -->
+**C4 Container (L2):**
 
 ```mermaid
 C4Container
-    title <feature> — Containers
+    title login — Containers
 
-    Person(actor, "<Actor>")
+    Person(engineer, "Engineer")
+    Person(automation, "AI agent / CI pipeline")
 
-    Container_Boundary(app, "<Our system>") {
-        Container(web, "<Web/UI>", "<technology>", "<purpose>")
-        Container(api, "<API/handler>", "<technology>", "<purpose>")
-        ContainerDb(db, "<Datastore>", "<technology>", "<purpose>")
+    Container_Boundary(host, "User machine") {
+        Container(cli, "xme CLI", "Go, Cobra, single binary", "Commands, key prompt, resolver choosing key and environment, redactor")
+        ContainerDb(file, "Saved profiles", "YAML file ~/.xme-cli/config.yaml, 0600", "Profiles, current pointer, stored keys with binding")
     }
 
-    System_Ext(ext, "<External>", "<purpose>")
+    System_Ext(gateway, "XME environment gateway", "Receives the chosen key from step 4")
 
-    Rel(actor, web, "<interaction>", "<protocol>")
-    Rel(web, api, "<calls>")
-    Rel(api, db, "<reads/writes>", "<driver>")
-    Rel(api, ext, "<emits>", "<protocol>")
+    Rel(engineer, cli, "adds profiles with a key, runs commands", "terminal")
+    Rel(automation, cli, "runs commands with key flag or env var", "shell")
+    Rel(cli, file, "reads lazily, writes atomically", "filesystem")
+    Rel(cli, gateway, "step 4 presents the chosen key", "HTTPS or HTTP")
 ```
+
+Summary: still one `xme CLI` container (the `cli` surface) and one file. The file now holds keys and their binding; inside the CLI the resolver picks the key, the add command prompts for it, and a redactor cleans everything printed on error paths.
 
 ## 6. Runtime view
 
-<!-- 🎯 Why: the RUNTIME FLOW of 1–2 critical scenarios — who talks to whom, when, in what order.
-     Without §6, §5 is just boxes with no life.
-     📋 Write: a Mermaid sequenceDiagram. Participants are names from §5 (don't invent new ones).
-     Messages are semantic («saves a draft»), NO HTTP verbs / paths / status codes — endpoint-level
-     sequences arrive at the `api` stage.
-     📌 e.g. «author → web: composes draft → web → content API: save». Seed the primary flow(s) here;
-     the `sequences` stage then covers every §5 AC (no cap). Never N/A for M+; XS/S keeps ≥1 happy-path flow. -->
-
-**Critical flow 1: <flow name>**
+**Critical flow 1: choose the key for an environment-targeting command**
 
 ```mermaid
 sequenceDiagram
-    actor Actor
-    participant Web
-    participant Service
-    participant Store
-    Actor->>Web: <action>
-    Web->>Service: <call>
-    Service->>Store: <write>
-    Store-->>Service: ok
-    Service-->>Web: result
-    Web-->>Actor: confirmation
+    actor Caller as Engineer / AI agent / CI pipeline
+    participant CLI as xme CLI: command layer
+    participant Resolver as xme CLI: resolver
+    participant File as Saved profiles
+    Caller->>CLI: runs a command (flags, env vars)
+    CLI->>Resolver: resolve target
+    Resolver->>File: load winning saved profile (skipped for ad-hoc)
+    File-->>Resolver: entry with key and binding, or no key
+    alt key flag given
+        Resolver-->>CLI: environment, key from flag, source flag
+    else stored key and binding matches name and address
+        Resolver-->>CLI: environment, stored key, source stored
+    else stored key unbound (renamed, copied, address edited, no record, invalid)
+        Resolver-->>CLI: environment, no key, source none, state unbound with reason
+    else no stored key and env var set
+        Resolver-->>CLI: environment, key from env var, source env
+    else no key anywhere
+        Resolver-->>CLI: environment, no key, source none, state none
+    end
+    alt command calls the environment and no usable key
+        CLI-->>Caller: auth error naming the profile and the ways to provide a key, no key text
+    else key usable or command does not call the environment
+        CLI-->>Caller: command output (resolve shows source, state, tail of chosen key)
+    end
 ```
 
-**Critical flow 2: <e.g. async event propagation>** — <if applicable, otherwise N/A>.
+Summary: the resolver loads the winning profile and picks the key in the fixed order. A key flag always wins. A stored key is used only when its binding matches; an unbound stored key blocks the environment variable and yields no key. The environment variable fills in only for a profile with no stored key. A command that calls the environment without a usable key fails as an auth error; commands that do not call it still work.
+
+**Critical flow 2: save a key when adding a profile interactively**
+
+```mermaid
+sequenceDiagram
+    actor Engineer
+    participant CLI as xme CLI: add command
+    participant Prompt as xme CLI: prompter
+    participant Store as xme CLI: profile store
+    participant File as Saved profiles
+    Engineer->>CLI: profile add --interactive
+    CLI->>Prompt: name and address (unless given)
+    Prompt-->>CLI: name, address
+    loop until the key passes the key rules
+        CLI->>Prompt: hidden key prompt
+        Prompt-->>CLI: key (trimmed), or abort
+    end
+    alt aborted
+        CLI-->>Engineer: nothing saved
+    else key accepted
+        CLI->>Store: add profile with key
+        Store->>File: write entry with key and binding (name, normalized address), atomic, 0600
+        Store-->>CLI: added
+        CLI-->>Engineer: added with a key stored, key never shown
+    end
+```
+
+Summary: interactive add always ends with the hidden key prompt, repeated until the key is one unbroken line. Aborting saves nothing. The store writes the key with its binding atomically, and the confirmation never shows the key.
 
 ## 7. Deployment view
 
-<!-- 🎯 Why: the TOPOLOGY DevOps must know without reading the deploy charts — how many replicas,
-     where the background worker lives, AT WHAT NUMBERS we scale.
-     📋 Write: 2–3 sentences on topology + monitoring + concrete threshold numbers.
-     📌 e.g. «500 authors → partition by quarter» (not «we'll think about scale later»).
-     🎯 N/A allowed for XS/S that reuses an existing deployment unit with no change.
-     Deployment-diagram scaffold → templates/deployment.md. -->
-
-<Topology in 2–3 sentences. Where it runs, replicas, scaling thresholds.>
-
-**Monitoring:**
-- <Metrics — e.g. `<metric_name>`>
-- <Alerts — e.g. «worker lag > 10 min → page on-call»>
-- <Tracing — e.g. spans on the request boundary>
-
-**Scaling thresholds:**
-- <e.g. comfortable in one table up to N rows/year>
-- <e.g. partition by quarter above N rows/year>
-
-<!-- For XS/S with no deployment change: <!-- N/A: reuses existing deployment unit, no infra change --> -->
+<!-- N/A: reuses existing deployment unit, no infra change. The CLI ships as the existing GoReleaser binaries (darwin/linux/windows × amd64/arm64); the profile file it already creates now also holds keys. -->
 
 ## 8. Crosscutting concepts
 
-<!-- 🎯 Why: CROSS-CUTTING PATTERNS spanning several modules: logging, errors, authorization, ID
-     strategy, events, caching. ⭐ The second-densest section. A pattern inside one module is NOT
-     here; a project-wide convention belongs in the convention file.
-     📋 Write: a table — concept / convention / where defined. One row per concept.
-     📌 e.g. «sortable time-based IDs generated in the app layer» as a default from the convention file. -->
-
 | Concept | Convention | Where defined |
 |---|---|---|
-| Logging | <e.g. structured, fields `module=<name>`> | <convention file §X or here> |
-| Authentication | <e.g. token-based via middleware> | <convention file §X> |
-| Error handling | <e.g. domain sentinel → ports error mapping → JSON> | <convention file §X> |
-| ID strategy | <e.g. sortable time-based ID in the app layer> | <convention file §X> |
-| Internationalisation | <e.g. N/A, single language> | — |
-| Observability | <e.g. tracing on the request boundary> | — |
-| Events | <module-specific patterns, if any> | <here> |
+| Errors and exit codes | No usable key when calling the environment → Auth (3) with `auth.key_missing` or `auth.key_unbound`, naming the profile and the ways to provide a key; ad-hoc missing key stays Usage (2) `env.api_key_missing`; `env.api_key_unused` and `profile.credentials_not_discarded` removed | CLAUDE.md, here, ADR-0003 |
+| Secrets in output | `Environment.APIKey` never serialized or formatted; one redactor removes every key known in this run (flag, env var, stored) from error and warning text, including text echoed by the environment (spec AC-09) | here |
+| Key tail | Last 4 characters in list, show and resolve data only; none for keys of 8 characters or fewer (spec AC-08) | `config/key.go` |
+| Key rules | Trim surrounding whitespace; reject blank or any inner whitespace / control character; allowed character set pending spec §8 (default printable ASCII) | spec AC-02, §8 |
+| Input modes | Key filled only by `Prompter.Secret` under `--interactive`; `--api-key` on add is never saved and yields warning `profile.key_not_saved` (exit 0) | spec AC-01, AC-03 |
+| Output contract | list/show/resolve gain a key object (state, tail, reason; resolve adds source); exact field names fixed at the `api` stage (contracts) | spec AC-08 |
+| File writes | Unchanged: temp file in `~/.xme-cli/`, fsync, rename; folder `0700`, file `0600`; v1 with optional key fields | env-profiles SAD §8 |
+| Key to gateway | Step 4 injects the chosen key through the generated client's request editor; header and scheme pending spec §8 | §11 |
 
 ## 9. Architecture decisions
 
-<!-- 🎯 Why: the REVERSE INDEX onto the adr/ folder. `ls adr/` gives the files; §9 gives the
-     semantics — why they exist, which SAD section they attach to, what status.
-     📋 Write: a 4-column table, one row per ADR. Mixed status is fine.
-     📌 e.g. «0001 | Store content as a table of typed blocks | Accepted | §4». -->
-
 | # | Title | Status | Section |
 |---|---|---|---|
-| <NNNN> | <imperative — e.g. "Use a sliding-window counter for rate limiting"> | Accepted | §<N> |
-| <NNNN> | <imperative — e.g. "Co-locate the worker in the API process"> | Accepted | §<N> |
+| 0001 | Retire the credential store and keep the key in the profile entry | Accepted | §4 |
+| 0002 | Record the key binding as plain name and address fields | Accepted | §4 |
+| 0003 | Choose the API key in the environment resolver | Accepted | §4 |
 
-ADR files live under `docs/features/<slug>/adr/NNNN-<title>.md`.
+ADR files live under `docs/features/login/adr/NNNN-<title>.md`. Superseded elsewhere: env-profiles ADR-0002 (by 0001); root ADR-0004 keychain part and "secrets never stored in plain config files" (by spec §1 decision 2 and 0001).
 
 ## 10. Quality requirements
 
-<!-- 🎯 Why: the QUALITY TREE — take a goal from §1 and break it into concrete leaves: tests,
-     metrics, configs, drills. ⭐ Without §10, §1 is a manifesto. With §10 each declaration maps
-     to something PROVABLE.
-     📋 Write: per §1 goal — When / Then / How-verify. Numbers from spec §6 NFR VERBATIM (don't
-     round ≤250ms to ≤300ms — that's a critic F6 hit).
-     📌 e.g. «p95 ≤ 500 ms on a block update, verified by a 100 req/s load test». -->
+**QG-1. No key leakage**
+- **When:** any profile or resolve command runs, in any format, on any path including file errors, rejected keys and environment responses that echo the key.
+- **Then:** 0 occurrences of a test key (or any 6+ character substring of it) in stdout or stderr across the whole profile and resolve test suite, all formats, all error paths; the only allowed key characters are the last-4 tail in list, show and resolve data output (AC-08).
+- **How verify:** test-suite key-leak scan in CI: a shared helper scans every testscript and unit-test output for the test key and its 6+ character substrings.
 
-Each top-3 goal from §1 expanded into a full scenario:
+**QG-2. Right key, right environment**
+- **When:** a stored key exists and `XME_API_KEY` is set, or the entry was renamed, copied or its address edited.
+- **Then:** the stored key beats the environment variable; an unbound key is never presented and the environment variable does not fill in; the key flag overrides both (spec AC-04, AC-05, AC-11, AC-12).
+- **How verify:** table-driven resolver tests over every combination of flag, stored key (bound, unbound by name, by address, by missing record, invalid) and env var; testscript for the auth error text.
 
-**QG-1. <quality attribute>**
-- **When:** <trigger condition>
-- **Then:** <expected behaviour with numbers from spec §6 NFR>
-- **How verify:** <test / chaos drill / load test / metric>
+**QG-3. Compatibility and protection**
+- **When:** an env-profiles v1 file or a file with stored keys is loaded, saved, or a save is interrupted.
+- **Then:** 100% of env-profiles v1 fixture files load unchanged; the file stays at version 1, the key and its binding are optional fields; a file with stored keys loads with 0 errors in this release and in the shipped env-profiles release. Profile folder owner-only (`0700`), file and any temporary save file owner-only (`0600`) on 100% of runs; 0 leftover temporary files after an interrupted save is followed by any command.
+- **How verify:** fixture tests in CI (incl. a file with keys loaded by the env-profiles loader at its shipped tag); permission + crash-recovery tests in CI on 3 OS/arch targets.
 
-**QG-2. <quality attribute>**
-- **When:** <trigger>
-- **Then:** <expected>
-- **How verify:** <how>
-
-**QG-3. <quality attribute>**
-- **When:** <trigger>
-- **Then:** <expected>
-- **How verify:** <how>
+**QG-4. Overhead**
+- **When:** any command resolves its key.
+- **Then:** key resolution overhead p95 ≤ 20 ms per command (unchanged from env-profiles), no network.
+- **How verify:** benchmark test in CI.
 
 ## 11. Risks and technical debt
 
-<!-- 🎯 Why: ⭐ collects EVERYTHING that can break — not only the technical. Without §11 risks get
-     discussed at standups and lost; debt lives only in the head of whoever accepted it.
-     📋 Write: a risk/debt table — severity — mitigation — owner. Accepted debt in its own block.
-     📌 The first risk is often a product risk, not a technical one. That's normal. -->
-
-<!-- Severity literals: Low / Medium / High for regular risks; "Open question" for rows created by
-     a Save-as-OQ resolution during the Socratic walk (see references/socratic.md). -->
-
 | Risk / debt | Severity | Mitigation | Owner |
 |---|---|---|---|
-| <e.g. Worker lag may reach hours during a downstream outage> | Medium | <alert >10 min, on-call playbook, retry backoff> | <DevOps> |
-| <e.g. No event-schema versioning in v1> | Medium | <ADR-NNNN planned for v2, tolerate unknown fields> | <Backend> |
-| Open architectural decision: <decision-headline> | Open question | Resolve before <stage trigger or YYYY-MM-DD>; <inline rationale from the Save-as-OQ> | <owner> |
+| Keys in a plain file are read by people, backups, dotfile managers or AI coding agents | High | Owner-only permissions; documented residual risk (spec §3, §6.1); security review | Security Lead |
+| Windows has no POSIX modes; the file relies on the user-profile folder's default per-user access | Medium | Documented; permission tests skip Windows as in env-profiles | CLI lead |
+| Redactor misses a key in a new output path added later (step 4 and beyond) | Medium | Shared key-leak scan helper required in every command group's tests | CLI lead |
+| Breaking changes to the shipped env-profiles contract (`env.api_key_unused` removed, key fields added, `credentials_not_discarded` removed) | Low | Accepted in spec §1; changelog entry | CLI lead |
+| Shipped env-profiles CLI rewrites a file with keys and keeps them (unknown keys preserved), but ignores them | Low | Intended: keys survive downgrade; the older CLI never presents them | CLI lead |
+| Open architectural decision: request header and scheme for the API key, and key scope (environment, tenant or user) | Open question | Resolve before the step 4 (list tenants) spec; spec §8 row 1, default one header, one environment per key | CLI lead |
+| Open architectural decision: allowed key characters and tail counting | Open question | Resolve before `sdd:api login`; spec §8 (due was before design, carried: affects key rules only, not the architecture), default printable ASCII, tail in characters | CLI lead |
+| Open architectural decision: recognizable key prefix for secret scanners | Open question | Resolve before `sdd:tasks login`; spec §8 row 2 (due was before design, carried: affects docs and scanning only, not the architecture) | CLI lead |
 
 **Accepted debt (acceptable in v1, plan to fix later):**
-- <e.g. the entity is immutable / unversioned — OK for v1, may need audit versioning in v2>
+- No rotate or remove-key command; a key changes by re-adding the profile or editing the key text (spec §3).
+- Binding is not tamper-proof; a hand-forged binding record is trusted (spec §6.1).
+- `internal/auth` stays an empty package until a non-key auth method is needed.
 
 ## 12. Glossary
 
-<!-- 🎯 Why: ⭐ the DOMAIN GLOSSARY that ends arguments a year later («checkpoint — weekly or
-     biweekly? quarter — calendar or fiscal?»).
-     📋 Write: a term / meaning table. Business + technical terms mixed.
-     📌 e.g. «Lesson | a unit inside a course made of blocks (text, video)». -->
-
 | Term | Meaning |
 |---|---|
-| <e.g. domain object A> | <its meaning in this domain> |
-| <e.g. domain object B> | <its meaning> |
-| <e.g. domain invariant name> | <the rule, in plain language> |
+| API key | Long-lived secret from the XME Admin UI that authenticates CLI calls (CONTEXT) |
+| Stored API key | Key saved on a saved profile through interactive add, bound to its name and normalized address (CONTEXT) |
+| Unbound key | A stored key whose binding record is missing or does not match the entry's name (ignoring case) or normalized address, or that breaks the key rules; never presented (spec AC-08, AC-11, AC-12; not yet in CONTEXT, run `/sdd:glossary login`) |
+| Key source | Where the chosen key came from: flag, stored, environment variable or none |
+| Key state | stored, unbound or none, as shown by list, show and resolve |
+| Key tail | The last 4 characters of a key, shown only for keys longer than 8 characters |
+| Profile, Ad-hoc profile, Environment, Engineer, AI agent, CI pipeline | As in CONTEXT |
