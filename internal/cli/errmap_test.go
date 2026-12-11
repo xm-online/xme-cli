@@ -17,15 +17,18 @@ import (
 	"github.com/xme-digital/xme-cli/internal/cli/envkey"
 	"github.com/xme-digital/xme-cli/internal/config"
 	"github.com/xme-digital/xme-cli/internal/output"
+	"github.com/xme-digital/xme-cli/internal/prompt"
 )
 
 // errRun runs the real command line with a profile folder and environment and returns the
-// exit code and the decoded JSON error envelope written to stderr.
-func errRun(t *testing.T, dir string, env map[string]string, args ...string) (int, map[string]string) {
+// exit code and the decoded JSON error envelope written to stderr. stdin feeds piped prompts.
+func errRun(t *testing.T, stdin, dir string, env map[string]string, args ...string) (int, map[string]string) {
 	t.Helper()
 	var out, errOut bytes.Buffer
+	streams := output.Streams{In: strings.NewReader(stdin), Out: &out, ErrOut: &errOut}
 	err := Execute(context.Background(), append(args, "-o", "json"), Deps{
-		Streams:   output.Streams{In: strings.NewReader(""), Out: &out, ErrOut: &errOut},
+		Streams:   streams,
+		Prompter:  prompt.NewHuh(streams),
 		Getenv:    func(k string) string { return env[k] },
 		ConfigDir: dir,
 	})
@@ -65,6 +68,7 @@ func TestReasonPinTable(t *testing.T) {
 		code   string
 		setup  func(t *testing.T) string // profile folder
 		env    map[string]string
+		stdin  string
 		args   []string
 	}{
 		{reason: config.ReasonInputMissing, exit: 2, code: "usage", args: []string{"profile", "add"}},
@@ -110,6 +114,8 @@ func TestReasonPinTable(t *testing.T) {
 				return dir
 			},
 			args: []string{"profile", "add", "dev", "https://dev.xme.example.test"}},
+		{reason: prompt.ReasonRejected, exit: 2, code: "usage",
+			stdin: "sk.live+abc/DEF=123456\n", args: []string{"profile", "add", "--interactive"}},
 	}
 	pinned := map[string]bool{}
 	for _, tt := range tests {
@@ -119,7 +125,7 @@ func TestReasonPinTable(t *testing.T) {
 			if tt.setup != nil {
 				dir = tt.setup(t)
 			}
-			exit, e := errRun(t, dir, tt.env, tt.args...)
+			exit, e := errRun(t, tt.stdin, dir, tt.env, tt.args...)
 			if exit != tt.exit || e["code"] != tt.code || e["reason"] != tt.reason {
 				t.Fatalf("exit %d code %q reason %q; want exit %d code %q reason %q",
 					exit, e["code"], e["reason"], tt.exit, tt.code, tt.reason)
@@ -154,7 +160,7 @@ func TestReasonPinTable(t *testing.T) {
 	}
 
 	// Every reason constant in the code must have a pin row; removed reasons must be gone.
-	declared := declaredReasons(t, "../config/errors.go", "envkey/envkey.go")
+	declared := declaredReasons(t, "../config/errors.go", "envkey/envkey.go", "../prompt/prompt.go")
 	for _, r := range declared {
 		if !pinned[r] {
 			t.Errorf("reason %q is declared in code but has no pin row", r)

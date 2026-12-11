@@ -2,6 +2,7 @@ package prompt_test
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -216,25 +217,44 @@ func TestHuhPipedSharedReader(t *testing.T) {
 	}
 }
 
-func TestHuhPipedTextRetry(t *testing.T) {
-	h, _, errOut := pipedHuh("\ngood\n")
-	got, err := h.Text("Name", nonEmpty)
-	if err != nil || got != "good" {
-		t.Fatalf("got %q, %v", got, err)
+// A rejected piped Text/Select/Confirm answer fails at once with ErrRejected; nothing is
+// printed and the error names the prompt, never the value or the validator's text (R1).
+func TestHuhPipedRejectFailsWithoutValue(t *testing.T) {
+	const val = "sk.live+abc/DEF=123456"
+	quoting := func(s string) error { return fmt.Errorf("invalid profile name %q", s) }
+	calls := map[string]func(h *prompt.Huh) error{
+		"text": func(h *prompt.Huh) error {
+			_, err := h.Text("Profile name", quoting)
+			return err
+		},
+		"select": func(h *prompt.Huh) error {
+			_, err := h.Select("Profile", []string{"alpha", "beta"})
+			return err
+		},
+		"confirm": func(h *prompt.Huh) error {
+			_, err := h.Confirm("Sure?")
+			return err
+		},
 	}
-	if errOut.Len() == 0 {
-		t.Fatal("validation error not printed to ErrOut")
+	for name, call := range calls {
+		t.Run(name, func(t *testing.T) {
+			h, out, errOut := pipedHuh(val + "\nalpha\ny\n")
+			err := call(h)
+			if !errors.Is(err, prompt.ErrRejected) {
+				t.Fatalf("err = %v; want ErrRejected", err)
+			}
+			if strings.Contains(err.Error(), "sk.live") || strings.Contains(err.Error(), "invalid profile name") {
+				t.Fatalf("error quotes the value or validator text: %q", err)
+			}
+			if out.Len() != 0 || errOut.Len() != 0 {
+				t.Fatalf("prompter printed: Out=%q ErrOut=%q", out.String(), errOut.String())
+			}
+		})
 	}
-}
-
-func TestHuhPipedSelectRetry(t *testing.T) {
-	h, _, errOut := pipedHuh("nope\nalpha\n")
-	got, err := h.Select("Profile", []string{"alpha", "beta"})
-	if err != nil || got != "alpha" {
-		t.Fatalf("got %q, %v", got, err)
-	}
-	if errOut.Len() == 0 {
-		t.Fatal("error line not printed to ErrOut")
+	h, _, _ := pipedHuh("x\n")
+	_, err := h.Text("Profile name", quoting)
+	if err == nil || !strings.Contains(err.Error(), "Profile name") {
+		t.Fatalf("error does not name the prompt: %v", err)
 	}
 }
 
@@ -242,7 +262,7 @@ func TestHuhPipedConfirm(t *testing.T) {
 	tests := []struct {
 		input string
 		want  bool
-	}{{"y\n", true}, {"Yes\n", true}, {"n\n", false}, {"NO\n", false}, {"maybe\nn\n", false}, {"maybe\ny\n", true}}
+	}{{"y\n", true}, {"Yes\n", true}, {"n\n", false}, {"NO\n", false}}
 	for _, tt := range tests {
 		h, _, _ := pipedHuh(tt.input)
 		got, err := h.Confirm("Sure?")
@@ -264,8 +284,8 @@ func TestHuhPipedEOFAborts(t *testing.T) {
 		t.Fatalf("Confirm err = %v", err)
 	}
 	h, _, _ = pipedHuh("bad\n")
-	if _, err := h.Text("Name", func(string) error { return errors.New("no") }); !errors.Is(err, prompt.ErrAborted) {
-		t.Fatalf("Text rejected then EOF err = %v", err)
+	if _, err := h.Secret("Key", func(string) error { return errors.New("no") }); !errors.Is(err, prompt.ErrAborted) {
+		t.Fatalf("Secret rejected then EOF err = %v", err)
 	}
 }
 

@@ -1,5 +1,5 @@
-# T16 (F4, F6): name, address and key piped on one stdin to `profile add --interactive`.
-# Every prompt reads one line; nothing read from the pipe is echoed.
+# T16 (F4, F6), T19 (R1): name, address and key piped on one stdin to `profile add --interactive`.
+# Every prompt reads one line; nothing read from the pipe is echoed, not even in a rejection.
 env HOME=$WORK/home
 env XME_PROFILE=
 env XME_BASE_URL=
@@ -28,6 +28,32 @@ stdin nokey.txt
 keyleak pQ7x-Wm3Lc9Rt5Vb hD2k-Nf8Ys4Gj6Ua
 ! grep 'nokey' $HOME/.xme-cli/config.yaml
 
+# R1: only a key piped; it lands in the name prompt and is rejected without being quoted
+stdin keyonly.txt
+! exec xme profile add --interactive
+keyleak pQ7x-Wm3Lc9Rt5Vb hD2k-Nf8Ys4Gj6Ua xk_live.Abc123/Def456+Ghi
+stderr 'Profile name'
+! grep 'xk_live' $HOME/.xme-cli/config.yaml
+
+# R1: address argument forgotten, the key lands in the address prompt
+stdin keyonly2.txt
+! exec xme profile add ci --interactive
+keyleak pQ7x-Wm3Lc9Rt5Vb hD2k-Nf8Ys4Gj6Ua xk-live-Abc123Def456Ghi
+stderr 'Gateway base URL'
+! grep 'name: ci' $HOME/.xme-cli/config.yaml
+
+# R1: with -o json, stderr is only the error envelope (exit 2, usage, prompt.answer_rejected)
+stdin keyonly.txt
+! exec xme profile add --interactive -o json
+keyleak pQ7x-Wm3Lc9Rt5Vb hD2k-Nf8Ys4Gj6Ua xk_live.Abc123/Def456+Ghi
+stderr '"code": "usage"'
+stderr '"reason": "prompt.answer_rejected"'
+! stderr '^[^{} ]'
+
+-- keyonly.txt --
+xk_live.Abc123/Def456+Ghi
+-- keyonly2.txt --
+xk-live-Abc123Def456Ghi
 -- all.txt --
 piped
 https://piped.xme.example.test

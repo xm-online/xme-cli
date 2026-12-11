@@ -56,7 +56,7 @@ The key never appears in the diagnostic line.
 
 **`--interactive`:**
 
-1. Name and address prompts as before (unless given as arguments).
+1. Name and address prompts as before (unless given as arguments). With piped input each prompt reads one line; a rejected line fails at once with usage `prompt.answer_rejected` (exit 2), naming the prompt but never the value or the rule text (a misordered pipe can put a key there; review-2026-12-11-2 R1). The same applies to every piped select and yes/no prompt.
 2. All checks that do not need the key run first: name, address, case-insensitive duplicate, file readable. Any failure → the env-profiles error for it; the key is never asked (spec AC-01).
 3. Key step, always shown:
    - input is a terminal → hidden prompt "API key (from XME Admin UI)", nothing echoed;
@@ -71,6 +71,7 @@ The key never appears in the diagnostic line.
 | Added with a key (interactive) | 0 | `profile.key_not_saved` if `--api-key` was given; existing warnings unchanged | AC-01, AC-15 |
 | Added without a key (flags-only) | 0 | `profile.key_not_saved` if `--api-key` was given | AC-03, AC-15 |
 | Key rejected | — | not an outcome: asked again | AC-02 |
+| Piped name / address answer rejected | 2 | `prompt.answer_rejected` (usage) | AC-01, AC-09 |
 | Aborted / end of input at key step | 1 | none (untyped) | AC-01 |
 | Other outcomes | as env-profiles §3.1 | | |
 
@@ -157,6 +158,7 @@ Added:
 |---|---|---|---|---|
 | `auth.key_missing` | `auth` | 3 | a command that calls the environment (step 4 on) has no key: no flag, no stored key, no `XME_API_KEY`. Message names the profile and lists: re-add the profile with `--interactive`, `--api-key`, `XME_API_KEY` | AC-07 |
 | `auth.key_invalid` | `auth` | 3 | same, and the profile's stored key is invalid. Message names the profile, says the stored key is invalid, lists: re-add the profile with `--interactive`, or `--api-key` | AC-14 |
+| `prompt.answer_rejected` | `usage` | 2 | a piped (non-terminal) text, select or yes/no answer fails its check. Message names the prompt and never quotes the value or the rule (review-2026-12-11-2 R1) | AC-01, AC-09 |
 
 Removed: `env.api_key_unused`, `profile.credentials_not_discarded`.
 

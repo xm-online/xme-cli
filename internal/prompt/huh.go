@@ -38,9 +38,10 @@ func (h *Huh) run(f huh.Field) error {
 }
 
 // Text asks for free text; huh re-asks with the validation message while validate rejects.
+// Piped input: one line, a rejection fails with ErrRejected.
 func (h *Huh) Text(title string, validate func(string) error) (string, error) {
 	if !isTerminal(h.streams.In) {
-		return h.pipedLine(validate)
+		return h.pipedOnce(title, validate)
 	}
 	var v string
 	in := huh.NewInput().Title(title).Value(&v)
@@ -59,11 +60,11 @@ func (h *Huh) Select(title string, options []string) (string, error) {
 		return "", errors.New("prompt: no options to select from")
 	}
 	if !isTerminal(h.streams.In) {
-		return h.pipedLine(func(s string) error {
+		return h.pipedOnce(title, func(s string) error {
 			if slices.Contains(options, s) {
 				return nil
 			}
-			return fmt.Errorf("answer must be one of: %s", strings.Join(options, ", "))
+			return errors.New("not an option")
 		})
 	}
 	var v string
@@ -77,7 +78,7 @@ func (h *Huh) Select(title string, options []string) (string, error) {
 // Confirm asks a yes/no question.
 func (h *Huh) Confirm(title string) (bool, error) {
 	if !isTerminal(h.streams.In) {
-		a, err := h.pipedLine(func(s string) error {
+		a, err := h.pipedOnce(title, func(s string) error {
 			switch strings.ToLower(s) {
 			case "y", "yes", "n", "no":
 				return nil
@@ -114,8 +115,25 @@ func (h *Huh) Secret(title string, validate func(string) error) (string, error) 
 	return h.pipedLine(validate)
 }
 
+// pipedOnce reads one line from a non-terminal In; a rejection fails with ErrRejected naming
+// title only. Nothing read is echoed or quoted. End of input aborts.
+func (h *Huh) pipedOnce(title string, validate func(string) error) (string, error) {
+	line, ok, err := readLine(h.streams.In)
+	if err != nil {
+		return "", fmt.Errorf("prompt: %w", err)
+	}
+	if !ok {
+		return "", ErrAborted
+	}
+	if validate != nil && validate(line) != nil {
+		return "", rejected(title)
+	}
+	return line, nil
+}
+
 // pipedLine reads one line at a time from a non-terminal In until validate (may be nil)
-// accepts one; a rejection is printed to ErrOut. Nothing read is echoed. End of input aborts.
+// accepts one; a rejection is printed to ErrOut and the next line is read. Used for Secret
+// only, whose validator never quotes the value. End of input aborts.
 func (h *Huh) pipedLine(validate func(string) error) (string, error) {
 	for {
 		line, ok, err := readLine(h.streams.In)
