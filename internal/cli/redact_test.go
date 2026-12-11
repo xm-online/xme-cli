@@ -157,3 +157,26 @@ func TestExecuteAdHocDoesNotReadProfileFile(t *testing.T) {
 	}
 	assertRedacted(t, stderr, redactFlagKey, redactEnvKey)
 }
+
+func TestExecuteRedactsKeysInJSONWarnings(t *testing.T) {
+	stdout, stderr, err := runExecute(t, t.TempDir(), nil,
+		"-o", "json", "--base-url", "http://"+redactFlagKey+".example.test", "--api-key", redactFlagKey, "profile", "resolve")
+	if err != nil {
+		t.Fatalf("resolve failed: %v\n%s", err, stderr)
+	}
+	if !strings.Contains(stdout, `"warnings"`) {
+		t.Fatalf("expected a warnings array on stdout: %s", stdout)
+	}
+	assertRedacted(t, stdout, redactFlagKey)
+}
+
+func TestExecuteBlankEnvKeyKeepsSpaces(t *testing.T) {
+	env := map[string]string{"XME_API_KEY": "   "}
+	_, stderr, err := runExecute(t, t.TempDir(), env, "no such command")
+	if err == nil {
+		t.Fatal("want an error")
+	}
+	if strings.Contains(stderr, "[redacted]") {
+		t.Fatalf("blank key was redacted: %q", stderr)
+	}
+}

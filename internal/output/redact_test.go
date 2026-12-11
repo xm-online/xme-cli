@@ -23,6 +23,9 @@ func TestRedactorRedact(t *testing.T) {
 		{"substring key longest first", []string{"kq83mzv1wx", "kq83mzv1wxZZQQ"}, "got kq83mzv1wxZZQQ end", "got [redacted] end"},
 		{"substring key longest first, reverse add", []string{"kq83mzv1wxZZQQ", "kq83mzv1wx"}, "got kq83mzv1wxZZQQ end", "got [redacted] end"},
 		{"key with inner space (invalid stored key)", []string{"ab cd efgh1"}, `key "ab cd efgh1" rejected`, `key "[redacted]" rejected`},
+		{"blank key ignored", []string{"   ", "\t"}, "a b  c\td", "a b  c\td"},
+		{"key inside the mark", []string{"dact", "kq83mzv1wx"}, "kq83mzv1wx dact", "[redacted] [redacted]"},
+		{"key red inside the mark", []string{"red", "kq83mzv1wx"}, "kq83mzv1wx red", "[redacted] [redacted]"},
 		{"partial echo not removed", []string{"kq83mzv1wx"}, "kq83mz", "kq83mz"},
 	}
 	for _, tt := range tests {

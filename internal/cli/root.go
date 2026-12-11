@@ -124,6 +124,10 @@ func Execute(ctx context.Context, args []string, deps Deps) error {
 	// would hide them, and huh needs the real terminal file.
 	errOut := red.Writer(deps.Streams.ErrOut)
 	deps.Streams.ErrOut = errOut
+	// Stdout is redacted too: JSON results carry warnings that can quote a key. Data never
+	// holds a full key (only its last 4 characters), so nothing legitimate is lost.
+	out := red.Writer(deps.Streams.Out)
+	deps.Streams.Out = out
 	deps.onLoad = func(f *config.File) {
 		for _, k := range f.RawKeys() {
 			red.Add(k)
@@ -144,6 +148,7 @@ func Execute(ctx context.Context, args []string, deps Deps) error {
 		shown := errors.New(red.Redact(err.Error()))
 		output.Error(errOut, g.Format(), clierr.Kind(err), clierr.Reason(err), shown)
 	}
+	_ = out.Flush()
 	_ = errOut.Flush()
 	return err
 }

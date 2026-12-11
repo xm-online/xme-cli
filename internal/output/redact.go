@@ -16,14 +16,15 @@ const RedactedMark = "[redacted]"
 type Redactor struct {
 	mu   sync.Mutex
 	keys []string // longest first
+	repl *strings.Replacer
 }
 
 // NewRedactor returns a redactor that knows no key yet.
 func NewRedactor() *Redactor { return &Redactor{} }
 
-// Add registers a key value. Empty values and values already known are ignored.
+// Add registers a key value. Empty or blank values and values already known are ignored.
 func (r *Redactor) Add(key string) {
-	if key == "" {
+	if strings.TrimSpace(key) == "" {
 		return
 	}
 	r.mu.Lock()
@@ -35,17 +36,23 @@ func (r *Redactor) Add(key string) {
 	}
 	r.keys = append(r.keys, key)
 	sort.SliceStable(r.keys, func(i, j int) bool { return len(r.keys[i]) > len(r.keys[j]) })
+	pairs := make([]string, 0, 2*len(r.keys))
+	for _, k := range r.keys {
+		pairs = append(pairs, k, RedactedMark)
+	}
+	r.repl = strings.NewReplacer(pairs...)
 }
 
 // Redact replaces every known key in s with [redacted], longest keys first.
 func (r *Redactor) Redact(s string) string {
 	r.mu.Lock()
-	keys := append([]string(nil), r.keys...)
+	repl := r.repl
 	r.mu.Unlock()
-	for _, k := range keys {
-		s = strings.ReplaceAll(s, k, RedactedMark)
+	if repl == nil {
+		return s
 	}
-	return s
+	// One pass: a replaced mark is never scanned again.
+	return repl.Replace(s)
 }
 
 // LineWriter redacts line by line: text is held until its newline (or Flush) so a key split
