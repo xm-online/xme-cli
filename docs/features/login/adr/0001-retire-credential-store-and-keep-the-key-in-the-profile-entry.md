@@ -42,7 +42,7 @@ env-profiles ADR-0002 defined `CredentialStore {Has, Discard}` in `internal/conf
 - If an OS keychain is reintroduced later, a store interface must be added again
 
 **Neutral**
-- `Identity` stays (resolve output and binding comparison use it); the dry-run JSON field `credentials_stored` keeps its name, now backed by the entry
+- `Identity` stays (resolve output uses it); the dry-run JSON field `credentials_stored` keeps its name, now backed by the entry
 - Breaking for the shipped contract: `profile.credentials_not_discarded` disappears (accepted in spec §1)
 
 ## Links
@@ -50,4 +50,4 @@ env-profiles ADR-0002 defined `CredentialStore {Has, Discard}` in `internal/conf
 - Spec: [[../spec.md]] §1 decision 2, AC-10, §8
 - SAD: [[../sad.md]] §4, §5
 - Supersedes: env-profiles [[../../env-profiles/adr/0002-define-credential-store-contract-in-config-with-no-op-until-login]]
-- Related ADR: [[0002-record-the-key-binding-as-plain-name-and-address-fields]]
+- Related ADR: [[0002-keep-the-stored-key-in-the-entry-without-a-binding-record]]

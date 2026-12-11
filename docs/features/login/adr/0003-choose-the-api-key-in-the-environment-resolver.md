@@ -9,7 +9,7 @@ ticket: ""
 
 # 0003 — Choose the API key in the environment resolver
 
-- **Status:** Accepted
+- **Status:** Accepted (amended 2026-12-11 after the spec revision: key state stored / invalid / none, `auth.key_invalid` replaces `auth.key_unbound`, per-run keys used as given)
 - **Date:** 2026-12-11
 - **Deciders:** CLI lead, during the design walk
 
@@ -25,12 +25,12 @@ Every environment-targeting command needs one key chosen in the order key flag >
 
 ## Considered options
 
-1. **Extend `config.Resolver`** — `Resolve()` returns the environment with `APIKey`, `KeySource` (flag / stored / env / none) and `KeyState` (stored / unbound / none); `env.api_key_unused` removed.
+1. **Extend `config.Resolver`** — `Resolve()` returns the environment with `APIKey`, `KeySource` (flag / stored / env / none) and `KeyState` (stored / invalid / none); `env.api_key_unused` removed.
 2. **Separate key resolver in `internal/auth`** — `config.Resolver` returns the environment; `auth.KeyResolver` picks the key from flag, entry and env var.
 
 ## Decision outcome
 
-**Chosen:** Option 1. The resolver already reads the flag, the env var and the winning entry, so precedence stays in one package and `ResolveTarget` stays the single call. A helper `RequireKey(env)` in `internal/cli` turns "no usable key" into an Auth error (`auth.key_missing` / `auth.key_unbound`) for commands that call the environment; commands that do not call it keep working (AC-07).
+**Chosen:** Option 1. The resolver already reads the flag, the env var and the winning entry, so precedence stays in one package and `ResolveTarget` stays the single call. A helper `RequireKey(env)` in `internal/cli` turns "no usable key" into an Auth error (`auth.key_missing` / `auth.key_invalid`) for commands that call the environment; commands that do not call it keep working (AC-07). An invalid stored key is not presented and the env var does not fill in; the key flag still wins (AC-14). Per-run keys from the flag or the env var are used as given, without the key rules (AC-05, AC-06).
 
 ## Consequences
 
@@ -46,6 +46,6 @@ Every environment-targeting command needs one key chosen in the order key flag >
 
 ## Links
 
-- Spec: [[../spec.md]] §1 decision 4, AC-04 to AC-08, AC-13
+- Spec: [[../spec.md]] §1 decision 4, AC-04 to AC-08, AC-13, AC-14
 - SAD: [[../sad.md]] §4, §6 flow 1, §8
-- Related ADR: env-profiles [[../../env-profiles/adr/0001-resolve-environment-lazily-through-an-injected-resolver]], [[0002-record-the-key-binding-as-plain-name-and-address-fields]]
+- Related ADR: env-profiles [[../../env-profiles/adr/0001-resolve-environment-lazily-through-an-injected-resolver]], [[0002-keep-the-stored-key-in-the-entry-without-a-binding-record]]

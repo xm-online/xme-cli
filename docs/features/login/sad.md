@@ -13,12 +13,12 @@ target_surfaces: [cli]  # filled in §4 — subset of: backend-service | web-fro
 
 ## 1. Introduction and goals
 
-**Intent.** Let a saved profile carry its own API key. An Engineer saves the key once, at the hidden prompt that ends interactive profile add; the key is stored in the profile entry in `~/.xme-cli/config.yaml`, bound to the profile name and normalized address it was saved for. Every environment-targeting command gets its key from one place, the environment resolver, in the order key flag > stored key > `XME_API_KEY`. AI agents and CI pipelines keep authenticating without prompts, through a prepared profile or a per-run key. No password login, tokens or OS secret store (spec §3).
+**Intent.** Let a saved profile carry its own API key. An Engineer saves the key once, at the hidden prompt that ends interactive profile add (or pipes it in from a script); the key is stored in the profile entry in `~/.xme-cli/config.yaml` next to the name, address and creation date, and moves with the entry. Every environment-targeting command gets its key from one place, the environment resolver, in the order key flag > stored key > `XME_API_KEY`. AI agents and CI pipelines keep authenticating without prompts, through a prepared profile or a per-run key. No password login, tokens or OS secret store (spec §3).
 
 **Top-3 quality goals (1-liners; full scenarios in §10):**
 
 1. **No key leakage:** no output, error or diagnostic shows a key beyond the last-4 tail in list, show and resolve data.
-2. **Right key, right environment:** a stored key is presented only for the profile name and address it was saved for; it beats an exported environment variable.
+2. **Right key for the profile:** a stored key beats an exported environment variable, an invalid stored key is never presented, and the key flag always wins.
 3. **Compatibility and protection:** env-profiles v1 files load unchanged, a file with keys still loads in the shipped release, and the file stays owner-only with 0 leftover temporary files.
 
 **Stakeholders.**
@@ -29,7 +29,7 @@ target_surfaces: [cli]  # filled in §4 — subset of: backend-service | web-fro
 | AI agent | Key source and state visible in machine-readable resolve output; per-run key | No |
 | CI pipeline | Per-run key by flag or environment variable, reliable auth exit code | No |
 | Engineer building later command groups (tenants, step 4) | One resolver that hands over the key with the environment | No |
-| Security Lead | Secrets in a plain file, binding, redaction (spec §6.1: review required) | Yes |
+| Security Lead | Secrets in a plain file, no binding (residual misdirection risk), redaction (spec §6.1: review required) | Yes |
 | Tech Lead | SAD approval | Yes |
 
 <!-- Decision overrides (¶4) — populated by the critic resolution loop, empty otherwise. -->
@@ -48,7 +48,7 @@ target_surfaces: [cli]  # filled in §4 — subset of: backend-service | web-fro
 
 **Conventions.**
 - [CLAUDE.md](../../../CLAUDE.md): one options struct + `run<Cmd>(deps, opts)`, `--interactive` fills the same struct, typed `clierr` errors, `--output table|json`, data on stdout, diagnostics on stderr, testscript end-to-end tests
-- Spec §1 decision 3 is an explicit exception: the key is filled only by the interactive prompt, never by a flag
+- Spec §1 decision 3 is an explicit exception: the key is filled only by the interactive prompt (typed or piped), never by a flag
 - CLAUDE.md "Local state" ("the key is never stored") and root [ADR-0004](../../adr/0004-profiles-file-and-os-keychain.md) (keychain, "secrets never stored in plain config files") are reversed by this feature and must be updated in the same change
 
 **Regulatory / external.**
@@ -57,7 +57,7 @@ target_surfaces: [cli]  # filled in §4 — subset of: backend-service | web-fro
 
 ## 3. Context and scope
 
-xme runs on engineer laptops, in agent sandboxes and on CI runners. This feature makes no network calls: it stores keys and chooses which key later commands present to which environment. The trust boundary is the local user account: the profile file and environment variables are trusted for ownership but validated (key rules, binding, format version); the environment gateway is outside the boundary and its responses may echo a key back.
+xme runs on engineer laptops, in agent sandboxes and on CI runners. This feature makes no network calls: it stores keys and chooses which key later commands present to which environment. The trust boundary is the local user account: the profile file and environment variables are trusted for ownership but validated (key rules, format version); the environment gateway is outside the boundary and its responses may echo a key back.
 
 <!-- brownfield: scanned af90ec8 (explorer). env-profiles shipped: internal/config (file, profile rules, ProfileStore, Resolver, Identity, CredentialStore no-op), internal/cli/profile (add/list/show/use/remove/resolve), internal/prompt (Text/Select/Confirm, no hidden input), internal/output (JSON, warnings, error renderer), internal/auth empty, internal/api generated tenant client with request editors and no caller. architecture-map.md is stale (greenfield-bootstrap, reflects c87e8a9) — run /sdd:survey to refresh. -->
 
@@ -65,11 +65,11 @@ xme runs on engineer laptops, in agent sandboxes and on CI runners. This feature
 
 | Actor or system | Type | Interaction |
 |---|---|---|
-| Engineer | Person | Adds profiles with a key at the hidden prompt, removes them, lists keys by tail |
+| Engineer | Person | Adds profiles with a key at the hidden prompt or piped from a script, removes them, lists keys by tail |
 | AI agent | Person (automated) | Targets profiles, passes a per-run key, reads key source and state |
 | CI pipeline | Person (automated) | Passes a per-run key by `--api-key` or `XME_API_KEY` |
 | XME Admin UI | System (external) | Issues the API keys an Engineer pastes; never called by the CLI |
-| Local profile file `~/.xme-cli/config.yaml` | Local store | Now also holds stored keys and their binding |
+| Local profile file `~/.xme-cli/config.yaml` | Local store | Now also holds stored keys and creation dates |
 | Process environment | Local input | `XME_API_KEY` fills in for profiles without a stored key |
 | XME environment gateway | System (internal) | Not called by this feature; step 4 presents the chosen key to it |
 
@@ -102,7 +102,7 @@ Summary: three roles drive the CLI. The Engineer copies keys from the XME Admin 
 **Top strategic choices:**
 
 1. **Key lives in the profile entry; the credential-store seam is retired** — the entry holds the key, so removing the entry removes the key in the same atomic write and no separate store exists to fail. env-profiles ADR-0002's `CredentialStore`, its no-op and the "credentials not discarded" branch are deleted; dry-run reads the entry. → [ADR-0001](./adr/0001-retire-credential-store-and-keep-the-key-in-the-profile-entry.md)
-2. **Binding as plain name and address fields** — interactive add writes the key and a readable record of the profile name and normalized address it was saved for; on load the record is compared with the entry (name ignoring case, address normalized). A mismatch or a missing record makes the key unbound. Guards against accidental copies, renames and edits, not tampering (spec §6.1). → [ADR-0002](./adr/0002-record-the-key-binding-as-plain-name-and-address-fields.md)
+2. **The key belongs to its entry, no binding** — the entry holds `name`, `base_url`, `api_key`, `create_date`; the key moves with the entry on rename, copy or address edit. Validity is the key rules only: blank → none, breaking the rules → invalid (that profile only). The misdirection risk is documented, not mitigated (spec §3, §6.1). → [ADR-0002](./adr/0002-keep-the-stored-key-in-the-entry-without-a-binding-record.md)
 3. **The environment resolver chooses the key** — `config.Resolver` returns the environment with the key, its source and its state, in the order flag > stored > `XME_API_KEY`. `ResolveTarget` stays the single entry point (spec AC-13); `env.api_key_unused` is removed. → [ADR-0003](./adr/0003-choose-the-api-key-in-the-environment-resolver.md)
 
 ## 5. Building block view
@@ -114,22 +114,24 @@ Layering stays as in env-profiles (root ADR-0002): Cobra commands in `internal/c
 ```
 internal/
 ├── config/
-│   ├── file.go         Profile gains APIKey + APIKeySavedFor{Name, Address} (optional, v1); load checks key rules per profile;
+│   ├── file.go         Profile gains APIKey + CreateDate (optional, v1, unknown keys still kept); load checks key rules per profile;
 │   │                   parse errors report line, profile and rule, never the parser's text
-│   ├── key.go          (new) key rules (one unbroken line, trim), KeyState stored|unbound|none + reason, Tail() last 4 (none if ≤ 8)
+│   ├── key.go          (new) key rules for stored keys (one unbroken line, trim), KeyState stored|invalid|none, Tail() last 4 (none if ≤ 8, any source)
 │   ├── resolve.go      Environment gains KeySource flag|stored|env|none, KeyState; order flag > stored > env; api_key_unused removed
-│   ├── store.go        Add(profile, key) writes key + binding; Remove drops the entry (key with it); dry-run reports stored key
+│   ├── store.go        Add(profile, key) writes key + create_date from Deps.Now (RFC 3339 UTC); Remove drops the entry (key with it);
+│   │                   dry-run reports stored key
 │   └── identity.go     CredentialStore + NoopCredentialStore deleted (Identity kept)
 ├── cli/
-│   ├── root.go         Deps.Creds removed; redactor built from the keys known in this run; --api-key help: env var for profiles
+│   ├── root.go         Deps.Creds removed, Deps.Now added; redactor built from all keys known in this run (flag, env, every stored key); --api-key help: env var for profiles
 │   │                   without a stored key, the flag as the only way to override a stored key (spec §6.1)
-│   ├── envtarget.go    ResolveTarget unchanged; RequireKey(env) → clierr.Auth (auth.key_missing | auth.key_unbound) for callers of the environment
-│   └── profile/        add: hidden key prompt under --interactive, profile.key_not_saved warning on --api-key;
+│   ├── envtarget.go    ResolveTarget unchanged; RequireKey(env) → clierr.Auth (auth.key_missing | auth.key_invalid) for callers of the environment
+│   └── profile/        add: all checks, then key prompt under --interactive; profile.key_not_saved warning on --api-key (any mode);
 │                       list/show/resolve: key object; remove: dry-run key line from the entry
 ├── output/
 │   └── redact.go       (new) removes known key values from error and warning text before printing
 └── prompt/
-    └── prompt.go       Prompter gains Secret(title, validate) (huh password echo mode); Fake gets scripted secrets
+    └── prompt.go       Prompter gains Secret(title, validate): hidden huh prompt on a terminal, one line read from input otherwise
+                        (empty input = abort); Fake gets scripted secrets
 ```
 
 **C4 Container (L2):**
@@ -143,7 +145,7 @@ C4Container
 
     Container_Boundary(host, "User machine") {
         Container(cli, "xme CLI", "Go, Cobra, single binary", "Commands, key prompt, resolver choosing key and environment, redactor")
-        ContainerDb(file, "Saved profiles", "YAML file ~/.xme-cli/config.yaml, 0600", "Profiles, current pointer, stored keys with binding")
+        ContainerDb(file, "Saved profiles", "YAML file ~/.xme-cli/config.yaml, 0600", "Profiles, current pointer, stored keys, creation dates")
     }
 
     System_Ext(gateway, "XME environment gateway", "Receives the chosen key from step 4")
@@ -154,7 +156,7 @@ C4Container
     Rel(cli, gateway, "step 4 presents the chosen key", "HTTPS or HTTP")
 ```
 
-Summary: still one `xme CLI` container (the `cli` surface) and one file. The file now holds keys and their binding; inside the CLI the resolver picks the key, the add command prompts for it, and a redactor cleans everything printed on error paths.
+Summary: still one `xme CLI` container (the `cli` surface) and one file. The file now holds keys and creation dates; inside the CLI the resolver picks the key, the add command prompts for it, and a redactor cleans everything printed on error paths.
 
 ## 6. Runtime view
 
@@ -169,31 +171,31 @@ sequenceDiagram
     Caller->>CLI: runs a command (flags, env vars)
     CLI->>Resolver: resolve target
     Resolver->>File: load winning saved profile (skipped for ad-hoc)
-    File-->>Resolver: entry with key and binding, or no key (a blank key counts as no key)
+    File-->>Resolver: entry with key state (Flow 6)
     alt ad-hoc target with no key flag and no env var
         Resolver-->>CLI: usage error, missing API key for ad-hoc target
         CLI-->>Caller: usage error naming the ways to pass a key
     else key flag given
-        Resolver-->>CLI: environment, key from flag, source flag
-    else stored key and binding matches name and address
+        Resolver-->>CLI: environment, key from flag as given, source flag
+    else stored key valid
         Resolver-->>CLI: environment, stored key, source stored
-    else stored key unbound (renamed, copied, address edited, no record, invalid)
-        Resolver-->>CLI: environment, no key, source none, state unbound with reason
+    else stored key invalid
+        Resolver-->>CLI: environment, no key, source none, state invalid
     else no stored key and env var set
-        Resolver-->>CLI: environment, key from env var, source env
+        Resolver-->>CLI: environment, key from env var as given, source env
     else no key anywhere
         Resolver-->>CLI: environment, no key, source none, state none
     end
-    alt command calls the environment and no stored or per-run key
+    alt command calls the environment and no key at all
         CLI-->>Caller: auth error naming the profile and the three ways to provide a key
-    else command calls the environment and stored key unbound
-        CLI-->>Caller: auth error naming the profile, the name or address reason, and re-add with key
+    else command calls the environment and stored key invalid
+        CLI-->>Caller: auth error naming the profile, saying the stored key is invalid, remedies re-add or key flag
     else key usable or command does not call the environment
         CLI-->>Caller: command output (resolve shows source, state, tail of chosen key)
     end
 ```
 
-Summary: an ad-hoc target without a key still fails at resolve time as a usage error, as in env-profiles. For a saved profile the resolver picks the key in the fixed order. A key flag always wins. A blank stored key counts as no key. A stored key is used only when its binding matches; an unbound stored key blocks the environment variable and yields no key. The environment variable fills in only for a profile with no stored key. A command that calls the environment without a usable key fails as an auth error: a missing key lists the three ways to provide one, an unbound key says which part of the binding changed and asks to re-add the profile. Commands that do not call the environment still work.
+Summary: an ad-hoc target without a key still fails at resolve time as a usage error, as in env-profiles. For a saved profile the resolver picks the key in the fixed order. A key flag always wins, also over an invalid stored key. A valid stored key beats the environment variable; an invalid one is not presented and the environment variable does not fill in. The environment variable fills in only for a profile with no stored key. Per-run keys are used as given. A command that calls the environment without a usable key fails as an auth error: a missing key lists the three ways to provide one, an invalid key says so and offers re-adding the profile or the key flag. Commands that do not call the environment still work.
 
 **Critical flow 2: save a key when adding a profile interactively**
 
@@ -204,24 +206,30 @@ sequenceDiagram
     participant Prompt as xme CLI: prompter
     participant Store as xme CLI: profile store
     participant File as Saved profiles
-    Engineer->>CLI: profile add --interactive
+    Engineer->>CLI: profile add --interactive (key typed, or piped on input)
     CLI->>Prompt: name and address (unless given)
     Prompt-->>CLI: name, address
-    loop until the key passes the key rules
-        CLI->>Prompt: hidden key prompt
-        Prompt-->>CLI: key (trimmed), or abort
-    end
-    alt aborted
-        CLI-->>Engineer: nothing saved
-    else key accepted
-        CLI->>Store: add profile with key
-        Store->>File: write entry with key and binding (name, normalized address), atomic, 0600
-        Store-->>CLI: added
-        CLI-->>Engineer: added with a key stored, key never shown
+    CLI->>Store: check name, address, duplicate name, file readable
+    alt any check fails
+        Store-->>CLI: rejection as in env-profiles
+        CLI-->>Engineer: error, no key asked, nothing saved
+    else checks pass
+        loop until the key passes the key rules
+            CLI->>Prompt: key (hidden prompt on a terminal, one line from input otherwise)
+            Prompt-->>CLI: key (trimmed), or abort or empty input
+        end
+        alt aborted or empty input
+            CLI-->>Engineer: nothing saved
+        else key accepted
+            CLI->>Store: add profile with key
+            Store->>File: write entry name, address, key, creation date (UTC), atomic, 0600
+            Store-->>CLI: added
+            CLI-->>Engineer: added with a key stored, key never shown, warning if a key flag was also given
+        end
     end
 ```
 
-Summary: interactive add always ends with the hidden key prompt, repeated until the key is one unbroken line. Aborting saves nothing. The store writes the key with its binding atomically, and the confirmation never shows the key.
+Summary: interactive add first runs every check that does not need the key, so no key is asked for an add that cannot succeed. The key is then read at the hidden prompt, or as one line from input when a script pipes it in, and asked again until it is one unbroken line. Aborting or empty input saves nothing. The store writes the entry with the key and the creation date atomically; a key flag given alongside is ignored with the "keys are saved only in interactive mode" warning.
 
 ### Flow 3: add a profile in flags-only mode (US-01, AC-03)
 
@@ -240,7 +248,7 @@ sequenceDiagram
         Service-->>Client: rejection as in env-profiles
         Client-->>Caller: error, nothing saved
     else valid
-        Note over Service,Store: persists profile without key, atomic replace
+        Note over Service,Store: persists profile without key, with creation date, atomic replace
         Service->>Store: write profiles
         Service-->>Client: added
         alt key flag was given
@@ -266,20 +274,20 @@ sequenceDiagram
         Caller->>Client: list profiles, or show one by name
         Client->>Service: read profiles
         Service->>Store: load profiles
-        Store-->>Service: entries with key and binding
-        Service->>Service: derive key state per profile (binding check, Flow 6)
-        Service-->>Client: names, addresses, key state, tail if stored and longer than 8, unbound reason
+        Store-->>Service: entries with key
+        Service->>Service: derive key state per profile (Flow 6)
+        Service-->>Client: names, addresses, key state, tail if stored and longer than 8
         Client-->>Caller: table or machine-readable output, no other key characters
     else resolve
         Caller->>Client: resolve, with any flags and env vars
         Client->>Service: resolve target (Flow 1)
         Service-->>Client: environment, key source, key state, chosen key
         Client->>Client: compute tail of the chosen key
-        Client-->>Caller: identity, address, source, state, tail, an unbound key gives source none and succeeds
+        Client-->>Caller: identity, address, source, state, tail (none if 8 or fewer), invalid key gives source none and succeeds
     end
 ```
 
-Summary: list and show load the file, derive each profile's key state through the binding check, and print stored, unbound (with its reason) or none, with the last 4 characters only for a stored key longer than 8 characters. Resolve runs the same resolver as every command and shows the key source, the state and the tail of whichever key was chosen; a profile with an unbound key resolves successfully with source none.
+Summary: list and show load the file, derive each profile's key state and print stored, invalid or none, with the last 4 characters only for a stored key longer than 8 characters. The creation date is not shown. Resolve runs the same resolver as every command and shows the key source, the state and the tail of whichever key was chosen (same 8-character threshold for every source; an ad-hoc target's state is none); a profile with an invalid key and no key flag resolves successfully with source none.
 
 ### Flow 5: remove a profile with a stored key (US-05, AC-10)
 
@@ -310,31 +318,26 @@ sequenceDiagram
 
 Summary: removing a profile rewrites the file without its entry, so the key goes in the same atomic write and no temporary copy is left. The dry run reads the entry, reports that a stored key would be removed and changes nothing. There is no separate credential store and no "not discarded" failure branch (ADR-0001).
 
-### Flow 6: binding check of a stored key (US-06, AC-11, AC-12)
+### Flow 6: key state of a stored key (US-02, AC-14, AC-15)
 
 ```mermaid
 sequenceDiagram
     participant Service as <service>
     participant Store as <data-store>
-    Service->>Store: load winning profile entry
-    Store-->>Service: name, address, key, saved-for record
+    Service->>Store: load profile entry
+    Store-->>Service: name, address, key, creation date, other kept keys
     alt key blank or absent
         Service->>Service: state none, env var may fill in
-    else no saved-for record (written by hand)
-        Service->>Service: state unbound, reason no binding record
-    else key breaks the key rules
-        Service->>Service: state unbound, reason invalid key
-    else saved-for name differs ignoring letter case (rename or copy)
-        Service->>Service: state unbound, reason saved for a different name
-    else saved-for address differs after normalization (address edit or copy)
-        Service->>Service: state unbound, reason saved for a different address
-    else record matches (key text may have been replaced by hand)
-        Service->>Service: state stored, key usable
+    else key not text, or breaks the key rules after trimming
+        Service->>Service: state invalid for this profile only
+    else key passes the key rules
+        Service->>Service: state stored, trimmed key usable (also when replaced or added by hand)
     end
-    Note over Service: only the state and reason leave this step, never the key text
+    Note over Service: creation date missing or unreadable is ignored, never an error
+    Note over Service: only the state leaves this step, never the key text
 ```
 
-Summary: the binding check runs in memory on every load of an entry. A blank key means no key. A missing saved-for record, a key breaking the key rules, a different name (compared ignoring letter case) or a different normalized address make the key unbound, each with its own reason. A matching record keeps the key usable even when the key text was replaced by hand. Only the state and reason leave the check; other profiles are unaffected.
+Summary: the key state is derived in memory on every load. A blank or absent key means none. A key that is not text, or breaks the key rules after trimming, is invalid for that profile only, and the file still loads. Otherwise the trimmed key is stored and usable, whether the CLI saved it or it was replaced or added by hand. A missing or unreadable creation date is ignored.
 
 ### Cross-cutting: redaction on error paths (US-04, AC-09)
 
@@ -370,25 +373,26 @@ Summary: file problems are reported by line, profile name and rule, never with t
 
 | User story | Flows |
 |---|---|
-| US-01 | Flow 2, Flow 3 |
-| US-02 | Flow 1 |
+| US-01 | Flow 2, Flow 3, Flow 6 (creation date) |
+| US-02 | Flow 1, Flow 6 |
 | US-03 | Flow 1 |
 | US-04 | Flow 4, Cross-cutting: redaction |
 | US-05 | Flow 5 |
-| US-06 | Flow 6, Flow 1 (unbound branch) |
 
 | AC | Shown in |
 |---|---|
-| AC-01, AC-02 | Flow 2 (key prompt loop, abort branch) |
+| AC-01, AC-02 | Flow 2 (checks first, key prompt loop, piped input, abort branch) |
 | AC-03 | Flow 3 |
 | AC-04, AC-05, AC-06, AC-07 | Flow 1 (stored, flag, env var, no-key branches) |
 | AC-08 | Flow 4 |
 | AC-09 | Cross-cutting: redaction |
 | AC-10 | Flow 5 |
-| AC-11, AC-12 | Flow 6 (plus Flow 1 unbound branch) |
+| AC-11, AC-12 | Removed from the spec (binding dropped) |
+| AC-14 | Flow 6, Flow 1 (invalid branch) |
+| AC-15 | Flow 2 (write), Flow 6 (load), Flow 3 (flags-only write) |
 | AC-13 | Non-runtime: architectural rule (ADR-0003, single resolver through `ResolveTarget`), verified in review; Flow 1 is the shared path |
 
-**Flags for design:** flows 3 to 7 use the generic participants (`<client>` = command layer, `<service>` = resolver / profile store, `<data-store>` = saved profiles file, `<external-system>` = XME environment gateway). No new participants, no new ADR-worthy decisions. Data-model hint: the only persisted change is the optional key and saved-for fields on the profile entry (Flows 2, 3, 5); no index concept applies (small YAML file, whole-file load).
+**Flags for design:** flows 3 to 7 use the generic participants (`<client>` = command layer, `<service>` = resolver / profile store, `<data-store>` = saved profiles file, `<external-system>` = XME environment gateway). No new participants, no new ADR-worthy decisions. Data-model hint: the only persisted change is the optional `api_key` and `create_date` fields on the profile entry (Flows 2, 3, 5); no index concept applies (small YAML file, whole-file load).
 
 ## 7. Deployment view
 
@@ -398,13 +402,14 @@ Summary: file problems are reported by line, profile name and rule, never with t
 
 | Concept | Convention | Where defined |
 |---|---|---|
-| Errors and exit codes | No usable key when calling the environment → Auth (3): `auth.key_missing` names the profile and lists the three ways to provide a key (re-add interactively, key flag, env var); `auth.key_unbound` names the profile, says the key was saved for a different name or address (or has no binding record, or breaks the key rules) and tells the Engineer to re-add the profile with its key (spec AC-07, AC-11, AC-12); ad-hoc missing key stays Usage (2) `env.api_key_missing`; `env.api_key_unused` and `profile.credentials_not_discarded` removed | CLAUDE.md, here, ADR-0003 |
-| Secrets in output | `Environment.APIKey` never serialized or formatted; one redactor removes every full key value known in this run (flag, env var, stored) from error and warning text, including text echoed by the environment. Profile-file errors (unreadable, malformed, rejected) never embed the YAML parser's message, which can quote part of a value: they report the line, the profile name and the rule only, so a file that fails to parse cannot leak a key the run does not know (spec AC-09). The 6+ character substring scan of QG-1 is the test check over all of this | here |
-| Key tail | Last 4 characters in list, show and resolve data only; none for keys of 8 characters or fewer (spec AC-08) | `config/key.go` |
-| Key rules | A blank stored key counts as no key (state none, the env var fills in) before any rule applies; otherwise trim surrounding whitespace and reject any inner whitespace / control character (a stored key breaking these rules is unbound); allowed character set pending spec §8 (default printable ASCII) | spec AC-02, §8 |
-| Input modes | Key filled only by `Prompter.Secret` under `--interactive`; `--api-key` on add is never saved and yields warning `profile.key_not_saved` (exit 0) | spec AC-01, AC-03 |
-| Output contract | list/show/resolve gain a key object (state, tail, reason; resolve adds source); exact field names fixed at the `api` stage (contracts) | spec AC-08 |
-| File writes | Unchanged: temp file in `~/.xme-cli/`, fsync, rename; folder `0700`, file `0600`; v1 with optional key fields | env-profiles SAD §8 |
+| Errors and exit codes | No usable key when calling the environment → Auth (3): `auth.key_missing` names the profile and lists the three ways to provide a key (re-add interactively, key flag, env var); `auth.key_invalid` names the profile, says its stored key is invalid, and lists re-adding the profile or the key flag (spec AC-07, AC-14); ad-hoc missing key stays Usage (2) `env.api_key_missing`; `env.api_key_unused` and `profile.credentials_not_discarded` removed | CLAUDE.md, here, ADR-0003 |
+| Secrets in output | `Environment.APIKey` never serialized or formatted; one redactor removes every full key value known in this run (flag, env var, every stored key in the loaded file) from error and warning text, including text echoed by the environment. Profile-file errors (unreadable, malformed, rejected) never embed the YAML parser's message, which can quote part of a value: they report the line, the profile name and the rule only, so a file that fails to parse cannot leak a key the run does not know (spec AC-09). The 6+ character substring scan of QG-1 is the test check over all of this | here |
+| Key tail | Last 4 characters in list, show and resolve data only; none for keys of 8 characters or fewer, for every key source (spec AC-08) | `config/key.go` |
+| Key rules | Stored keys only: blank counts as no key (state none, the env var fills in); otherwise trim surrounding whitespace and reject any inner whitespace / control character (a stored key breaking these rules is invalid); per-run keys are used as given; allowed character set pending spec §8 (default printable ASCII) | spec AC-02, AC-05, AC-06, AC-14, §8 |
+| Input modes | Key filled only by `Prompter.Secret` under `--interactive` (hidden prompt on a terminal, one line from input otherwise, empty = abort), after all other add checks; `--api-key` on add is never saved and yields warning `profile.key_not_saved` (exit 0) in any mode | spec AC-01, AC-03 |
+| Output contract | list/show/resolve gain a key object (state, tail; resolve adds source); `create_date` appears in no output; exact field names fixed at the `api` stage (contracts) | spec AC-08, AC-15 |
+| File writes | Unchanged: temp file in `~/.xme-cli/`, fsync, rename; folder `0700`, file `0600`; v1 with optional `api_key` and `create_date`, unknown keys kept | env-profiles SAD §8 |
+| Clock | `create_date` from `Deps.Now`, written as RFC 3339 UTC; never back-filled | root ADR-0002 (no globals), here |
 | Key to gateway | Step 4 injects the chosen key through the generated client's request editor; header and scheme pending spec §8 | §11 |
 
 ## 9. Architecture decisions
@@ -412,7 +417,7 @@ Summary: file problems are reported by line, profile name and rule, never with t
 | # | Title | Status | Section |
 |---|---|---|---|
 | 0001 | Retire the credential store and keep the key in the profile entry | Accepted | §4 |
-| 0002 | Record the key binding as plain name and address fields | Accepted | §4 |
+| 0002 | Keep the stored key in the entry without a binding record | Accepted | §4 |
 | 0003 | Choose the API key in the environment resolver | Accepted | §4 |
 
 ADR files live under `docs/features/login/adr/NNNN-<title>.md`. Superseded elsewhere: env-profiles ADR-0002 (by 0001); root ADR-0004 keychain part and "secrets never stored in plain config files" (by spec §1 decision 2 and 0001).
@@ -424,14 +429,14 @@ ADR files live under `docs/features/login/adr/NNNN-<title>.md`. Superseded elsew
 - **Then:** 0 occurrences of a test key (or any 6+ character substring of it) in stdout or stderr across the whole profile and resolve test suite, all formats, all error paths; the only allowed key characters are the last-4 tail in list, show and resolve data output (AC-08).
 - **How verify:** test-suite key-leak scan in CI: a shared helper scans every testscript and unit-test output for the test key and its 6+ character substrings.
 
-**QG-2. Right key, right environment**
-- **When:** a stored key exists and `XME_API_KEY` is set, or the entry was renamed, copied or its address edited.
-- **Then:** the stored key beats the environment variable; an unbound key is never presented and the environment variable does not fill in; the key flag overrides both (spec AC-04, AC-05, AC-11, AC-12).
-- **How verify:** table-driven resolver tests over every combination of flag, stored key (bound, unbound by name, by address, by missing record, invalid) and env var; testscript for the auth error text.
+**QG-2. Right key for the profile**
+- **When:** a stored key exists and `XME_API_KEY` is set, a stored key is invalid, or a key flag is given.
+- **Then:** a valid stored key beats the environment variable; an invalid stored key is never presented and the environment variable does not fill in; the key flag overrides both (spec AC-04, AC-05, AC-14).
+- **How verify:** table-driven resolver tests over every combination of flag, stored key (valid, blank, invalid, non-text, hand-replaced) and env var; testscript for the auth error text.
 
 **QG-3. Compatibility and protection**
 - **When:** an env-profiles v1 file or a file with stored keys is loaded, saved, or a save is interrupted.
-- **Then:** 100% of env-profiles v1 fixture files load unchanged; the file stays at version 1, the key and its binding are optional fields; a file with stored keys loads with 0 errors in this release and in the shipped env-profiles release. Profile folder owner-only (`0700`), file and any temporary save file owner-only (`0600`) on 100% of runs; 0 leftover temporary files after an interrupted save is followed by any command.
+- **Then:** 100% of env-profiles v1 fixture files load unchanged; the file stays at version 1, the key and the creation date are optional fields; a file with stored keys loads with 0 errors in this release and in the shipped env-profiles release. Profile folder owner-only (`0700`), file and any temporary save file owner-only (`0600`) on 100% of runs; 0 leftover temporary files after an interrupted save is followed by any command.
 - **How verify:** fixture tests in CI (incl. a file with keys loaded by the env-profiles loader at its shipped tag); permission + crash-recovery tests in CI on 3 OS/arch targets.
 
 **QG-4. Overhead**
@@ -443,6 +448,8 @@ ADR files live under `docs/features/login/adr/NNNN-<title>.md`. Superseded elsew
 
 | Risk / debt | Severity | Mitigation | Owner |
 |---|---|---|---|
+| A copied profile block or a hand-edited address sends the stored key to another environment (no binding, ADR-0002) | High | Documented residual risk (spec §3, §6.1); key tails in list output reveal the same key on two profiles; flagged to the security review; any user report reopens the binding non-goal (spec §7) | Security Lead |
+| A script pipes a key into interactive add; the key may pass through scripts or their logs | Medium | Accepted (spec §3, clarify 2026-12-11); key never on a command line; documentation | CLI lead |
 | Keys in a plain file are read by people, backups, dotfile managers or AI coding agents | High | Owner-only permissions; documented residual risk (spec §3, §6.1); security review | Security Lead |
 | Windows has no POSIX modes; the file relies on the user-profile folder's default per-user access | Medium | Documented; permission tests skip Windows as in env-profiles | CLI lead |
 | Redactor misses a key in a new output path added later (step 4 and beyond) | Medium | Shared key-leak scan helper required in every command group's tests | CLI lead |
@@ -451,11 +458,12 @@ ADR files live under `docs/features/login/adr/NNNN-<title>.md`. Superseded elsew
 | Open architectural decision: request header and scheme for the API key, and key scope (environment, tenant or user) | Open question | Resolve before the step 4 (list tenants) spec; spec §8 row 1, default one header, one environment per key | CLI lead |
 | Open architectural decision: allowed key characters and tail counting | Open question | Resolve before `sdd:api login`; spec §8 (due was before design, carried: affects key rules only, not the architecture), default printable ASCII, tail in characters | CLI lead |
 | Open architectural decision: items carried from env-profiles (error-reason pin table, `env.api_key_unused` AC now reversed, missing tests for env-profiles AC-10/11/16/18) | Open question | Resolve in this feature's tasks, before `sdd:tasks login`; spec §8 row 5. Its T4-1 part (typed reason for a failed dry-run credentials check) no longer applies: ADR-0001 retires the credential store | CLI lead |
+| Open architectural decision: partial or truncated key echoes in environment responses | Open question | Resolve before the step 4 (list tenants) spec; spec §8, default only full key values removed | CLI lead |
+| Open architectural decision: `--api-key` on profile commands that target no environment | Open question | Resolve before `sdd:api login`; spec §8, default ignored silently | CLI lead |
 | Open architectural decision: recognizable key prefix for secret scanners | Open question | Resolve before `sdd:tasks login`; spec §8 row 2 (due was before design, carried: affects docs and scanning only, not the architecture) | CLI lead |
 
 **Accepted debt (acceptable in v1, plan to fix later):**
 - No rotate or remove-key command; a key changes by re-adding the profile or editing the key text (spec §3).
-- Binding is not tamper-proof; a hand-forged binding record is trusted (spec §6.1).
 - `internal/auth` stays an empty package until a non-key auth method is needed.
 
 ## 12. Glossary
@@ -463,9 +471,6 @@ ADR files live under `docs/features/login/adr/NNNN-<title>.md`. Superseded elsew
 | Term | Meaning |
 |---|---|
 | API key | Long-lived secret from the XME Admin UI that authenticates CLI calls (CONTEXT) |
-| Stored API key | Key saved on a saved profile through interactive add, bound to its name and normalized address (CONTEXT) |
-| Unbound key | A non-blank stored key whose binding record is missing or does not match the entry's name (ignoring case) or normalized address, or that breaks the key rules; never presented, and the env var does not fill in (spec AC-08, AC-11, AC-12; not yet in CONTEXT, run `/sdd:glossary login`) |
-| Key source | Where the chosen key came from: flag, stored, environment variable or none (not yet in CONTEXT, run `/sdd:glossary login`) |
-| Key state | stored, unbound or none (a blank stored key is none), as shown by list, show and resolve (not yet in CONTEXT, run `/sdd:glossary login`) |
-| Key tail | The last 4 characters of a key, shown only for keys longer than 8 characters (not yet in CONTEXT, run `/sdd:glossary login`) |
+| Stored API key, Invalid stored key, Key source, Key state, Creation date | As in CONTEXT |
+| Key tail | The last 4 characters of a key, shown only for keys longer than 8 characters, for every key source (not yet in CONTEXT, run `/sdd:glossary login`) |
 | Profile, Ad-hoc profile, Environment, Engineer, AI agent, CI pipeline | As in CONTEXT |
