@@ -5,10 +5,14 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"strings"
 	"sync"
 	"testing"
+	"time"
+
+	"go.yaml.in/yaml/v3"
 )
 
 // dirWith copies a fixture into a fresh dir as config.yaml and returns the dir.
@@ -350,4 +354,240 @@ func TestUnknownHomeIsRefusedNotWorkingDir(t *testing.T) {
 func lostWriteOK(err error) bool {
 	var ce *Error
 	return runtime.GOOS == "windows" && errors.As(err, &ce) && ce.Reason == ReasonFileWriteFailed
+}
+
+func profileByName(t *testing.T, f *File, name string) Profile {
+	t.Helper()
+	for _, p := range f.Profiles {
+		if p.Name == name {
+			return p
+		}
+	}
+	t.Fatalf("profile %q not in %+v", name, f.Profiles)
+	return Profile{}
+}
+
+// sharesSubstring reports whether msg holds any n-character substring of secret.
+func sharesSubstring(msg, secret string, n int) bool {
+	for i := 0; i+n <= len(secret); i++ {
+		if strings.Contains(msg, secret[i:i+n]) {
+			return true
+		}
+	}
+	return false
+}
+
+func TestLoadKeyStatePerProfile(t *testing.T) {
+	f, err := Load(dirWith(t, "v1-with-keys.yaml"))
+	if err != nil {
+		t.Fatalf("a bad key must never fail the file: %v", err)
+	}
+	if f.Version != 1 || len(f.Profiles) != 6 {
+		t.Fatalf("unexpected %+v", f)
+	}
+	tests := []struct {
+		name  string
+		key   string
+		state KeyState
+	}{
+		{"dev", "test-key-dev-0001", KeyStored},
+		{"blank", "", KeyNone},
+		{"spaced", "", KeyInvalid},
+		{"mapped", "", KeyInvalid},
+		{"listed", "", KeyInvalid},
+		{"bare", "", KeyNone},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			key, state := profileByName(t, f, tt.name).Key()
+			if key != tt.key || state != tt.state {
+				t.Errorf("Key() = %q, %q; want %q, %q", key, state, tt.key, tt.state)
+			}
+		})
+	}
+}
+
+func TestLoadHandEditedKeys(t *testing.T) {
+	f, err := Load(dirWith(t, "v1-hand-edited-key.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name  string
+		key   string
+		state KeyState
+	}{
+		{"dev", "test-key-replaced-by-hand", KeyStored}, // trimmed
+		{"prod", "test-key-added-by-hand", KeyStored},
+		{"qa", "", KeyInvalid},
+	}
+	for _, tt := range tests {
+		key, state := profileByName(t, f, tt.name).Key()
+		if key != tt.key || state != tt.state {
+			t.Errorf("%s: Key() = %q, %q; want %q, %q", tt.name, key, state, tt.key, tt.state)
+		}
+	}
+}
+
+func TestLoadCreateDate(t *testing.T) {
+	f, err := Load(dirWith(t, "v1-with-keys.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, ok := profileByName(t, f, "dev").CreatedAt()
+	want := time.Date(2026, 3, 1, 10, 0, 0, 0, time.UTC)
+	if !ok || !got.Equal(want) {
+		t.Errorf("dev CreatedAt = %v, %v; want %v", got, ok, want)
+	}
+	for _, name := range []string{"blank", "listed", "spaced", "bare"} { // unparsable, non-string, missing
+		if _, ok := profileByName(t, f, name).CreatedAt(); ok {
+			t.Errorf("%s: unparsable or missing create_date must be ignored", name)
+		}
+	}
+}
+
+func TestKeyAndDateRoundTripUnchanged(t *testing.T) {
+	dir := dirWith(t, "v1-with-keys.yaml")
+	f, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.Profiles = append(f.Profiles, Profile{Name: "qa", BaseURL: "https://qa.xme.example.test"})
+	if _, err := Save(dir, f); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(Path(dir))
+	var raw struct {
+		Profiles []map[string]any `yaml:"profiles"`
+	}
+	must(t, yaml.Unmarshal(b, &raw))
+	byName := map[string]map[string]any{}
+	for _, p := range raw.Profiles {
+		byName[p["name"].(string)] = p
+	}
+	checks := []struct {
+		name, field string
+		want        any
+	}{
+		{"dev", "api_key", "test-key-dev-0001"},
+		{"dev", "create_date", "2026-03-01T10:00:00Z"},
+		{"blank", "api_key", ""},
+		{"blank", "create_date", "yesterday"},
+		{"spaced", "api_key", "test-key with space"},
+		{"mapped", "api_key", map[string]any{"a": "b"}},
+		{"listed", "api_key", []any{"test-key-list-0002"}},
+		{"bare", "future_field", "hello"},
+	}
+	for _, c := range checks {
+		p, ok := byName[c.name]
+		if !ok {
+			t.Fatalf("profile %s lost:\n%s", c.name, b)
+		}
+		if got := p[c.field]; !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s.%s = %#v, want %#v", c.name, c.field, got, c.want)
+		}
+	}
+	if _, ok := byName["bare"]["api_key"]; ok {
+		t.Error("Save must not invent api_key for an entry without one")
+	}
+	if _, ok := byName["bare"]["create_date"]; ok {
+		t.Error("create_date must never be back-filled")
+	}
+	// The profile keeps its key state through the reload.
+	f2, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if k, s := profileByName(t, f2, "dev").Key(); k != "test-key-dev-0001" || s != KeyStored {
+		t.Errorf("after reload Key() = %q, %q", k, s)
+	}
+}
+
+// shippedProfile has the shape of the env-profiles release Profile: no key or date fields.
+type shippedProfile struct {
+	Name    string               `yaml:"name"`
+	BaseURL string               `yaml:"base_url"`
+	Extra   map[string]yaml.Node `yaml:",inline"`
+}
+
+type shippedFile struct {
+	Version  int                  `yaml:"version"`
+	Current  string               `yaml:"current,omitempty"`
+	Profiles []shippedProfile     `yaml:"profiles,omitempty"`
+	Extra    map[string]yaml.Node `yaml:",inline"`
+}
+
+func TestShippedShapeLoadsFileWithKeys(t *testing.T) {
+	src, err := os.ReadFile(filepath.Join("testdata", "config", "v1-with-keys.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var old shippedFile
+	if err := yaml.Unmarshal(src, &old); err != nil {
+		t.Fatalf("shipped release must load a file with keys: %v", err)
+	}
+	// Written by the shipped shape, then read by this release: the fields are kept.
+	out, err := yaml.Marshal(&old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	must(t, os.WriteFile(Path(dir), out, 0o600))
+	f, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if k, s := profileByName(t, f, "dev").Key(); k != "test-key-dev-0001" || s != KeyStored {
+		t.Errorf("Key() = %q, %q", k, s)
+	}
+	if _, s := profileByName(t, f, "mapped").Key(); s != KeyInvalid {
+		t.Errorf("mapped state = %q", s)
+	}
+	// And this release's Save is readable by the shipped shape with fields intact.
+	dir2 := t.TempDir()
+	if _, err := Save(dir2, f); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(Path(dir2))
+	var back shippedFile
+	if err := yaml.Unmarshal(b, &back); err != nil {
+		t.Fatalf("shipped shape cannot read the saved file: %v", err)
+	}
+	var dev shippedProfile
+	for _, p := range back.Profiles {
+		if p.Name == "dev" {
+			dev = p
+		}
+	}
+	if n, ok := dev.Extra["api_key"]; !ok || n.Value != "test-key-dev-0001" {
+		t.Errorf("api_key not kept: %+v", dev.Extra)
+	}
+	if n, ok := dev.Extra["create_date"]; !ok || n.Value != "2026-03-01T10:00:00Z" {
+		t.Errorf("create_date not kept: %+v", dev.Extra)
+	}
+}
+
+func TestFileErrorsNeverQuoteParserTextOrKey(t *testing.T) {
+	const secret = "test-key-leaky-0003"
+	for _, fx := range []string{"malformed-api-line.yaml", "malformed.yaml"} {
+		t.Run(fx, func(t *testing.T) {
+			dir := dirWith(t, fx)
+			_, err := Load(dir)
+			ce := wantReason(t, err, ReasonFileMalformed)
+			if !strings.Contains(ce.Msg, Path(dir)) || !strings.Contains(ce.Msg, "line ") {
+				t.Errorf("message must name the file and the line: %s", ce.Msg)
+			}
+			for _, parser := range []string{"yaml:", "did not find expected", "cannot unmarshal", "mapping values"} {
+				if strings.Contains(ce.Msg, parser) {
+					t.Errorf("message quotes parser text %q: %s", parser, ce.Msg)
+				}
+			}
+			if sharesSubstring(ce.Msg, secret, 6) {
+				t.Errorf("message holds 6+ characters of the key: %s", ce.Msg)
+			}
+			if sharesSubstring(err.Error(), secret, 6) {
+				t.Errorf("Error() holds 6+ characters of the key: %s", err.Error())
+			}
+		})
+	}
 }

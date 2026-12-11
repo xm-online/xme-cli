@@ -6,6 +6,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
+	"time"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -18,9 +21,66 @@ const fileName = "config.yaml"
 // Profile is one saved environment. Unknown keys are kept so a newer optional field
 // survives a rewrite by an older CLI.
 type Profile struct {
-	Name    string               `yaml:"name"`
-	BaseURL string               `yaml:"base_url"`
-	Extra   map[string]yaml.Node `yaml:",inline"`
+	Name    string `yaml:"name"`
+	BaseURL string `yaml:"base_url"`
+	// APIKey and CreateDate stay raw nodes so a non-string value never fails the load and
+	// every value is written back unchanged; Key and CreatedAt interpret them.
+	APIKey     yaml.Node            `yaml:"api_key,omitempty"`
+	CreateDate yaml.Node            `yaml:"create_date,omitempty"`
+	Extra      map[string]yaml.Node `yaml:",inline"`
+}
+
+// Key returns the stored API key and its state: an absent, null or blank value is none, a
+// string that follows the key rules is stored, anything else (including a non-string) is invalid.
+func (p Profile) Key() (string, KeyState) {
+	n := p.APIKey
+	if n.IsZero() {
+		return "", KeyNone
+	}
+	if n.Kind != yaml.ScalarNode {
+		return "", KeyInvalid
+	}
+	switch n.Tag {
+	case "!!null":
+		return "", KeyNone
+	case "!!str":
+		return StoredKey(n.Value)
+	}
+	return "", KeyInvalid
+}
+
+// CreatedAt returns when the profile was added. A missing or unparsable date reports false.
+func (p Profile) CreatedAt() (time.Time, bool) {
+	n := p.CreateDate
+	if n.Kind != yaml.ScalarNode || (n.Tag != "!!str" && n.Tag != "!!timestamp") {
+		return time.Time{}, false
+	}
+	t, err := time.Parse(time.RFC3339, n.Value)
+	if err != nil {
+		return time.Time{}, false
+	}
+	return t.UTC(), true
+}
+
+var parserLine = regexp.MustCompile(`line (\d+)`)
+
+// parseLine extracts the line number from a YAML parser error, 0 when it names none. Only the
+// number is used; the parser's text can quote part of a value.
+func parseLine(err error) int {
+	m := parserLine.FindStringSubmatch(err.Error())
+	if m == nil {
+		return 0
+	}
+	n, _ := strconv.Atoi(m[1])
+	return n
+}
+
+// syntaxProblem describes a parse failure by line only, never by the parser's text.
+func syntaxProblem(err error) string {
+	if n := parseLine(err); n > 0 {
+		return fmt.Sprintf("invalid YAML at line %d", n)
+	}
+	return "invalid YAML at an unknown line"
 }
 
 // File is the versioned profile file (<dir>/config.yaml).
@@ -69,7 +129,7 @@ func Load(dir string) (*File, error) {
 		Version *int `yaml:"version"`
 	}
 	if err := yaml.Unmarshal(data, &probe); err != nil {
-		return nil, malformed(err.Error(), err)
+		return nil, malformed(syntaxProblem(err), err)
 	}
 	if probe.Version == nil {
 		return nil, malformed("missing version", nil)
@@ -81,7 +141,7 @@ func Load(dir string) (*File, error) {
 	}
 	var f File
 	if err := yaml.Unmarshal(data, &f); err != nil {
-		return nil, malformed(err.Error(), err)
+		return nil, malformed(syntaxProblem(err), err)
 	}
 	for i, p := range f.Profiles {
 		if err := ValidateName(p.Name); err != nil {
