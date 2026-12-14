@@ -4,6 +4,7 @@
 package config
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"net/http"
@@ -48,6 +49,12 @@ type TenantFeatures struct {
 	Params  *map[string]any `json:"params,omitempty"`
 	Version *string         `json:"version,omitempty"`
 }
+
+// RefreshProfileJSONBody defines body for RefreshProfile for application/json ContentType.
+type RefreshProfileJSONBody = map[string]any
+
+// RefreshProfileJSONRequestBody defines body for RefreshProfile for application/json ContentType.
+type RefreshProfileJSONRequestBody = RefreshProfileJSONBody
 
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
@@ -128,6 +135,14 @@ type ClientInterface interface {
 
 	// GetActiveProfiles performs a GET /api/profile-info (the `GetActiveProfiles` operationId) request.
 	GetActiveProfiles(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RefreshProfileWithBody performs a POST /api/profile/refresh (the `RefreshProfile` operationId) request,
+	// with any type of body and a specified content type.
+	RefreshProfileWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RefreshProfile performs a POST /api/profile/refresh (the `RefreshProfile` operationId) request.
+	// Takes a body of the `application/json` content type.
+	RefreshProfile(ctx context.Context, body RefreshProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
 // GetTenantFeatures performs a GET /api/features (the `GetTenantFeatures` operationId) request.
@@ -146,6 +161,34 @@ func (c *Client) GetTenantFeatures(ctx context.Context, reqEditors ...RequestEdi
 // GetActiveProfiles performs a GET /api/profile-info (the `GetActiveProfiles` operationId) request.
 func (c *Client) GetActiveProfiles(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetActiveProfilesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RefreshProfileWithBody performs a POST /api/profile/refresh (the `RefreshProfile` operationId) request,
+// with any type of body and a specified content type.
+func (c *Client) RefreshProfileWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRefreshProfileRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RefreshProfile performs a POST /api/profile/refresh (the `RefreshProfile` operationId) request.
+// Takes a body of the `application/json` content type.
+func (c *Client) RefreshProfile(ctx context.Context, body RefreshProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRefreshProfileRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -210,6 +253,46 @@ func NewGetActiveProfilesRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewRefreshProfileRequest calls the generic RefreshProfile builder with application/json body
+func NewRefreshProfileRequest(server string, body RefreshProfileJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRefreshProfileRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewRefreshProfileRequestWithBody constructs an http.Request for the RefreshProfile method, with any body, and a specified content type
+func NewRefreshProfileRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/profile/refresh"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 func (c *Client) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) error {
 	for _, r := range c.RequestEditors {
 		if err := r(ctx, req); err != nil {
@@ -263,6 +346,16 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetActiveProfilesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetActiveProfilesResponse, error)
+
+	// RefreshProfileWithBodyWithResponse performs a POST /api/profile/refresh (the `RefreshProfile` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	RefreshProfileWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RefreshProfileResponse, error)
+
+	// RefreshProfileWithResponse performs a POST /api/profile/refresh (the `RefreshProfile` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	RefreshProfileWithResponse(ctx context.Context, body RefreshProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*RefreshProfileResponse, error)
 }
 
 type GetTenantFeaturesResponse struct {
@@ -347,6 +440,40 @@ func (r GetActiveProfilesResponse) ContentType() string {
 	return ""
 }
 
+type RefreshProfileResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r RefreshProfileResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RefreshProfileResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RefreshProfileResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RefreshProfileResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // GetTenantFeaturesWithResponse performs a GET /api/features (the `GetTenantFeatures` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -367,6 +494,28 @@ func (c *ClientWithResponses) GetActiveProfilesWithResponse(ctx context.Context,
 		return nil, err
 	}
 	return ParseGetActiveProfilesResponse(rsp)
+}
+
+// RefreshProfileWithBodyWithResponse performs a POST /api/profile/refresh (the `RefreshProfile` operationId) request,
+// with any type of body and a specified content type.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) RefreshProfileWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RefreshProfileResponse, error) {
+	rsp, err := c.RefreshProfileWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRefreshProfileResponse(rsp)
+}
+
+// RefreshProfileWithResponse performs a POST /api/profile/refresh (the `RefreshProfile` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) RefreshProfileWithResponse(ctx context.Context, body RefreshProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*RefreshProfileResponse, error) {
+	rsp, err := c.RefreshProfile(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRefreshProfileResponse(rsp)
 }
 
 // ParseGetTenantFeaturesResponse parses an HTTP response from a GetTenantFeaturesWithResponse call
@@ -434,6 +583,22 @@ func ParseGetActiveProfilesResponse(rsp *http.Response) (*GetActiveProfilesRespo
 	case rsp.StatusCode == 404:
 		break // No content-type
 
+	}
+
+	return response, nil
+}
+
+// ParseRefreshProfileResponse parses an HTTP response from a RefreshProfileWithResponse call
+func ParseRefreshProfileResponse(rsp *http.Response) (*RefreshProfileResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RefreshProfileResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
 	}
 
 	return response, nil

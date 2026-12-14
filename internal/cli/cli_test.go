@@ -150,11 +150,12 @@ func leakedFragment(out, key string) string {
 const fakeGoodKey = "Gk7pLm2QxR9tVb4Nw8Zc"
 
 // setupFakeXME starts a fake XME server for scripts and exposes its address as $FAKE_URL:
-// profile-info and features answer 200 for fakeGoodKey and 401 otherwise.
+// profile-info, features and profile/refresh answer 200 for fakeGoodKey and 401 otherwise.
 func setupFakeXME(env *testscript.Env) error {
 	bodies := map[string]string{
-		"/uaa/api/profile-info":    `{"activeProfiles":["prod","swagger","no-liquibase"]}`,
-		"/config/api/profile-info": `{"activeProfiles":["prod","swagger"]}`,
+		"/uaa/api/profile-info":       `{"activeProfiles":["prod","swagger","no-liquibase"]}`,
+		"/config/api/profile-info":    `{"activeProfiles":["prod","swagger"]}`,
+		"/config/api/profile/refresh": `{}`,
 		"/config/api/features": `[{"feature":{"key":"function_mng","version":"v1","params":{"createDate":1782221263405}},` +
 			`"featureSpec":{"featureDefinition":{"metadata":{"name":"Function Management","description":"UI for functions"}}}}]`,
 	}

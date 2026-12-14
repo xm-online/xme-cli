@@ -6,4 +6,5 @@
 |---|---|---|---|---|
 | config | GET | /config/api/features | getTenantFeatures | features |
 | config | GET | /config/api/profile-info | getActiveProfiles | info |
+| config | POST | /config/api/profile/refresh | refreshProfile | config refresh |
 | uaa | GET | /uaa/api/profile-info | getActiveProfiles | info |

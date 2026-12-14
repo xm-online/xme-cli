@@ -1,0 +1,25 @@
+env HOME=$WORK/home
+
+# Good key, table: progress on stderr, DONE on stdout.
+exec xme --base-url $FAKE_URL --api-key $FAKE_GOOD_KEY config refresh
+stdout '^DONE$'
+stderr 'In Progress'
+keyleak $FAKE_GOOD_KEY
+
+# JSON: envelope only, no progress line.
+exec xme -o json --base-url $FAKE_URL --api-key $FAKE_GOOD_KEY config refresh
+stdout '"status": "done"'
+stdout '"warnings": \[\]'
+! stderr 'In Progress'
+
+# Rejected key: nothing on stdout, auth error (exit 3).
+! exec xme -o json --base-url $FAKE_URL --api-key Bx3wPq8RtLm5Vn2Kd9Hs config refresh
+! stdout .
+stderr '"reason": "auth.key_rejected"'
+keyleak Bx3wPq8RtLm5Vn2Kd9Hs
+
+# Saved profile, key from XME_API_KEY.
+exec xme profile add fake $FAKE_URL
+env XME_API_KEY=$FAKE_GOOD_KEY
+exec xme config refresh --profile fake
+stdout '^DONE$'
