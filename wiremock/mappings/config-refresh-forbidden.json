@@ -1,0 +1,25 @@
+{
+  "name": "Config: profile refresh for a known non-admin X-Api-Key -> 403",
+  "priority": 1,
+  "request": {
+    "method": "POST",
+    "urlPath": "/config/api/profile/refresh",
+    "headers": {
+      "X-Api-Key": {
+        "matches": "^(user-a-key|user-b-key)$"
+      }
+    }
+  },
+  "response": {
+    "status": 403,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "status": 403,
+      "error": "Forbidden",
+      "message": "Access is denied",
+      "path": "/api/profile/refresh"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "Config: profile refresh for X-Api-Key=admin-key",
+  "priority": 1,
+  "request": {
+    "method": "POST",
+    "urlPath": "/config/api/profile/refresh",
+    "headers": {
+      "X-Api-Key": {
+        "equalTo": "admin-key"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {}
+  }
+}

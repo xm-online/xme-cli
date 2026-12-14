@@ -41,6 +41,10 @@ xme --profile dev info -o json
 # List the environment's features
 xme features
 xme features -o json
+
+# Reload the tenant config after config changes
+xme config refresh
+xme config refresh --profile dev
 ```
 
 `xme info` output; a failed call keeps its row and shows the HTTP code (`-` if no response):
@@ -69,10 +73,13 @@ public_ui_admin_pages  Administration pages for public ui  v1                   
 
 It calls `GET /config/api/features`. On failure nothing is printed to stdout; exit 3 on 401/403 (`auth.key_rejected`), 4 on 404, 1 otherwise. JSON: `{"features":[{"key","name","version","create_date","description"}],"warnings":[]}` (`create_date` is `null` when absent).
 
+`xme config refresh` calls `POST /config/api/profile/refresh` and waits for the answer (up to 60 s): `In Progress...` goes to stderr, then `DONE` to stdout. On failure nothing is printed to stdout; exit 3 on 401/403 (`auth.key_rejected`), 4 on 404, 1 otherwise (including the timeout). JSON: `{"status":"done","warnings":[]}`, without the progress line.
+
 ## Commands
 
 | Command | Purpose |
 |---|---|
+| `xme config refresh` | Reload the environment's tenant config |
 | `xme features` | Features of the environment: key, name, version, create date, description |
 | `xme info` | Active profiles of the environment's UAA and Config services; non-zero exit if a call fails |
 | `xme profile add <name> <base-url>` | Save a named environment (`--interactive` also stores a key) |
@@ -181,7 +188,7 @@ API clients are generated with oapi-codegen and committed; never edit them by ha
 
 ### Manual testing with WireMock
 
-`wiremock/` runs a local mock of the XME APIs (`/config/api/tenants`, `/config/api/features`, `/uaa/api/account`, `/{uaa,config}/api/profile-info`) in Docker on `http://localhost:9090`. Test API keys: `admin-key`, `user-a-key`, `user-b-key`.
+`wiremock/` runs a local mock of the XME APIs (`/config/api/tenants`, `/config/api/features`, `/config/api/profile/refresh`, `/uaa/api/account`, `/{uaa,config}/api/profile-info`) in Docker on `http://localhost:9090`. Test API keys: `admin-key`, `user-a-key`, `user-b-key`.
 
 ```sh
 docker compose -f wiremock/docker-compose.yml up -d
