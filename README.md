@@ -6,7 +6,7 @@
 - **AI agents**: flags-only input and a stable JSON output contract.
 - **CI pipelines**: no implicit prompts, typed exit codes, keys from environment variables.
 
-Status: early foundation. Environment profiles and API key login are shipped; tenant commands (list, suspend/resume, create) are next. See [docs/roadmap.md](docs/roadmap.md).
+Status: early foundation. Environment profiles, API key login and `xme info` are shipped; tenant commands (list, suspend/resume, create) are next. See [docs/roadmap.md](docs/roadmap.md).
 
 ## Install
 
@@ -33,7 +33,21 @@ XME_API_KEY=... xme --profile dev profile resolve
 xme profile use dev
 xme profile resolve
 xme profile list -o json
+
+# Check the environment: active profiles of UAA and Config, called with the environment's key
+xme info
+xme --profile dev info -o json
 ```
+
+`xme info` output; a failed call keeps its row and shows the HTTP code (`-` if no response):
+
+```
+SERVICE  ACTIVE-PROFILES                  VERSION  HTTP-CODE
+UAA      "prod","swagger","no-liquibase"  TODO     200
+CONFIG   "prod","swagger"                 TODO     200
+```
+
+The table is always printed; the command then exits 3 if any service answered 401/403 (`auth.key_rejected`), 1 for other failures. With `-o json` each service row carries `http_code` and `error` (`null` on success).
 
 Piped (non-interactive) key setup, one answer per line: name, address, key:
 
@@ -45,6 +59,7 @@ printf 'dev\nhttps://dev.xme.example.com\n%s\n' "$KEY" | xme profile add --inter
 
 | Command | Purpose |
 |---|---|
+| `xme info` | Active profiles of the environment's UAA and Config services; non-zero exit if a call fails |
 | `xme profile add <name> <base-url>` | Save a named environment (`--interactive` also stores a key) |
 | `xme profile list` | List saved profiles |
 | `xme profile show <name>` | Show one profile |
@@ -91,7 +106,7 @@ Key precedence: `--api-key` > stored key > `XME_API_KEY` (env var used only when
 | 0 | OK |
 | 1 | General error |
 | 2 | Usage error (bad or missing input) |
-| 3 | Auth error (`auth.key_missing`, `auth.key_invalid`) |
+| 3 | Auth error (`auth.key_missing`, `auth.key_invalid`, `auth.key_rejected`) |
 | 4 | Not found |
 | 5 | Conflict / failed precondition |
 
@@ -116,20 +131,23 @@ internal/config/    profiles file + env overrides
 internal/api/       wrappers over generated clients (internal/api/gen/<service>/)
 internal/output/    table/JSON printers, error rendering
 internal/prompt/    --interactive forms
-api/<service>/      vendored upstream OpenAPI specs
+api/<service>/      vendored upstream specs (reference) and trimmed openapi.yaml used for generation
+api/ENDPOINTS.md    generated list of every XME endpoint the CLI calls
 tools/specconv/     Swagger 2.0 → OpenAPI 3 converter
+tools/endpoints/    generator of api/ENDPOINTS.md
 wiremock/           WireMock stubs of XME APIs for manual CLI testing
 ```
 
-API clients are generated with oapi-codegen and committed; never edit them by hand. Tests run against `httptest` fakes and testscript files in `internal/cli/testdata/script/`; no real network in `go test ./...`.
+API clients are generated with oapi-codegen and committed; never edit them by hand. A new endpoint goes into the service's trimmed `api/<service>/openapi.yaml` with `x-xme-commands: [<command>]`, then `make generate` updates the clients and [api/ENDPOINTS.md](api/ENDPOINTS.md). Tests run against `httptest` fakes and testscript files in `internal/cli/testdata/script/`; no real network in `go test ./...`.
 
 ### Manual testing with WireMock
 
-`wiremock/` runs a local mock of the XME APIs (`/config/api/tenants`, `/uaa/api/account`) in Docker on `http://localhost:9090`. Test API keys: `admin-key`, `user-a-key`, `user-b-key`.
+`wiremock/` runs a local mock of the XME APIs (`/config/api/tenants`, `/uaa/api/account`, `/{uaa,config}/api/profile-info`) in Docker on `http://localhost:9090`. Test API keys: `admin-key`, `user-a-key`, `user-b-key`.
 
 ```sh
 docker compose -f wiremock/docker-compose.yml up -d
-XME_API_KEY=admin-key xme --base-url http://localhost:9090 profile resolve
+XME_API_KEY=admin-key xme --base-url http://localhost:9090 info      # 200 rows, exit 0
+XME_API_KEY=user-a-key xme --base-url http://localhost:9090 info     # 403 rows, exit 3
 docker compose -f wiremock/docker-compose.yml down
 ```
 
