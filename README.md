@@ -6,7 +6,7 @@
 - **AI agents**: flags-only input and a stable JSON output contract.
 - **CI pipelines**: no implicit prompts, typed exit codes, keys from environment variables.
 
-Status: early foundation. Environment profiles, API key login and `xme info` are shipped; tenant commands (list, suspend/resume, create) are next. See [docs/roadmap.md](docs/roadmap.md).
+Status: early foundation, current release `v0.0.1`. Environment profiles, API key login, `xme info` and semver versioning are shipped; tenant commands (list, suspend/resume, create) are next. See [docs/roadmap.md](docs/roadmap.md).
 
 ## Install
 
@@ -66,7 +66,7 @@ printf 'dev\nhttps://dev.xme.example.com\n%s\n' "$KEY" | xme profile add --inter
 | `xme profile use <name>` | Make a profile current |
 | `xme profile resolve` | Show the environment commands would target, without calling it |
 | `xme profile remove <name>` | Remove a profile and its stored key (`--yes`, `--dry-run`) |
-| `xme version` | Version, commit and build date |
+| `xme version` | Semver version, commit and build date (`-o json` for machines) |
 | `xme completion <shell>` | Shell completion script |
 
 ### Global flags
@@ -129,7 +129,9 @@ git push origin v1.0.0
 make build            # or goreleaser for release archives
 ```
 
-`make build VERSION=1.2.3` overrides the computed version.
+`make build VERSION=1.2.3` overrides the computed version. A plain `go build` without the Makefile reports `0.0.0-dev`.
+
+Tags are never moved once pushed; fix a bad release with a new patch version.
 
 ## Development
 
@@ -156,6 +158,7 @@ api/<service>/      vendored upstream specs (reference) and trimmed openapi.yaml
 api/ENDPOINTS.md    generated list of every XME endpoint the CLI calls
 tools/specconv/     Swagger 2.0 → OpenAPI 3 converter
 tools/endpoints/    generator of api/ENDPOINTS.md
+tools/version/      semver build version from git tags (used by make build)
 wiremock/           WireMock stubs of XME APIs for manual CLI testing
 ```
 
