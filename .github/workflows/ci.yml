@@ -5,8 +5,8 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
-    # labeled/unlabeled and ready_for_review re-run the gate when a PR leaves WIP.
-    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+    # labeled/unlabeled, ready_for_review and converted_to_draft re-run the gate when WIP state changes.
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, labeled, unlabeled]
   workflow_dispatch:
 
 permissions:
@@ -55,7 +55,7 @@ jobs:
         run: shellcheck -s sh install.sh
 
   # Profile suite (and the rest of the tests) on
-  # three OS/arch targets: Linux amd64, Linux arm64 (here) and macOS arm64 (test-macos)
+  # three OS/arch targets: Linux amd64, Linux arm64 (here) and macOS arm64 (test-macos, tags and manual runs only)
   # (Windows and macOS amd64 de-scoped, env-profiles review 2026-12-10-third).
   test:
     name: test (${{ matrix.name }})
