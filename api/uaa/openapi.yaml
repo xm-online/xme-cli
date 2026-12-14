@@ -1,0 +1,33 @@
+# Trimmed from the upstream UAA spec (api/uaa/swagger.json, reference only):
+# only the endpoints xme calls; x-xme-commands names the commands using each (api/ENDPOINTS.md). Hand-maintained OpenAPI 3.0 so oapi-codegen can generate it.
+openapi: 3.0.3
+info:
+  title: XME UAA (subset used by xme)
+  version: "1"
+paths:
+  /api/profile-info:
+    get:
+      operationId: getActiveProfiles
+      x-xme-commands: [info]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileInfoVM"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+components:
+  schemas:
+    ProfileInfoVM:
+      type: object
+      properties:
+        activeProfiles:
+          type: array
+          items:
+            type: string

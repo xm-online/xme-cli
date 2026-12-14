@@ -2,6 +2,8 @@ package cli_test
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -40,7 +42,8 @@ func TestMain(m *testing.M) {
 // TestScripts runs the end-to-end CLI scripts in testdata/script.
 func TestScripts(t *testing.T) {
 	testscript.Run(t, testscript.Params{
-		Dir: "testdata/script",
+		Dir:   "testdata/script",
+		Setup: setupFakeXME,
 		Cmds: map[string]func(ts *testscript.TestScript, neg bool, args []string){
 			"keyleak":  cmdKeyLeak,
 			"dirfiles": cmdDirFiles,
@@ -141,4 +144,32 @@ func leakedFragment(out, key string) string {
 		}
 	}
 	return ""
+}
+
+// fakeGoodKey is the only API key the fake XME server accepts.
+const fakeGoodKey = "Gk7pLm2QxR9tVb4Nw8Zc"
+
+// setupFakeXME starts a fake XME server for scripts and exposes its address as $FAKE_URL:
+// profile-info answers 200 for fakeGoodKey and 401 otherwise.
+func setupFakeXME(env *testscript.Env) error {
+	bodies := map[string]string{
+		"/uaa/api/profile-info":    `{"activeProfiles":["prod","swagger","no-liquibase"]}`,
+		"/config/api/profile-info": `{"activeProfiles":["prod","swagger"]}`,
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, ok := bodies[r.URL.Path]
+		switch {
+		case !ok:
+			w.WriteHeader(http.StatusNotFound)
+		case r.Header.Get("X-Api-Key") != fakeGoodKey:
+			w.WriteHeader(http.StatusUnauthorized)
+		default:
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(body))
+		}
+	}))
+	env.Defer(srv.Close)
+	env.Setenv("FAKE_URL", srv.URL)
+	env.Setenv("FAKE_GOOD_KEY", fakeGoodKey)
+	return nil
 }

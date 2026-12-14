@@ -1,0 +1,4 @@
+package: config
+generate:
+  client: true
+  models: true

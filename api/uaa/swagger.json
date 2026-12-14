@@ -1,0 +1,5519 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "description": "uaa API documentation",
+    "version": "0.0.1",
+    "title": "uaa API",
+    "contact": {},
+    "license": {}
+  },
+  "basePath": "/",
+  "tags": [
+    {
+      "name": "account-resource",
+      "description": "Account Resource"
+    },
+    {
+      "name": "api-key-resource",
+      "description": "Api Key Resource"
+    },
+    {
+      "name": "client-resource",
+      "description": "Client Resource"
+    },
+    {
+      "name": "client-state-resource",
+      "description": "Client State Resource"
+    },
+    {
+      "name": "impersonate-auth-controller",
+      "description": "Impersonate Auth Controller"
+    },
+    {
+      "name": "ldap-resource",
+      "description": "Ldap Resource"
+    },
+    {
+      "name": "online-users-resource",
+      "description": "Online Users Resource"
+    },
+    {
+      "name": "profile-info-resource",
+      "description": "Profile Info Resource"
+    },
+    {
+      "name": "role-resource",
+      "description": "Role Resource"
+    },
+    {
+      "name": "tenant-logins-resource",
+      "description": "Tenant Logins Resource"
+    },
+    {
+      "name": "tenant-properties-resource",
+      "description": "Tenant Properties Resource"
+    },
+    {
+      "name": "user-account-resource",
+      "description": "User Account Resource"
+    },
+    {
+      "name": "user-resource",
+      "description": "User Resource"
+    }
+  ],
+  "paths": {
+    "/api/account": {
+      "get": {
+        "tags": [
+          "account-resource"
+        ],
+        "summary": "getAccount",
+        "operationId": "getAccountUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/UserWithContext"
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      },
+      "post": {
+        "tags": [
+          "account-resource"
+        ],
+        "summary": "saveAccount",
+        "operationId": "saveAccountUsingPOST",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "user",
+            "description": "user",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/UserDTO"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/UserDTO"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/account/change_password": {
+      "post": {
+        "tags": [
+          "account-resource"
+        ],
+        "summary": "changePassword",
+        "operationId": "changePasswordUsingPOST",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json;charset=UTF-8"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "password",
+            "description": "password",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ChangePasswordVM"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/account/language": {
+      "put": {
+        "tags": [
+          "account-resource"
+        ],
+        "summary": "changeLanguage",
+        "operationId": "changeLanguageUsingPUT",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "languageChangeRequestVM",
+            "description": "languageChangeRequestVM",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/LanguageChangeRequestVM"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/UserDTO"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/account/logins": {
+      "put": {
+        "tags": [
+          "account-resource"
+        ],
+        "summary": "updateUserLogins",
+        "operationId": "updateUserLoginsUsingPUT",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "user",
+            "description": "user",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/UserDTO"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/UserDTO"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/account/reset_activation_key": {
+      "post": {
+        "tags": [
+          "account-resource"
+        ],
+        "summary": "resetActivationKey",
+        "operationId": "resetActivationKeyUsingPOST",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json;charset=UTF-8"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "login",
+            "description": "login",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/account/reset_password/check": {
+      "get": {
+        "tags": [
+          "account-resource"
+        ],
+        "summary": "checkPasswordReset",
+        "operationId": "checkPasswordResetUsingGET",
+        "produces": [
+          "application/json;charset=UTF-8"
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "description": "key",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/account/reset_password/finish": {
+      "post": {
+        "tags": [
+          "account-resource"
+        ],
+        "summary": "finishPasswordReset",
+        "operationId": "finishPasswordResetUsingPOST",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json;charset=UTF-8"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "keyAndPassword",
+            "description": "keyAndPassword",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/KeyAndPasswordVM"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/account/reset_password/init": {
+      "post": {
+        "tags": [
+          "account-resource"
+        ],
+        "summary": "requestPasswordResetViaRequestedFlow",
+        "operationId": "requestPasswordResetViaRequestedFlowUsingPOST",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json;charset=UTF-8"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "request",
+            "description": "request",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ResetPasswordVM"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/account/tfa_available_otp_channel_specs": {
+      "get": {
+        "tags": [
+          "account-resource"
+        ],
+        "summary": "getTfaAvailableOtpChannelSpecs",
+        "operationId": "getTfaAvailableOtpChannelSpecsUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/TfaOtpChannelSpec"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/account/tfa_disable": {
+      "post": {
+        "tags": [
+          "account-resource"
+        ],
+        "summary": "disableTwoFactorAuth",
+        "operationId": "disableTwoFactorAuthUsingPOST",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/account/tfa_enable": {
+      "post": {
+        "tags": [
+          "account-resource"
+        ],
+        "summary": "enableTwoFactorAuth",
+        "operationId": "enableTwoFactorAuthUsingPOST",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "request",
+            "description": "request",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/TfaEnableRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/activate": {
+      "get": {
+        "tags": [
+          "account-resource"
+        ],
+        "summary": "activateAccount",
+        "operationId": "activateAccountUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "description": "key",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "string"
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/api-keys": {
+      "get": {
+        "tags": [
+          "api-key-resource"
+        ],
+        "summary": "getApiKeysByClientId",
+        "operationId": "getApiKeysByClientIdUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "query",
+            "description": "clientId",
+            "required": true,
+            "type": "integer",
+            "format": "int64"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/ApiKeyInfoDto"
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      },
+      "post": {
+        "tags": [
+          "api-key-resource"
+        ],
+        "summary": "createApiKey",
+        "operationId": "createApiKeyUsingPOST",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "apiKey",
+            "description": "apiKey",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ApiKeyDto"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/ApiKeyDto"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      },
+      "put": {
+        "tags": [
+          "api-key-resource"
+        ],
+        "summary": "updateApiKey",
+        "operationId": "updateApiKeyUsingPUT",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "apiKey",
+            "description": "apiKey",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/UpdateApiKeyDto"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/api-keys/{id}": {
+      "delete": {
+        "tags": [
+          "api-key-resource"
+        ],
+        "summary": "deleteApiKey",
+        "operationId": "deleteApiKeyUsingDELETE",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "id",
+            "required": true,
+            "type": "integer",
+            "format": "int64"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/api-keys/{id}/invalidate-cache": {
+      "post": {
+        "tags": [
+          "api-key-resource"
+        ],
+        "summary": "invalidateApiKeyCache",
+        "operationId": "invalidateApiKeyCacheUsingPOST",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "id",
+            "required": true,
+            "type": "integer",
+            "format": "int64"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/authenticate": {
+      "get": {
+        "tags": [
+          "account-resource"
+        ],
+        "summary": "isAuthenticated",
+        "operationId": "isAuthenticatedUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "string"
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/authorize": {
+      "post": {
+        "tags": [
+          "account-resource"
+        ],
+        "summary": "authorizeAccount",
+        "operationId": "authorizeAccountUsingPOST",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "user",
+            "description": "user",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/AuthorizeUserVm"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "string"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/clients": {
+      "get": {
+        "tags": [
+          "client-resource"
+        ],
+        "summary": "getAllClients",
+        "operationId": "getAllClientsUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number of the requested page",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Size of a page",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property(,asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/ClientDTO"
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      },
+      "post": {
+        "tags": [
+          "client-resource"
+        ],
+        "summary": "createClient",
+        "operationId": "createClientUsingPOST",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "client",
+            "description": "client",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ClientDTO"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      },
+      "put": {
+        "tags": [
+          "client-resource"
+        ],
+        "summary": "updateClient",
+        "operationId": "updateClientUsingPUT",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "client",
+            "description": "client",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ClientDTO"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/clients/activate": {
+      "put": {
+        "tags": [
+          "client-state-resource"
+        ],
+        "summary": "activateClient",
+        "operationId": "activateClientUsingPUT",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "query",
+            "description": "clientId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/ClientDTO"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/clients/block": {
+      "put": {
+        "tags": [
+          "client-state-resource"
+        ],
+        "summary": "blockClient",
+        "operationId": "blockClientUsingPUT_1",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "query",
+            "description": "clientId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/ClientDTO"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/clients/by-client-ids": {
+      "get": {
+        "tags": [
+          "client-resource"
+        ],
+        "summary": "getClientsByClientIds",
+        "operationId": "getClientsByClientIdsUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "clientIds",
+            "in": "query",
+            "description": "clientIds",
+            "required": true,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/ClientDTO"
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/clients/by-id/{id}/activate": {
+      "put": {
+        "tags": [
+          "client-state-resource"
+        ],
+        "summary": "activateClientById",
+        "operationId": "activateClientByIdUsingPUT",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "id",
+            "required": true,
+            "type": "integer",
+            "format": "int64"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/ClientDTO"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/clients/by-id/{id}/block": {
+      "put": {
+        "tags": [
+          "client-state-resource"
+        ],
+        "summary": "blockClientById",
+        "operationId": "blockClientByIdUsingPUT",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "id",
+            "required": true,
+            "type": "integer",
+            "format": "int64"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/ClientDTO"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/clients/clientid-contains": {
+      "get": {
+        "tags": [
+          "client-resource"
+        ],
+        "summary": "getAllClientsByClientIdContains",
+        "operationId": "getAllClientsByClientIdContainsUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "query",
+            "description": "clientId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number of the requested page",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Size of a page",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property(,asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/ClientDTO"
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/clients/filter": {
+      "get": {
+        "tags": [
+          "client-resource"
+        ],
+        "summary": "getAllClientsFilter",
+        "operationId": "getAllClientsFilterUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "clientId.contains",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "clientId.doesNotContain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "clientId.equals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "clientId.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "clientId.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "clientId.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "description.contains",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "description.doesNotContain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "description.equals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "description.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "description.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "description.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number of the requested page",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "roleKey.contains",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "roleKey.doesNotContain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "roleKey.equals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "roleKey.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "roleKey.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "roleKey.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "scopes.contains",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "scopes.doesNotContain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "scopes.equals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "scopes.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "scopes.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "scopes.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Size of a page",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property(,asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "state.contains",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "state.doesNotContain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "state.equals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "state.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "state.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "state.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/ClientDTO"
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/clients/{clientKey}/activate": {
+      "put": {
+        "tags": [
+          "client-resource"
+        ],
+        "summary": "unblockClient",
+        "operationId": "unblockClientUsingPUT",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "clientKey",
+            "in": "path",
+            "description": "clientKey",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/ClientDTO"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/clients/{clientKey}/block": {
+      "put": {
+        "tags": [
+          "client-resource"
+        ],
+        "summary": "blockClient",
+        "operationId": "blockClientUsingPUT",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "clientKey",
+            "in": "path",
+            "description": "clientKey",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/ClientDTO"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/clients/{id}": {
+      "get": {
+        "tags": [
+          "client-resource"
+        ],
+        "summary": "getClient",
+        "operationId": "getClientUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "id",
+            "required": true,
+            "type": "integer",
+            "format": "int64"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/ClientDTO"
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      },
+      "delete": {
+        "tags": [
+          "client-resource"
+        ],
+        "summary": "deleteClient",
+        "operationId": "deleteClientUsingDELETE",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "id",
+            "required": true,
+            "type": "integer",
+            "format": "int64"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/impersonate-login-audit-events": {
+      "get": {
+        "tags": [
+          "impersonate-auth-controller"
+        ],
+        "summary": "getImpersonateLoginAuditEvents",
+        "operationId": "getImpersonateLoginAuditEventsUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "eventDate.equals",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "date-time"
+          },
+          {
+            "name": "eventDate.greaterThan",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "date-time"
+          },
+          {
+            "name": "eventDate.greaterThanOrEqual",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "date-time"
+          },
+          {
+            "name": "eventDate.in[0].epochSecond",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          },
+          {
+            "name": "eventDate.in[0].nano",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "eventDate.lessThan",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "date-time"
+          },
+          {
+            "name": "eventDate.lessThanOrEqual",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "date-time"
+          },
+          {
+            "name": "eventDate.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "date-time"
+          },
+          {
+            "name": "eventDate.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "id.equals",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          },
+          {
+            "name": "id.greaterThan",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          },
+          {
+            "name": "id.greaterThanOrEqual",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          },
+          {
+            "name": "id.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "id.lessThan",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          },
+          {
+            "name": "id.lessThanOrEqual",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          },
+          {
+            "name": "id.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          },
+          {
+            "name": "id.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "inboundLogin.contains",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "inboundLogin.doesNotContain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "inboundLogin.equals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "inboundLogin.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "inboundLogin.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "inboundLogin.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "inboundRole.contains",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "inboundRole.doesNotContain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "inboundRole.equals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "inboundRole.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "inboundRole.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "inboundRole.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "inboundTenant.contains",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "inboundTenant.doesNotContain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "inboundTenant.equals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "inboundTenant.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "inboundTenant.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "inboundTenant.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "inboundUserKey.contains",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "inboundUserKey.doesNotContain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "inboundUserKey.equals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "inboundUserKey.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "inboundUserKey.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "inboundUserKey.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number of the requested page",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Size of a page",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property(,asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "userKey.contains",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "userKey.doesNotContain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "userKey.equals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "userKey.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "userKey.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "userKey.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "userLogin.contains",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "userLogin.doesNotContain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "userLogin.equals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "userLogin.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "userLogin.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "userLogin.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "userRole.contains",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "userRole.doesNotContain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "userRole.equals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "userRole.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "userRole.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "userRole.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "userTenant.contains",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "userTenant.doesNotContain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "userTenant.equals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "userTenant.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "userTenant.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "userTenant.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/ImpersonateLoginAuditEventDto"
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/is-captcha-need": {
+      "get": {
+        "tags": [
+          "account-resource"
+        ],
+        "summary": "isCaptchaNeed",
+        "operationId": "isCaptchaNeedUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/CaptchaVM"
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/ldap/_search-with-template": {
+      "get": {
+        "tags": [
+          "ldap-resource"
+        ],
+        "summary": "searchByTemplate",
+        "operationId": "searchByTemplateUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "templateKey",
+            "in": "query",
+            "description": "templateKey",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "templateParams",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/ResponseEntity"
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/logins": {
+      "get": {
+        "tags": [
+          "tenant-logins-resource"
+        ],
+        "summary": "Get uaa login properties",
+        "operationId": "getLoginsUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "responses": {
+          "200": {
+            "description": "Uaa properties update result",
+            "schema": {
+              "$ref": "#/definitions/ResponseEntity"
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "deprecated": false
+      },
+      "post": {
+        "tags": [
+          "tenant-logins-resource"
+        ],
+        "summary": "Update uaa login properties",
+        "operationId": "updateLoginsUsingPOST",
+        "consumes": [
+          "text/plain"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "loginsYml",
+            "description": "loginsYml",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uaa login properties update result",
+            "schema": {
+              "$ref": "#/definitions/ResponseEntity"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/logins/validate": {
+      "post": {
+        "tags": [
+          "tenant-logins-resource"
+        ],
+        "summary": "Validate uaa login properties format",
+        "operationId": "validateUsingPOST",
+        "consumes": [
+          "text/plain"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "loginsYml",
+            "description": "loginsYml",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uaa validation result",
+            "schema": {
+              "$ref": "#/definitions/UaaValidationVM"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/onlineUsers": {
+      "get": {
+        "tags": [
+          "online-users-resource"
+        ],
+        "summary": "getUsersOnline",
+        "operationId": "getUsersOnlineUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/profile-info": {
+      "get": {
+        "tags": [
+          "profile-info-resource"
+        ],
+        "summary": "getActiveProfiles",
+        "operationId": "getActiveProfilesUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/ProfileInfoVM"
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/register": {
+      "post": {
+        "tags": [
+          "account-resource"
+        ],
+        "summary": "registerAccount",
+        "operationId": "registerAccountUsingPOST",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json",
+          "text/plain"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "user",
+            "description": "user",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ManagedUserVM"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/roles": {
+      "get": {
+        "tags": [
+          "role-resource"
+        ],
+        "summary": "getRoles",
+        "operationId": "getRolesUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/RoleDTO"
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      },
+      "post": {
+        "tags": [
+          "role-resource"
+        ],
+        "summary": "createRole",
+        "operationId": "createRoleUsingPOST",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "role",
+            "description": "role",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/RoleDTO"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      },
+      "put": {
+        "tags": [
+          "role-resource"
+        ],
+        "summary": "updateRole",
+        "operationId": "updateRoleUsingPUT",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "roleDTO",
+            "description": "roleDTO",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/RoleDTO"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/roles/matrix": {
+      "get": {
+        "tags": [
+          "role-resource"
+        ],
+        "summary": "getRoleMatrix",
+        "operationId": "getRoleMatrixUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/RoleMatrixDTO"
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      },
+      "put": {
+        "tags": [
+          "role-resource"
+        ],
+        "summary": "updateRoleMatrix",
+        "operationId": "updateRoleMatrixUsingPUT",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "roleMatrix",
+            "description": "roleMatrix",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/RoleMatrixDTO"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/roles/{roleKey}": {
+      "get": {
+        "tags": [
+          "role-resource"
+        ],
+        "summary": "getRole",
+        "operationId": "getRoleUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "roleKey",
+            "in": "path",
+            "description": "roleKey",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/RoleDTO"
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      },
+      "delete": {
+        "tags": [
+          "role-resource"
+        ],
+        "summary": "deleteUser",
+        "operationId": "deleteUserUsingDELETE",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "roleKey",
+            "in": "path",
+            "description": "roleKey",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/sendOtp": {
+      "post": {
+        "tags": [
+          "account-resource"
+        ],
+        "summary": "sendOtp",
+        "operationId": "sendOtpUsingPOST",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "user",
+            "description": "user",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/AuthorizeUserVm"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/uaa/properties": {
+      "post": {
+        "tags": [
+          "tenant-properties-resource"
+        ],
+        "summary": "Update uaa properties",
+        "operationId": "updateTenantPropertiesUsingPOST",
+        "consumes": [
+          "text/plain"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "uaaYml",
+            "description": "uaaYml",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uaa properties update result",
+            "schema": {
+              "$ref": "#/definitions/ResponseEntity"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/uaa/properties/data-schema/{roleKey}": {
+      "get": {
+        "tags": [
+          "tenant-properties-resource"
+        ],
+        "summary": "Get role data schema",
+        "operationId": "getRoleUserSpecUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "roleKey",
+            "in": "path",
+            "description": "roleKey",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uaa public settings",
+            "schema": {
+              "$ref": "#/definitions/UserSpec"
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/uaa/properties/settings-public": {
+      "get": {
+        "tags": [
+          "tenant-properties-resource"
+        ],
+        "summary": "Get uaa public settings",
+        "operationId": "getUaaPublicSettingsUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "responses": {
+          "200": {
+            "description": "Uaa public settings",
+            "schema": {
+              "$ref": "#/definitions/PublicSettings"
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/uaa/properties/validate": {
+      "post": {
+        "tags": [
+          "tenant-properties-resource"
+        ],
+        "summary": "Validate uaa properties format",
+        "operationId": "validateUsingPOST_1",
+        "consumes": [
+          "text/plain"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "uaaYml",
+            "description": "uaaYml",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uaa validation result",
+            "schema": {
+              "$ref": "#/definitions/UaaValidationVM"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/users": {
+      "get": {
+        "tags": [
+          "user-resource"
+        ],
+        "summary": "getAllUsers",
+        "operationId": "getAllUsersUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number of the requested page",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "roleKey",
+            "in": "query",
+            "description": "roleKey",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Size of a page",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property(,asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/UserDTO"
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      },
+      "post": {
+        "tags": [
+          "user-resource"
+        ],
+        "summary": "createUser",
+        "operationId": "createUserUsingPOST",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "user",
+            "description": "user",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/UserDTO"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/ResponseEntity"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      },
+      "put": {
+        "tags": [
+          "user-resource"
+        ],
+        "summary": "updateUser",
+        "operationId": "updateUserUsingPUT",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "user",
+            "description": "user",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/UserDTO"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/UserDTO"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/users/accept-terms-of-conditions/{tocOneTimeToken}": {
+      "post": {
+        "tags": [
+          "user-resource"
+        ],
+        "summary": "acceptTermsOfConditions",
+        "operationId": "acceptTermsOfConditionsUsingPOST",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "tocOneTimeToken",
+            "in": "path",
+            "description": "tocOneTimeToken",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/users/by-user-keys": {
+      "get": {
+        "tags": [
+          "user-resource"
+        ],
+        "summary": "getUsersByUserKeys",
+        "operationId": "getUsersByUserKeysUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "userKeys",
+            "in": "query",
+            "description": "userKeys",
+            "required": true,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/UserDTO"
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/users/filter": {
+      "get": {
+        "tags": [
+          "user-resource"
+        ],
+        "summary": "getAllByStrictFilters",
+        "operationId": "getAllByStrictFiltersUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "activated.equals",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "activated.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "boolean"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "activated.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "activated.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "authority.contains",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "authority.doesNotContain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "authority.equals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "authority.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "authority.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "authority.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "dataAttributes[0].operation",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "enum": [
+              "EQUALS",
+              "CONTAINS"
+            ]
+          },
+          {
+            "name": "dataAttributes[0].path",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "dataAttributes[0].type",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "enum": [
+              "NUMBER",
+              "STRING",
+              "BOOLEAN"
+            ]
+          },
+          {
+            "name": "dataAttributes[0].value",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "firstName.contains",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "firstName.doesNotContain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "firstName.equals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "firstName.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "firstName.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "firstName.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "lastName.contains",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "lastName.doesNotContain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "lastName.equals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "lastName.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "lastName.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "lastName.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "login.contains",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "login.doesNotContain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "login.equals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "login.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "login.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "login.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number of the requested page",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "roleKey.contains",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "roleKey.doesNotContain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "roleKey.equals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "roleKey.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "roleKey.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "roleKey.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Size of a page",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property(,asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/UserDTO"
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/users/filter-soft": {
+      "get": {
+        "tags": [
+          "user-resource"
+        ],
+        "summary": "getAllBySoftFilters",
+        "operationId": "getAllBySoftFiltersUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "activated.equals",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "activated.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "boolean"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "activated.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "activated.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number of the requested page",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "query.contains",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "query.doesNotContain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "query.equals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "query.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "query.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "query.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "roleKey.contains",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "roleKey.doesNotContain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "roleKey.equals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "roleKey.in",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "roleKey.notEquals",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "roleKey.specified",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Size of a page",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property(,asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/UserDTO"
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/users/logins": {
+      "get": {
+        "tags": [
+          "user-resource"
+        ],
+        "summary": "getUserByLogin",
+        "operationId": "getUserByLoginUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "login",
+            "in": "query",
+            "description": "login",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/UserDTO"
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      },
+      "put": {
+        "tags": [
+          "user-resource"
+        ],
+        "summary": "updateUserLogins",
+        "operationId": "updateUserLoginsUsingPUT_1",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "user",
+            "description": "user",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/UserDTO"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/UserDTO"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/users/logins-contains": {
+      "get": {
+        "tags": [
+          "user-resource"
+        ],
+        "summary": "getAllUsersByLoginContains",
+        "operationId": "getAllUsersByLoginContainsUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "login",
+            "in": "query",
+            "description": "login",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number of the requested page",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Size of a page",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property(,asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/UserDTO"
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/users/role": {
+      "put": {
+        "tags": [
+          "user-resource"
+        ],
+        "summary": "changeRoleKey",
+        "operationId": "changeRoleKeyUsingPUT",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "user",
+            "description": "user",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/UserDTO"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/UserDTO"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/users/{userKey}": {
+      "get": {
+        "tags": [
+          "user-resource"
+        ],
+        "summary": "getUser",
+        "operationId": "getUserUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "userKey",
+            "in": "path",
+            "description": "userKey",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/UserDTO"
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      },
+      "delete": {
+        "tags": [
+          "user-resource"
+        ],
+        "summary": "deleteUser",
+        "operationId": "deleteUserUsingDELETE_1",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "userKey",
+            "in": "path",
+            "description": "userKey",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/users/{userKey}/activate": {
+      "put": {
+        "tags": [
+          "user-resource"
+        ],
+        "summary": "unblockUser",
+        "operationId": "unblockUserUsingPUT",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "userKey",
+            "in": "path",
+            "description": "userKey",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/UserDTO"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/users/{userKey}/block": {
+      "put": {
+        "tags": [
+          "user-resource"
+        ],
+        "summary": "blockUser",
+        "operationId": "blockUserUsingPUT",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "userKey",
+            "in": "path",
+            "description": "userKey",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/UserDTO"
+            }
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/users/{userKey}/logout": {
+      "post": {
+        "tags": [
+          "user-account-resource"
+        ],
+        "summary": "logoutUser",
+        "operationId": "logoutUserUsingPOST",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "userKey",
+            "in": "path",
+            "description": "userKey",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/users/{userKey}/public": {
+      "get": {
+        "tags": [
+          "user-resource"
+        ],
+        "summary": "getPublicUser",
+        "operationId": "getPublicUserUsingGET",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "userKey",
+            "in": "path",
+            "description": "userKey",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/UserPublicDTO"
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/users/{userKey}/tfa_available_otp_channel_specs": {
+      "get": {
+        "tags": [
+          "user-resource"
+        ],
+        "summary": "getTfaAvailableOtpChannelSpecs",
+        "operationId": "getTfaAvailableOtpChannelSpecsUsingGET_1",
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "userKey",
+            "in": "path",
+            "description": "userKey",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/TfaOtpChannelSpec"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/users/{userKey}/tfa_disable": {
+      "post": {
+        "tags": [
+          "user-resource"
+        ],
+        "summary": "disableTwoFactorAuth",
+        "operationId": "disableTwoFactorAuthUsingPOST_1",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "name": "userKey",
+            "in": "path",
+            "description": "userKey",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/api/users/{userKey}/tfa_enable": {
+      "post": {
+        "tags": [
+          "user-resource"
+        ],
+        "summary": "enableTwoFactorAuth",
+        "operationId": "enableTwoFactorAuthUsingPOST_1",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "*/*"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "request",
+            "description": "request",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/TfaEnableRequest"
+            }
+          },
+          {
+            "name": "userKey",
+            "in": "path",
+            "description": "userKey",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "deprecated": false
+      }
+    }
+  },
+  "definitions": {
+    "AccPermissionDTO": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "msName": {
+          "type": "string"
+        },
+        "privilegeKey": {
+          "type": "string"
+        },
+        "roleKey": {
+          "type": "string"
+        }
+      },
+      "title": "AccPermissionDTO"
+    },
+    "ApiKeyDto": {
+      "type": "object",
+      "required": [
+        "clientId"
+      ],
+      "properties": {
+        "active": {
+          "type": "boolean"
+        },
+        "apiKey": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 255
+        },
+        "clientId": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 255
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "title": "ApiKeyDto"
+    },
+    "ApiKeyInfoDto": {
+      "type": "object",
+      "properties": {
+        "active": {
+          "type": "boolean"
+        },
+        "apiKeyFragment": {
+          "type": "string"
+        },
+        "clientId": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "createdBy": {
+          "type": "string"
+        },
+        "createdDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "description": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "hasInvalidScopes": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "lastModifiedBy": {
+          "type": "string"
+        },
+        "lastModifiedDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "title": "ApiKeyInfoDto"
+    },
+    "AuthorizeUserVm": {
+      "type": "object",
+      "properties": {
+        "captcha": {
+          "type": "string"
+        },
+        "langKey": {
+          "type": "string"
+        },
+        "login": {
+          "type": "string"
+        }
+      },
+      "title": "AuthorizeUserVm"
+    },
+    "CaptchaVM": {
+      "type": "object",
+      "properties": {
+        "isCaptchaNeed": {
+          "type": "boolean"
+        },
+        "publicKey": {
+          "type": "string"
+        }
+      },
+      "title": "CaptchaVM"
+    },
+    "ChangePasswordVM": {
+      "type": "object",
+      "properties": {
+        "newPassword": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 100
+        },
+        "oldPassword": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 100
+        }
+      },
+      "title": "ChangePasswordVM"
+    },
+    "ClientDTO": {
+      "type": "object",
+      "properties": {
+        "accessTokenValiditySeconds": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "clientId": {
+          "type": "string"
+        },
+        "clientSecret": {
+          "type": "string"
+        },
+        "clientState": {
+          "type": "string",
+          "enum": [
+            "BLOCKED",
+            "ACTIVE"
+          ]
+        },
+        "createdBy": {
+          "type": "string"
+        },
+        "createdDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "description": {
+          "type": "string"
+        },
+        "id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "lastModifiedBy": {
+          "type": "string"
+        },
+        "lastModifiedDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "refreshTokenValiditySeconds": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "roleKey": {
+          "type": "string"
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "title": "ClientDTO"
+    },
+    "ImpersonateLoginAuditEventDto": {
+      "type": "object",
+      "properties": {
+        "eventDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "inboundLogin": {
+          "type": "string"
+        },
+        "inboundRole": {
+          "type": "string"
+        },
+        "inboundTenant": {
+          "type": "string"
+        },
+        "inboundUserKey": {
+          "type": "string"
+        },
+        "userKey": {
+          "type": "string"
+        },
+        "userLogin": {
+          "type": "string"
+        },
+        "userRole": {
+          "type": "string"
+        },
+        "userTenant": {
+          "type": "string"
+        }
+      },
+      "title": "ImpersonateLoginAuditEventDto"
+    },
+    "KeyAndPasswordVM": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "newPassword": {
+          "type": "string"
+        }
+      },
+      "title": "KeyAndPasswordVM"
+    },
+    "LanguageChangeRequestVM": {
+      "type": "object",
+      "properties": {
+        "langKey": {
+          "type": "string"
+        }
+      },
+      "title": "LanguageChangeRequestVM"
+    },
+    "Login": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "name": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "title": "Login"
+    },
+    "ManagedUserVM": {
+      "type": "object",
+      "properties": {
+        "acceptTocTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "accessTokenValiditySeconds": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "activated": {
+          "type": "boolean"
+        },
+        "authorities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "autoLogoutEnabled": {
+          "type": "boolean"
+        },
+        "autoLogoutTimeoutSeconds": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "captcha": {
+          "type": "string"
+        },
+        "createdBy": {
+          "type": "string"
+        },
+        "createdDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "data": {
+          "type": "object"
+        },
+        "firstName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 256
+        },
+        "id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 256
+        },
+        "langKey": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 5
+        },
+        "lastLoginDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastModifiedBy": {
+          "type": "string"
+        },
+        "lastModifiedDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 256
+        },
+        "logins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/UserLogin"
+          }
+        },
+        "password": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 100
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AccPermissionDTO"
+          }
+        },
+        "refreshTokenValiditySeconds": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "roleKey": {
+          "type": "string"
+        },
+        "tfaAccessTokenValiditySeconds": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "tfaEnabled": {
+          "type": "boolean"
+        },
+        "tfaOtpChannelSpec": {
+          "$ref": "#/definitions/TfaOtpChannelSpec"
+        },
+        "tfaOtpChannelType": {
+          "type": "string",
+          "enum": [
+            "sms",
+            "email",
+            "telegram",
+            "skype",
+            "viber",
+            "whatsapp",
+            "slack",
+            "hangouts"
+          ]
+        },
+        "userKey": {
+          "type": "string"
+        }
+      },
+      "title": "ManagedUserVM"
+    },
+    "PasswordPolicy": {
+      "type": "object",
+      "properties": {
+        "pattern": {
+          "type": "string"
+        },
+        "patternMessage": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "title": "PasswordPolicy"
+    },
+    "PasswordSettings": {
+      "type": "object",
+      "properties": {
+        "enableBackEndValidation": {
+          "type": "boolean"
+        },
+        "maxLength": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "minLength": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "pattern": {
+          "type": "string"
+        },
+        "patternMessage": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "title": "PasswordSettings"
+    },
+    "PermissionContextDto": {
+      "type": "object",
+      "properties": {
+        "ctx": {
+          "type": "object"
+        },
+        "hash": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "title": "PermissionContextDto"
+    },
+    "PermissionDTO": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "envCondition": {
+          "type": "string"
+        },
+        "msName": {
+          "type": "string"
+        },
+        "permissionType": {
+          "type": "string",
+          "enum": [
+            "SYSTEM",
+            "TENANT"
+          ]
+        },
+        "privilegeKey": {
+          "type": "string"
+        },
+        "reactionStrategy": {
+          "type": "string"
+        },
+        "resourceCondition": {
+          "type": "string"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "roleKey": {
+          "type": "string"
+        }
+      },
+      "title": "PermissionDTO"
+    },
+    "PermissionMatrixDTO": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "msName": {
+          "type": "string"
+        },
+        "permissionType": {
+          "type": "string",
+          "enum": [
+            "SYSTEM",
+            "TENANT"
+          ]
+        },
+        "privilegeKey": {
+          "type": "string"
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "title": "PermissionMatrixDTO"
+    },
+    "ProfileInfoVM": {
+      "type": "object",
+      "properties": {
+        "activeProfiles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ribbonEnv": {
+          "type": "string"
+        }
+      },
+      "title": "ProfileInfoVM"
+    },
+    "PublicSettings": {
+      "type": "object",
+      "properties": {
+        "passwordPolicies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PasswordPolicy"
+          }
+        },
+        "passwordPoliciesMinimalMatchCount": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "passwordSettings": {
+          "$ref": "#/definitions/PasswordSettings"
+        },
+        "termsOfConditionsEnabled": {
+          "type": "boolean"
+        }
+      },
+      "title": "PublicSettings"
+    },
+    "ResetPasswordVM": {
+      "type": "object",
+      "required": [
+        "login",
+        "loginType",
+        "resetType"
+      ],
+      "properties": {
+        "login": {
+          "type": "string"
+        },
+        "loginType": {
+          "type": "string"
+        },
+        "resetType": {
+          "type": "string"
+        }
+      },
+      "title": "ResetPasswordVM"
+    },
+    "ResponseEntity": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "object"
+        },
+        "statusCode": {
+          "type": "string",
+          "enum": [
+            "100 CONTINUE",
+            "101 SWITCHING_PROTOCOLS",
+            "102 PROCESSING",
+            "103 CHECKPOINT",
+            "200 OK",
+            "201 CREATED",
+            "202 ACCEPTED",
+            "203 NON_AUTHORITATIVE_INFORMATION",
+            "204 NO_CONTENT",
+            "205 RESET_CONTENT",
+            "206 PARTIAL_CONTENT",
+            "207 MULTI_STATUS",
+            "208 ALREADY_REPORTED",
+            "226 IM_USED",
+            "300 MULTIPLE_CHOICES",
+            "301 MOVED_PERMANENTLY",
+            "302 FOUND",
+            "302 MOVED_TEMPORARILY",
+            "303 SEE_OTHER",
+            "304 NOT_MODIFIED",
+            "305 USE_PROXY",
+            "307 TEMPORARY_REDIRECT",
+            "308 PERMANENT_REDIRECT",
+            "400 BAD_REQUEST",
+            "401 UNAUTHORIZED",
+            "402 PAYMENT_REQUIRED",
+            "403 FORBIDDEN",
+            "404 NOT_FOUND",
+            "405 METHOD_NOT_ALLOWED",
+            "406 NOT_ACCEPTABLE",
+            "407 PROXY_AUTHENTICATION_REQUIRED",
+            "408 REQUEST_TIMEOUT",
+            "409 CONFLICT",
+            "410 GONE",
+            "411 LENGTH_REQUIRED",
+            "412 PRECONDITION_FAILED",
+            "413 PAYLOAD_TOO_LARGE",
+            "413 REQUEST_ENTITY_TOO_LARGE",
+            "414 URI_TOO_LONG",
+            "414 REQUEST_URI_TOO_LONG",
+            "415 UNSUPPORTED_MEDIA_TYPE",
+            "416 REQUESTED_RANGE_NOT_SATISFIABLE",
+            "417 EXPECTATION_FAILED",
+            "418 I_AM_A_TEAPOT",
+            "419 INSUFFICIENT_SPACE_ON_RESOURCE",
+            "420 METHOD_FAILURE",
+            "421 DESTINATION_LOCKED",
+            "422 UNPROCESSABLE_ENTITY",
+            "423 LOCKED",
+            "424 FAILED_DEPENDENCY",
+            "426 UPGRADE_REQUIRED",
+            "428 PRECONDITION_REQUIRED",
+            "429 TOO_MANY_REQUESTS",
+            "431 REQUEST_HEADER_FIELDS_TOO_LARGE",
+            "451 UNAVAILABLE_FOR_LEGAL_REASONS",
+            "500 INTERNAL_SERVER_ERROR",
+            "501 NOT_IMPLEMENTED",
+            "502 BAD_GATEWAY",
+            "503 SERVICE_UNAVAILABLE",
+            "504 GATEWAY_TIMEOUT",
+            "505 HTTP_VERSION_NOT_SUPPORTED",
+            "506 VARIANT_ALSO_NEGOTIATES",
+            "507 INSUFFICIENT_STORAGE",
+            "508 LOOP_DETECTED",
+            "509 BANDWIDTH_LIMIT_EXCEEDED",
+            "510 NOT_EXTENDED",
+            "511 NETWORK_AUTHENTICATION_REQUIRED"
+          ]
+        },
+        "statusCodeValue": {
+          "type": "integer",
+          "format": "int32"
+        }
+      },
+      "title": "ResponseEntity"
+    },
+    "RoleDTO": {
+      "type": "object",
+      "properties": {
+        "basedOn": {
+          "type": "string"
+        },
+        "createdBy": {
+          "type": "string"
+        },
+        "createdDate": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "env": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "name": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PermissionDTO"
+          }
+        },
+        "roleKey": {
+          "type": "string"
+        },
+        "updatedBy": {
+          "type": "string"
+        },
+        "updatedDate": {
+          "type": "string"
+        }
+      },
+      "title": "RoleDTO"
+    },
+    "RoleMatrixDTO": {
+      "type": "object",
+      "properties": {
+        "permissions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PermissionMatrixDTO"
+          }
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "title": "RoleMatrixDTO"
+    },
+    "TenantLogins": {
+      "type": "object",
+      "properties": {
+        "logins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Login"
+          }
+        }
+      },
+      "title": "TenantLogins"
+    },
+    "TfaEnableRequest": {
+      "type": "object",
+      "required": [
+        "otpChannelSpec"
+      ],
+      "properties": {
+        "otpChannelSpec": {
+          "$ref": "#/definitions/TfaOtpChannelSpec"
+        }
+      },
+      "title": "TfaEnableRequest"
+    },
+    "TfaOtpChannelSpec": {
+      "type": "object",
+      "required": [
+        "channelType"
+      ],
+      "properties": {
+        "channelType": {
+          "type": "string",
+          "enum": [
+            "sms",
+            "email",
+            "telegram",
+            "skype",
+            "viber",
+            "whatsapp",
+            "slack",
+            "hangouts"
+          ]
+        },
+        "destination": {
+          "type": "string"
+        }
+      },
+      "title": "TfaOtpChannelSpec"
+    },
+    "UaaValidationVM": {
+      "type": "object",
+      "properties": {
+        "errorMessage": {
+          "type": "string"
+        },
+        "valid": {
+          "type": "boolean"
+        }
+      },
+      "title": "UaaValidationVM"
+    },
+    "UpdateApiKeyDto": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 255
+        },
+        "id": {
+          "type": "integer",
+          "format": "int64"
+        }
+      },
+      "title": "UpdateApiKeyDto"
+    },
+    "UserDTO": {
+      "type": "object",
+      "properties": {
+        "acceptTocTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "accessTokenValiditySeconds": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "activated": {
+          "type": "boolean"
+        },
+        "authorities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "autoLogoutEnabled": {
+          "type": "boolean"
+        },
+        "autoLogoutTimeoutSeconds": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "createdBy": {
+          "type": "string"
+        },
+        "createdDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "data": {
+          "type": "object"
+        },
+        "firstName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 256
+        },
+        "id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 256
+        },
+        "langKey": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 5
+        },
+        "lastLoginDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastModifiedBy": {
+          "type": "string"
+        },
+        "lastModifiedDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 256
+        },
+        "logins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/UserLogin"
+          }
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AccPermissionDTO"
+          }
+        },
+        "refreshTokenValiditySeconds": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "roleKey": {
+          "type": "string"
+        },
+        "tfaAccessTokenValiditySeconds": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "tfaEnabled": {
+          "type": "boolean"
+        },
+        "tfaOtpChannelSpec": {
+          "$ref": "#/definitions/TfaOtpChannelSpec"
+        },
+        "tfaOtpChannelType": {
+          "type": "string",
+          "enum": [
+            "sms",
+            "email",
+            "telegram",
+            "skype",
+            "viber",
+            "whatsapp",
+            "slack",
+            "hangouts"
+          ]
+        },
+        "userKey": {
+          "type": "string"
+        }
+      },
+      "title": "UserDTO"
+    },
+    "UserLogin": {
+      "type": "object",
+      "required": [
+        "typeKey"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "login": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 255
+        },
+        "removed": {
+          "type": "boolean"
+        },
+        "stateKey": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 50
+        },
+        "typeKey": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 50
+        }
+      },
+      "title": "UserLogin"
+    },
+    "UserPublicDTO": {
+      "type": "object",
+      "properties": {
+        "activated": {
+          "type": "boolean"
+        },
+        "firstName": {
+          "type": "string"
+        },
+        "imageUrl": {
+          "type": "string"
+        },
+        "lastName": {
+          "type": "string"
+        },
+        "userKey": {
+          "type": "string"
+        }
+      },
+      "title": "UserPublicDTO"
+    },
+    "UserSpec": {
+      "type": "object",
+      "properties": {
+        "dataForm": {
+          "type": "string"
+        },
+        "dataSpec": {
+          "type": "string"
+        },
+        "roleKey": {
+          "type": "string"
+        }
+      },
+      "title": "UserSpec"
+    },
+    "UserWithContext": {
+      "type": "object",
+      "properties": {
+        "acceptTocTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "accessTokenValiditySeconds": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "activated": {
+          "type": "boolean"
+        },
+        "authorities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "autoLogoutEnabled": {
+          "type": "boolean"
+        },
+        "autoLogoutTimeoutSeconds": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "context": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/PermissionContextDto"
+          }
+        },
+        "createdBy": {
+          "type": "string"
+        },
+        "createdDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "data": {
+          "type": "object"
+        },
+        "firstName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 256
+        },
+        "id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 256
+        },
+        "langKey": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 5
+        },
+        "lastLoginDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastModifiedBy": {
+          "type": "string"
+        },
+        "lastModifiedDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 256
+        },
+        "logins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/UserLogin"
+          }
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AccPermissionDTO"
+          }
+        },
+        "refreshTokenValiditySeconds": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "roleKey": {
+          "type": "string"
+        },
+        "tfaAccessTokenValiditySeconds": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "tfaEnabled": {
+          "type": "boolean"
+        },
+        "tfaOtpChannelSpec": {
+          "$ref": "#/definitions/TfaOtpChannelSpec"
+        },
+        "tfaOtpChannelType": {
+          "type": "string",
+          "enum": [
+            "sms",
+            "email",
+            "telegram",
+            "skype",
+            "viber",
+            "whatsapp",
+            "slack",
+            "hangouts"
+          ]
+        },
+        "userKey": {
+          "type": "string"
+        }
+      },
+      "title": "UserWithContext"
+    }
+  }
+}

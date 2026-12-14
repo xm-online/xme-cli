@@ -1,0 +1,10 @@
+{
+  "name": "UAA: profile-info with missing or unknown X-Api-Key -> 401",
+  "priority": 10,
+  "request": { "method": "GET", "urlPath": "/uaa/api/profile-info" },
+  "response": {
+    "status": 401,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": { "status": 401, "error": "Unauthorized", "message": "Unauthorized", "path": "/api/profile-info" }
+  }
+}

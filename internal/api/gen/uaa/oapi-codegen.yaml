@@ -1,0 +1,4 @@
+package: uaa
+generate:
+  client: true
+  models: true
