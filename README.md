@@ -10,7 +10,31 @@ Status: early foundation, current release `v0.0.3`. Environment profiles, API ke
 
 ## Install
 
-Requires Go 1.27+.
+macOS and Linux (amd64, arm64):
+
+```sh
+curl -fsSL https://github.com/xm-online/xme-cli/releases/latest/download/install.sh | sh
+```
+
+Run it again to update. The script downloads the release archive, checks it against the release's
+`checksums.txt` and installs `xme` into `/usr/local/bin` (with `sudo` when that directory is not
+writable), or into `~/.local/bin` when neither works.
+
+| Variable | Effect |
+|---|---|
+| `XME_VERSION` | version to install, e.g. `1.2.0` or `v1.2.0` (default: latest release) |
+| `XME_INSTALL_DIR` | install directory |
+
+Docker images: pin the version so rebuilds are reproducible.
+
+```dockerfile
+RUN curl -fsSL https://github.com/xm-online/xme-cli/releases/latest/download/install.sh | XME_VERSION=1.2.0 sh
+```
+
+Inside containers use `XME_BASE_URL` and `XME_API_KEY` instead of saved profiles.
+
+`go install github.com/xm-online/...` does not work (the Go module path is `github.com/xme-digital/xme-cli`).
+From source (Go 1.27+):
 
 ```sh
 make build            # binary at bin/xme
@@ -148,8 +172,11 @@ Release:
 ```sh
 git tag v1.0.0
 git push origin v1.0.0
-make build            # or goreleaser for release archives
 ```
+
+Pushing a `vX.Y.Z` tag runs the CI `release` job: GoReleaser publishes the GitHub release with the
+archives, `checksums.txt` and `install.sh`. `make install-smoke` checks `install.sh` against local
+snapshot archives (needs `goreleaser`, `jq`, `curl`).
 
 `make build VERSION=1.2.3` overrides the computed version. A plain `go build` without the Makefile reports `0.0.0-dev`.
 

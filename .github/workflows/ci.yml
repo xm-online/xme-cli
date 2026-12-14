@@ -36,6 +36,9 @@ jobs:
       - name: Vet and lint
         run: make lint
 
+      - name: Shellcheck install.sh
+        run: shellcheck -s sh install.sh
+
   # Profile suite (and the rest of the tests) on
   # three OS/arch targets: macOS arm64, Linux amd64, Linux arm64
   # (Windows and macOS amd64 de-scoped, env-profiles review 2026-12-10-third).
@@ -59,3 +62,49 @@ jobs:
       - name: Test
         run: make test
         shell: bash
+
+  # install.sh against real GoReleaser snapshot archives.
+  install-smoke:
+    name: install-smoke (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: goreleaser/goreleaser-action@v7
+        with:
+          install-only: true
+
+      - name: Install smoke
+        run: make install-smoke
+
+  # Publishes the GitHub release (archives, checksums.txt, install.sh) on version tags.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ci, test, install-smoke]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: goreleaser/goreleaser-action@v7
+        with:
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

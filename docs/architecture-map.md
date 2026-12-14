@@ -1,7 +1,7 @@
 ---
 status: current
 mode: greenfield-bootstrap   # current (brownfield scan) | greenfield-bootstrap (target foundation)
-updated_at: "2026-12-10"
+updated_at: "2026-12-14"
 reflects_commit: "c87e8a9"
 # machine-readable keys — filled by survey from the decided foundation; "" = unknown, NEVER guessed.
 # implement's command-detection cascade reads test_cmd/lint_cmd right after the settings override.
@@ -21,11 +21,11 @@ frontend: ""                 # CLI, no frontend
 
 ## Stack
 
-- Language / runtime: Go 1.27, module `github.com/xme-digital/xme-cli` (org name assumed, confirm before first push) → [ADR-0001](adr/0001-use-go-and-cobra.md)
+- Language / runtime: Go 1.27, module `github.com/xme-digital/xme-cli`; repo and releases at `github.com/xm-online/xme-cli` (xme-digital and xm-online are synonyms, no rename) → [ADR-0001](adr/0001-use-go-and-cobra.md)
 - Frameworks: Cobra (commands), charmbracelet/huh (prompts, `--interactive` only), oapi-codegen + kin-openapi (API client generation)
 - Build / test / lint: `go build ./...` · `go test ./...` · `golangci-lint run` + `go vet ./...` · `go generate ./...` (API client) · Makefile wraps all of them
-- Release: GoReleaser, darwin/linux/windows × amd64/arm64; version injected via `-ldflags`
-- CI: GitHub Actions (build, vet, lint, test, generate-is-clean)
+- Release: GoReleaser, darwin/linux/windows × amd64/arm64; version injected via `-ldflags`; `install.sh` (macOS/Linux, checksum-verified) attached to each GitHub release
+- CI: GitHub Actions (build, vet, lint, test, generate-is-clean, shellcheck, install smoke on Linux/macOS, release on `v*` tags)
 
 ## C4 — target baseline
 
@@ -96,7 +96,6 @@ C4Container
 - Upstream tenant spec is Swagger 2.0 (xm-commons) — must pass through the converter before generation.
 - Auth server has no PKCE and no device grant — interactive login uses the password grant, so the CLI handles a password in memory and never stores it.
 - Tenant endpoints are per service and the "suspended" state value is undefined in public code — see roadmap D1, D2.
-- Module path org `xme-digital` is assumed — confirm before first push.
 
 ## Reconciliation with the authored architecture doc
 
