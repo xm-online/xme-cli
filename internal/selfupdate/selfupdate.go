@@ -38,10 +38,19 @@ var (
 )
 
 // Client talks to the releases page. A nil HTTP means a client with a 60 s timeout; an empty
-// BaseURL means DefaultBaseURL.
+// BaseURL means DefaultBaseURL; MaxBytes caps each download and the extracted binary (0 means
+// 200 MiB).
 type Client struct {
-	HTTP    *http.Client
-	BaseURL string
+	HTTP     *http.Client
+	BaseURL  string
+	MaxBytes int64
+}
+
+func (c Client) maxBytes() int64 {
+	if c.MaxBytes <= 0 {
+		return maxDownload
+	}
+	return c.MaxBytes
 }
 
 func (c Client) base() string {
@@ -103,7 +112,7 @@ func (c Client) Download(ctx context.Context, version, goos, goarch string) ([]b
 	if err := verify(archive, name, sums); err != nil {
 		return nil, err
 	}
-	bin, err := extract(archive)
+	bin, err := extract(archive, c.maxBytes())
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
 	}
@@ -126,16 +135,16 @@ func (c Client) get(ctx context.Context, url string) ([]byte, error) {
 	case resp.StatusCode != http.StatusOK:
 		return nil, fmt.Errorf("download %s: HTTP %d", url, resp.StatusCode)
 	}
-	return readCapped(resp.Body, url)
+	return readCapped(resp.Body, url, c.maxBytes())
 }
 
-func readCapped(r io.Reader, what string) ([]byte, error) {
-	data, err := io.ReadAll(io.LimitReader(r, maxDownload+1))
+func readCapped(r io.Reader, what string, limit int64) ([]byte, error) {
+	data, err := io.ReadAll(io.LimitReader(r, limit+1))
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", what, err)
 	}
-	if len(data) > maxDownload {
-		return nil, fmt.Errorf("read %s: larger than %d bytes", what, maxDownload)
+	if int64(len(data)) > limit {
+		return nil, fmt.Errorf("read %s: larger than %d bytes", what, limit)
 	}
 	return data, nil
 }
@@ -159,7 +168,7 @@ func verify(archive []byte, name string, sums []byte) error {
 	return nil
 }
 
-func extract(archive []byte) ([]byte, error) {
+func extract(archive []byte, limit int64) ([]byte, error) {
 	gz, err := gzip.NewReader(bytes.NewReader(archive))
 	if err != nil {
 		return nil, fmt.Errorf("open archive: %w", err)
@@ -174,7 +183,7 @@ func extract(archive []byte) ([]byte, error) {
 			return nil, fmt.Errorf("read archive: %w", err)
 		}
 		if h.Typeflag == tar.TypeReg && path.Clean(h.Name) == "xme" {
-			return readCapped(tr, "xme from archive")
+			return readCapped(tr, "xme from archive", limit)
 		}
 	}
 }

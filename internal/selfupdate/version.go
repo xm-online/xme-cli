@@ -21,13 +21,23 @@ func Normalize(v string) (string, error) {
 	return s, nil
 }
 
-// IsDev reports whether v is a development build: not a valid version, or a "-dev" pre-release.
+// IsDev reports whether v is a development build (see tools/version): not a valid version, any
+// build metadata (+sha, +dirty; releases never carry it) or a "dev" pre-release identifier
+// (0.0.0-dev, 1.0.1-dev.3, 1.0.0-rc.1.dev.3).
 func IsDev(v string) bool {
 	s, err := Normalize(v)
 	if err != nil {
 		return true
 	}
-	return strings.HasPrefix(semver.Prerelease("v"+s), "-dev")
+	if semver.Build("v"+s) != "" {
+		return true
+	}
+	for _, id := range strings.Split(strings.TrimPrefix(semver.Prerelease("v"+s), "-"), ".") {
+		if id == "dev" {
+			return true
+		}
+	}
+	return false
 }
 
 // Compare orders two normalized versions (without "v") by semver precedence.

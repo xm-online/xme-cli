@@ -30,7 +30,8 @@ sudo xme update               # when the binary is not writable, e.g. installed 
 ```
 
 `xme update` never prompts or calls `sudo` itself, and refuses development builds (built from
-source) and Windows. Docker images are updated by rebuilding them with a new `XME_VERSION`.
+source) and Windows. Releases before `v0.0.6` have no `xme update`: after
+`xme update --version 0.0.5` (or older), update again with the install script. Docker images are updated by rebuilding them with a new `XME_VERSION`.
 
 | Variable | Effect |
 |---|---|

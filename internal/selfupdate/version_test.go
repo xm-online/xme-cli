@@ -28,13 +28,15 @@ func TestNormalize(t *testing.T) {
 
 func TestIsDev(t *testing.T) {
 	tests := map[string]bool{
-		"0.0.0-dev+abc":   true,
-		"1.0.1-dev.3+abc": true,
-		"test":            true,
-		"":                true,
-		"0.0.5":           false,
-		"1.0.0-rc.1":      false,
-		"0.0.5+dirty":     false,
+		"0.0.0-dev+abc":        true,
+		"1.0.1-dev.3+abc":      true,
+		"test":                 true,
+		"":                     true,
+		"0.0.5":                false,
+		"1.0.0-rc.1":           false,
+		"0.0.5+dirty":          true,
+		"1.0.0-rc.1.dev.3+abc": true,
+		"1.0.0+abc":            true,
 	}
 	for in, want := range tests {
 		if got := selfupdate.IsDev(in); got != want {
