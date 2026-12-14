@@ -16,9 +16,21 @@ macOS and Linux (amd64, arm64):
 curl -fsSL https://github.com/xm-online/xme-cli/releases/latest/download/install.sh | sh
 ```
 
-Run it again to update. The script downloads the release archive, checks it against the release's
-`checksums.txt` and installs `xme` into `/usr/local/bin` (with `sudo` when that directory is not
-writable), or into `~/.local/bin` when neither works.
+The script downloads the release archive, checks it against the release's `checksums.txt` and
+installs `xme` into `/usr/local/bin` (with `sudo` when that directory is not writable), or into
+`~/.local/bin` when neither works.
+
+Update an installed `xme` (or re-run the script):
+
+```sh
+xme update --check            # current vs latest, changes nothing (-o json: current, latest, update_available)
+xme update                    # latest release, checksum-verified, atomic replace
+xme update --version 1.2.0    # a specific version; older versions are allowed (warning)
+sudo xme update               # when the binary is not writable, e.g. installed into /usr/local/bin with sudo
+```
+
+`xme update` never prompts or calls `sudo` itself, and refuses development builds (built from
+source) and Windows. Docker images are updated by rebuilding them with a new `XME_VERSION`.
 
 | Variable | Effect |
 |---|---|
@@ -114,6 +126,7 @@ It calls `GET /config/api/features`. On failure nothing is printed to stdout; ex
 | `xme profile use <name>` | Make a profile current |
 | `xme profile resolve` | Show the environment commands would target, without calling it |
 | `xme profile remove <name>` | Remove a profile and its stored key (`--yes`, `--dry-run`) |
+| `xme update` | Update xme to the latest release or `--version`; `--check` only reports |
 | `xme version` | Semver version, commit and build date (`-o json` for machines) |
 | `xme completion <shell>` | Shell completion script |
 
@@ -155,8 +168,8 @@ Key precedence: `--api-key` > stored key > `XME_API_KEY` (env var used only when
 | 1 | General error |
 | 2 | Usage error (bad or missing input) |
 | 3 | Auth error (`auth.key_missing`, `auth.key_invalid`, `auth.key_rejected`) |
-| 4 | Not found |
-| 5 | Conflict / failed precondition |
+| 4 | Not found (`update.version_not_found`) |
+| 5 | Conflict / failed precondition (`update.dev_build`, `update.unsupported_platform`, `update.checksum_mismatch`, `update.no_permission`) |
 
 ## Versioning and releases
 

@@ -16,6 +16,7 @@ import (
 	"github.com/xme-digital/xme-cli/internal/cli/features"
 	"github.com/xme-digital/xme-cli/internal/cli/info"
 	"github.com/xme-digital/xme-cli/internal/cli/profile"
+	"github.com/xme-digital/xme-cli/internal/cli/update"
 	"github.com/xme-digital/xme-cli/internal/config"
 	"github.com/xme-digital/xme-cli/internal/output"
 	"github.com/xme-digital/xme-cli/internal/prompt"
@@ -42,6 +43,10 @@ type Deps struct {
 	Now func() time.Time
 	// HTTPClient calls XME APIs (nil means each command's default client).
 	HTTPClient *http.Client
+	// ReleaseBaseURL is the xme releases page for `xme update` (empty means GitHub).
+	ReleaseBaseURL string
+	// Executable returns the running binary path for `xme update` (nil means os.Executable).
+	Executable func() (string, error)
 
 	// onLoad sees every profile file a command loads (set by Execute for redaction).
 	onLoad func(*config.File)
@@ -125,6 +130,14 @@ func NewRootCmd(deps Deps, g *GlobalOptions) *cobra.Command {
 			return ResolveTarget(cmd, deps, g)
 		},
 		HTTPClient: deps.HTTPClient,
+	}))
+	root.AddCommand(update.NewCmd(update.Deps{
+		Streams:    deps.Streams,
+		Version:    deps.Build.Version,
+		HTTPClient: deps.HTTPClient,
+		BaseURL:    deps.ReleaseBaseURL,
+		Executable: deps.Executable,
+		Format:     g.Format,
 	}))
 	root.AddCommand(profile.NewCmd(profile.Deps{
 		Streams: deps.Streams,
