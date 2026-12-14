@@ -5,14 +5,29 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
+    # labeled/unlabeled and ready_for_review re-run the gate when a PR leaves WIP.
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  # WIP gate: fails for a draft PR or a PR labeled WIP, so every job below is skipped
+  # and the failing check blocks merge. Passes on pushes, tags and manual runs.
+  gate:
+    name: wip-check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail for draft or WIP pull requests
+        if: github.event_name == 'pull_request' && (github.event.pull_request.draft || contains(github.event.pull_request.labels.*.name, 'WIP'))
+        run: |
+          echo "::error::PR is a draft or labeled WIP; tests are skipped. Mark it ready for review or remove the WIP label."
+          exit 1
+
   # Full pipeline once: generated code freshness, build, vet and lint.
   ci:
+    needs: gate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -44,6 +59,7 @@ jobs:
   # (Windows and macOS amd64 de-scoped, env-profiles review 2026-12-10-third).
   test:
     name: test (${{ matrix.name }})
+    needs: gate
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -63,8 +79,11 @@ jobs:
         shell: bash
 
   # Separate from the Linux matrix so releases do not wait on scarce macOS runners.
+  # Runs only on version tags and manual runs (workflow_dispatch), not on every commit.
   test-macos:
     name: test (macos-arm64)
+    needs: gate
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -79,8 +98,9 @@ jobs:
 
   # install.sh against real GoReleaser snapshot archives.
   # Linux only: archive names are OS-independent, and macOS script behaviour is covered by
-  # go test ./test/install/ in the test-macos job (macOS runners are scarce).
+  # go test ./test/install/ in the test-macos job, on tags and manual runs (macOS runners are scarce).
   install-smoke:
+    needs: gate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
