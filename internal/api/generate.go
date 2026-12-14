@@ -4,3 +4,5 @@ package api
 
 //go:generate go run ../../tools/specconv -in ../../api/tenant/swagger.yaml -out ../../api/tenant/openapi.yaml
 //go:generate go tool oapi-codegen -config gen/tenant/oapi-codegen.yaml -o gen/tenant/client.gen.go ../../api/tenant/openapi.yaml
+//go:generate go tool oapi-codegen -config gen/uaa/oapi-codegen.yaml -o gen/uaa/client.gen.go ../../api/uaa/openapi.yaml
+//go:generate go tool oapi-codegen -config gen/config/oapi-codegen.yaml -o gen/config/client.gen.go ../../api/config/openapi.yaml
