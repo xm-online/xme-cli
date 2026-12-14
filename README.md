@@ -118,8 +118,21 @@ internal/output/    table/JSON printers, error rendering
 internal/prompt/    --interactive forms
 api/<service>/      vendored upstream OpenAPI specs
 tools/specconv/     Swagger 2.0 → OpenAPI 3 converter
+wiremock/           WireMock stubs of XME APIs for manual CLI testing
 ```
 
 API clients are generated with oapi-codegen and committed; never edit them by hand. Tests run against `httptest` fakes and testscript files in `internal/cli/testdata/script/`; no real network in `go test ./...`.
+
+### Manual testing with WireMock
+
+`wiremock/` runs a local mock of the XME APIs (`/config/api/tenants`, `/uaa/api/account`) in Docker on `http://localhost:9090`. Test API keys: `admin-key`, `user-a-key`, `user-b-key`.
+
+```sh
+docker compose -f wiremock/docker-compose.yml up -d
+XME_API_KEY=admin-key xme --base-url http://localhost:9090 profile resolve
+docker compose -f wiremock/docker-compose.yml down
+```
+
+Endpoints, keys and how to add stubs: [wiremock/README.md](wiremock/README.md). Not used by `go test ./...`.
 
 Contributor rules: [CLAUDE.md](CLAUDE.md). Architecture: [docs/architecture-map.md](docs/architecture-map.md), decisions in [docs/adr/](docs/adr/).

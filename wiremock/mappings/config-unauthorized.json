@@ -1,0 +1,21 @@
+{
+  "name": "Config: missing or unknown X-Api-Key -> 401",
+  "priority": 1,
+  "request": {
+    "method": "ANY",
+    "urlPathPattern": "/config/api/.*",
+    "headers": {
+      "X-Api-Key": {
+        "or": [
+          { "absent": true },
+          { "doesNotMatch": "^(admin-key|user-a-key|user-b-key)$" }
+        ]
+      }
+    }
+  },
+  "response": {
+    "status": 401,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": { "status": 401, "error": "Unauthorized", "message": "Unauthorized" }
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "roleKey": "SUPER-ADMIN",
+  "authorities": ["A", "B"]
+}
