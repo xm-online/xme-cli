@@ -6,7 +6,7 @@
 - **AI agents**: flags-only input and a stable JSON output contract.
 - **CI pipelines**: no implicit prompts, typed exit codes, keys from environment variables.
 
-Status: early foundation, current release `v0.0.1`. Environment profiles, API key login, `xme info`, `xme features` and semver versioning are shipped; tenant commands (list, suspend/resume, create) are next. See [docs/roadmap.md](docs/roadmap.md).
+Status: early foundation, current release `v0.0.2`. Environment profiles, API key login, `xme info`, `xme features` and semver versioning are shipped; tenant commands (list, suspend/resume, create) are next. See [docs/roadmap.md](docs/roadmap.md).
 
 ## Install
 
@@ -40,6 +40,7 @@ xme --profile dev info -o json
 
 # List the environment's features
 xme features
+xme features -o json
 ```
 
 `xme info` output; a failed call keeps its row and shows the HTTP code (`-` if no response):
@@ -57,6 +58,16 @@ Piped (non-interactive) key setup, one answer per line: name, address, key:
 ```sh
 printf 'dev\nhttps://dev.xme.example.com\n%s\n' "$KEY" | xme profile add --interactive
 ```
+
+`xme features` output, sorted by key; CREATE_DATE comes from the feature's `createDate` parameter (UTC) and is empty when absent:
+
+```
+KEY                    NAME                                VERSION  CREATE_DATE           DESCRIPTION
+function_mng           Function Management                 v1       2026-06-23T13:27:43Z  UI for crud operations with function declarations
+public_ui_admin_pages  Administration pages for public ui  v1                             User management, client management + key management, maintenance page
+```
+
+It calls `GET /config/api/features`. On failure nothing is printed to stdout; exit 3 on 401/403 (`auth.key_rejected`), 4 on 404, 1 otherwise. JSON: `{"features":[{"key","name","version","create_date","description"}],"warnings":[]}` (`create_date` is `null` when absent).
 
 ## Commands
 
@@ -176,6 +187,7 @@ API clients are generated with oapi-codegen and committed; never edit them by ha
 docker compose -f wiremock/docker-compose.yml up -d
 XME_API_KEY=admin-key xme --base-url http://localhost:9090 info      # 200 rows, exit 0
 XME_API_KEY=user-a-key xme --base-url http://localhost:9090 info     # 403 rows, exit 3
+XME_API_KEY=admin-key xme --base-url http://localhost:9090 features  # sample features, exit 0
 docker compose -f wiremock/docker-compose.yml down
 ```
 
