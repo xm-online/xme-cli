@@ -16,7 +16,7 @@ import (
 
 // Injected at build time via -ldflags "-X main.version=... -X main.commit=... -X main.date=...".
 var (
-	version = "dev"
+	version = "0.0.0-dev"
 	commit  = "none"
 	date    = "unknown"
 )
