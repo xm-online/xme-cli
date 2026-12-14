@@ -4,5 +4,6 @@
 
 | Service | Method | Path | Operation | Commands |
 |---|---|---|---|---|
+| config | GET | /config/api/features | getTenantFeatures | features |
 | config | GET | /config/api/profile-info | getActiveProfiles | info |
 | uaa | GET | /uaa/api/profile-info | getActiveProfiles | info |

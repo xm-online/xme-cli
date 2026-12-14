@@ -21,9 +21,6 @@ import (
 	"github.com/xme-digital/xme-cli/internal/output"
 )
 
-// ReasonKeyRejected is the machine reason when a service answers 401 or 403.
-const ReasonKeyRejected = "auth.key_rejected"
-
 const requestTimeout = 10 * time.Second
 
 // Deps are the dependencies of the info command.
@@ -169,7 +166,7 @@ func failure(results []result) error {
 		return nil
 	}
 	if rejected {
-		return clierr.WithReason(clierr.Auth("service check failed: %w", errs), ReasonKeyRejected)
+		return clierr.WithReason(clierr.Auth("service check failed: %w", errs), envkey.ReasonRejected)
 	}
 	return fmt.Errorf("service check failed: %w", errs)
 }

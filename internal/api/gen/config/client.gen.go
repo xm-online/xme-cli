@@ -13,9 +13,40 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
+// FeatureDefinition defines model for FeatureDefinition.
+type FeatureDefinition struct {
+	Key      *string   `json:"key,omitempty"`
+	Metadata *Metadata `json:"metadata,omitempty"`
+	Version  *string   `json:"version,omitempty"`
+}
+
+// FeatureResponse defines model for FeatureResponse.
+type FeatureResponse struct {
+	Feature     *TenantFeatures    `json:"feature,omitempty"`
+	FeatureSpec *FeatureSpecConfig `json:"featureSpec,omitempty"`
+}
+
+// FeatureSpecConfig defines model for FeatureSpecConfig.
+type FeatureSpecConfig struct {
+	FeatureDefinition *FeatureDefinition `json:"featureDefinition,omitempty"`
+}
+
+// Metadata defines model for Metadata.
+type Metadata struct {
+	Description *string `json:"description,omitempty"`
+	Name        *string `json:"name,omitempty"`
+}
+
 // ProfileInfoVM defines model for ProfileInfoVM.
 type ProfileInfoVM struct {
 	ActiveProfiles *[]string `json:"activeProfiles,omitempty"`
+}
+
+// TenantFeatures defines model for TenantFeatures.
+type TenantFeatures struct {
+	Key     *string         `json:"key,omitempty"`
+	Params  *map[string]any `json:"params,omitempty"`
+	Version *string         `json:"version,omitempty"`
 }
 
 // RequestEditorFn is the function signature for the RequestEditor callback function
@@ -92,8 +123,24 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 // The interface specification for the client above.
 type ClientInterface interface {
 
+	// GetTenantFeatures performs a GET /api/features (the `GetTenantFeatures` operationId) request.
+	GetTenantFeatures(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetActiveProfiles performs a GET /api/profile-info (the `GetActiveProfiles` operationId) request.
 	GetActiveProfiles(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+}
+
+// GetTenantFeatures performs a GET /api/features (the `GetTenantFeatures` operationId) request.
+func (c *Client) GetTenantFeatures(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetTenantFeaturesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
 }
 
 // GetActiveProfiles performs a GET /api/profile-info (the `GetActiveProfiles` operationId) request.
@@ -107,6 +154,33 @@ func (c *Client) GetActiveProfiles(ctx context.Context, reqEditors ...RequestEdi
 		return nil, err
 	}
 	return c.Client.Do(req)
+}
+
+// NewGetTenantFeaturesRequest constructs an http.Request for the GetTenantFeatures method
+func NewGetTenantFeaturesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/features"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
 }
 
 // NewGetActiveProfilesRequest constructs an http.Request for the GetActiveProfiles method
@@ -180,10 +254,56 @@ func WithBaseURL(baseURL string) ClientOption {
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
 
+	// GetTenantFeaturesWithResponse performs a GET /api/features (the `GetTenantFeatures` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetTenantFeaturesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetTenantFeaturesResponse, error)
+
 	// GetActiveProfilesWithResponse performs a GET /api/profile-info (the `GetActiveProfiles` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetActiveProfilesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetActiveProfilesResponse, error)
+}
+
+type GetTenantFeaturesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *[]FeatureResponse
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetTenantFeaturesResponse) GetJSON200() *[]FeatureResponse {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetTenantFeaturesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetTenantFeaturesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetTenantFeaturesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetTenantFeaturesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
 }
 
 type GetActiveProfilesResponse struct {
@@ -227,6 +347,17 @@ func (r GetActiveProfilesResponse) ContentType() string {
 	return ""
 }
 
+// GetTenantFeaturesWithResponse performs a GET /api/features (the `GetTenantFeatures` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetTenantFeaturesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetTenantFeaturesResponse, error) {
+	rsp, err := c.GetTenantFeatures(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetTenantFeaturesResponse(rsp)
+}
+
 // GetActiveProfilesWithResponse performs a GET /api/profile-info (the `GetActiveProfiles` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -236,6 +367,41 @@ func (c *ClientWithResponses) GetActiveProfilesWithResponse(ctx context.Context,
 		return nil, err
 	}
 	return ParseGetActiveProfilesResponse(rsp)
+}
+
+// ParseGetTenantFeaturesResponse parses an HTTP response from a GetTenantFeaturesWithResponse call
+func ParseGetTenantFeaturesResponse(rsp *http.Response) (*GetTenantFeaturesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetTenantFeaturesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []FeatureResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 401:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	}
+
+	return response, nil
 }
 
 // ParseGetActiveProfilesResponse parses an HTTP response from a GetActiveProfilesWithResponse call

@@ -1,0 +1,14 @@
+{
+  "name": "Config: features for X-Api-Key=admin-key",
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/config/api/features",
+    "headers": { "X-Api-Key": { "equalTo": "admin-key" } }
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "bodyFileName": "config/features.json"
+  }
+}

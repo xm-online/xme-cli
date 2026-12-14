@@ -1,0 +1,14 @@
+{
+  "name": "Config: features for a known non-admin X-Api-Key -> 403",
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/config/api/features",
+    "headers": { "X-Api-Key": { "matches": "^(user-a-key|user-b-key)$" } }
+  },
+  "response": {
+    "status": 403,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": { "status": 403, "error": "Forbidden", "message": "Access is denied", "path": "/api/features" }
+  }
+}
