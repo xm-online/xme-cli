@@ -6,7 +6,7 @@
 - **AI agents**: flags-only input and a stable JSON output contract.
 - **CI pipelines**: no implicit prompts, typed exit codes, keys from environment variables.
 
-Status: early foundation, current release `v0.0.4`. Environment profiles, API key login, `xme info`, `xme features`, `xme config refresh`, semver versioning and the install script are shipped; tenant commands (list, suspend/resume, create) are next. See [docs/roadmap.md](docs/roadmap.md).
+Status: early foundation, current release `v0.0.5`. Environment profiles, API key login, `xme info`, `xme features`, `xme config refresh`, semver versioning and the install script are shipped; tenant commands (list, suspend/resume, create) are next. See [docs/roadmap.md](docs/roadmap.md).
 
 ## Install
 
