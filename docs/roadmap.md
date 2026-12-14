@@ -26,6 +26,8 @@ Engineers, AI agents and CI pipelines log in to any XME environment and list, cr
 | 8 | Semver versioning: `xme version` shows a semantic version derived from git tags `vX.Y.Z` (`1.0.0` on a tag, `1.0.1-dev.3+abc1234` after it, `0.0.0-dev+abc1234` without tags); first tag `v0.0.1` | user request 2026-12-14; [design](superpowers/specs/2026-12-14-semver-version-design.md) | S | shipped (2026-12-14, merged 3e04cca, tagged v0.0.1) |
 | 9 | List features: `xme features` lists the environment's features from `GET /config/api/features` (key, name, version, create date, description); 401/403 exit 3, 404 exit 4 | user request 2026-12-14; [design](superpowers/specs/2026-12-14-xme-features-design.md) | S | shipped (2026-12-14, merged 7832ee9) |
 | 10 | Refresh tenant config: `xme config refresh` reloads the tenant config via `POST /config/api/profile/refresh`, prints `In Progress...` then `DONE`, 60 s timeout; 401/403 exit 3, 404 exit 4 | user request 2026-12-14; [design](superpowers/specs/2026-12-14-config-refresh-design.md) | S | shipped (2026-12-14, merged 64677bd) |
+| 11 | Install script: `curl -fsSL https://github.com/xm-online/xme-cli/releases/latest/download/install.sh \| sh` installs or updates `xme` on macOS and Linux (amd64/arm64), SHA-256 verified; `XME_VERSION` pins a version (Docker images); CI publishes GitHub releases on `v*` tags | user request 2026-12-14; [design](superpowers/specs/2026-12-14-install-script-design.md) | S | shipped (2026-12-14, merged 056adda, first release v0.0.5) |
+| 12 | Self-update: `xme update` installs the latest release or `--version X` (downgrades allowed), `--check` only reports; checksum-verified atomic replace, never prompts or calls `sudo` | user request 2026-12-14; [design](superpowers/specs/2026-12-14-xme-update-design.md) | S | shipped (2026-12-14, merged adef657, tag v0.0.6) |
 | 4 | List tenants: first tenant command, brings table / machine-readable output for lists and the flags-only vs `--interactive` input pattern (reuses the API client pattern from step 7) | idea-brief.md §1 Raw idea | S | idea |
 | 5 | Suspend and resume tenant: guarded suspend (confirmation, `--yes`, `--dry-run`) with resume as the undo | idea-brief.md §6 Risks | S | idea |
 | 6 | Create tenant with services → see [Not yet specified](#not-yet-specified) | idea-brief.md §1 Raw idea | fog | idea |
@@ -64,6 +66,8 @@ Engineers, AI agents and CI pipelines log in to any XME environment and list, cr
 - Every endpoint the CLI calls is listed in generated `api/ENDPOINTS.md`; each operation names its commands in `x-xme-commands` → [endpoint index design](superpowers/specs/2026-12-14-endpoint-index-design.md)
 - Build version is semver from git tags (`vX.Y.Z`), computed by `tools/version`; no `VERSION` file; release = push a tag → [semver version design](superpowers/specs/2026-12-14-semver-version-design.md)
 - `xme features` covers only `GET /config/api/features` for now; other feature endpoints (create, per-key, available) are not commands yet → [xme features design](superpowers/specs/2026-12-14-xme-features-design.md)
+- Distribution is GitHub Releases of public `github.com/xm-online/xme-cli` via `install.sh` and `xme update`; no Homebrew, no published Docker image (images run the install script with a pinned `XME_VERSION`); Go module path stays `github.com/xme-digital/xme-cli` → [install script design](superpowers/specs/2026-12-14-install-script-design.md)
+- Self-update never calls the GitHub API (latest via the `/releases/latest` redirect), never prompts or uses `sudo`, and shows no passive "new version" notice; users run `xme update --check` → [xme update design](superpowers/specs/2026-12-14-xme-update-design.md)
 - Tenant API spec to generate from → [xm-commons swagger-tenant-spec.yaml](https://github.com/xm-online/xm-commons/blob/master/xm-commons-tenant-endpoint/src/main/resources/swagger-spec/tenant/swagger-tenant-spec.yaml)
 
 ## Dependency graph
@@ -72,6 +76,8 @@ Engineers, AI agents and CI pipelines log in to any XME environment and list, cr
 flowchart LR
   s1["1 · Project skeleton"] -->|needs build + test harness| s2["2 · Environment profiles"]
   s1 -->|build and release pipeline| s8["8 · Semver versioning"]
+  s8 -->|release tags| s11["11 · Install script"]
+  s11 -->|same release assets and checksums| s12["12 · Self-update"]
   s2 -->|API keys are stored per profile| s3["3 · Login and tokens"]
   s3 -->|key for the API call| s7["7 · Environment info"]
   s7 -->|generated client pattern, endpoint index| s4["4 · List tenants"]
@@ -96,6 +102,8 @@ flowchart LR
 
 | Step | Shipped | Link |
 |---|---|---|
+| 12 · Self-update | 2026-12-14 | [design](superpowers/specs/2026-12-14-xme-update-design.md), merged adef657, tag v0.0.6 |
+| 11 · Install script | 2026-12-14 | [design](superpowers/specs/2026-12-14-install-script-design.md), merged 056adda, first release v0.0.5 |
 | 9 · List features | 2026-12-14 | [design](superpowers/specs/2026-12-14-xme-features-design.md), merged 7832ee9 |
 | 8 · Semver versioning | 2026-12-14 | [design](superpowers/specs/2026-12-14-semver-version-design.md), merged 3e04cca, tag v0.0.1 |
 | 7 · Environment info | 2026-12-14 | [design](superpowers/specs/2026-12-14-xme-info-design.md), merged 94dd289 |
