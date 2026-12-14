@@ -23,6 +23,7 @@ Engineers, AI agents and CI pipelines log in to any XME environment and list, cr
 | 2 | Environment profiles: named environments (dev/stage/prod), each with its own API base URL, switchable per command | idea-brief.md §7 Recommendation | S | shipped (2026-12-10, [changelog](features/env-profiles/_ship/changelog.md); merged 3ea0947) |
 | 3 | API key login: an API key generated in the XME Admin UI is stored per saved profile through interactive profile add; a per-run key by flag or environment variable for agents and CI | idea-brief.md §3 Users; [login spec](features/login/spec.md) §1 | S | shipped (2026-12-11, [changelog](features/login/_ship/changelog.md); merged 21129b8) |
 | 7 | Environment info: `xme info` shows the active profiles of UAA and Config with the environment's key, prints the table even on failure and exits non-zero (3 if the key is rejected); first command calling an API, brings generated per-service clients from trimmed specs and the generated endpoint index `api/ENDPOINTS.md` | user request 2026-12-14; [design](superpowers/specs/2026-12-14-xme-info-design.md) | S | shipped (2026-12-14, merged 94dd289) |
+| 8 | Semver versioning: `xme version` shows a semantic version derived from git tags `vX.Y.Z` (`1.0.0` on a tag, `1.0.1-dev.3+abc1234` after it, `0.0.0-dev+abc1234` without tags); first tag `v0.0.1` | user request 2026-12-14; [design](superpowers/specs/2026-12-14-semver-version-design.md) | S | shipped (2026-12-14, merged 3e04cca, tagged v0.0.1) |
 | 4 | List tenants: first tenant command, brings table / machine-readable output for lists and the flags-only vs `--interactive` input pattern (reuses the API client pattern from step 7) | idea-brief.md §1 Raw idea | S | idea |
 | 5 | Suspend and resume tenant: guarded suspend (confirmation, `--yes`, `--dry-run`) with resume as the undo | idea-brief.md §6 Risks | S | idea |
 | 6 | Create tenant with services → see [Not yet specified](#not-yet-specified) | idea-brief.md §1 Raw idea | fog | idea |
@@ -59,6 +60,7 @@ Engineers, AI agents and CI pipelines log in to any XME environment and list, cr
 - First API command is `xme info` (step 7), added before tenant commands to prove the API plumbing → [xme info design](superpowers/specs/2026-12-14-xme-info-design.md)
 - Clients generate from hand-trimmed OpenAPI 3.0 specs per service (`api/<service>/openapi.yaml`), upstream specs kept as reference only; Config's upstream spec is OpenAPI 3.1, which oapi-codegen does not fully support → [xme info design](superpowers/specs/2026-12-14-xme-info-design.md)
 - Every endpoint the CLI calls is listed in generated `api/ENDPOINTS.md`; each operation names its commands in `x-xme-commands` → [endpoint index design](superpowers/specs/2026-12-14-endpoint-index-design.md)
+- Build version is semver from git tags (`vX.Y.Z`), computed by `tools/version`; no `VERSION` file; release = push a tag → [semver version design](superpowers/specs/2026-12-14-semver-version-design.md)
 - Tenant API spec to generate from → [xm-commons swagger-tenant-spec.yaml](https://github.com/xm-online/xm-commons/blob/master/xm-commons-tenant-endpoint/src/main/resources/swagger-spec/tenant/swagger-tenant-spec.yaml)
 
 ## Dependency graph
@@ -66,6 +68,7 @@ Engineers, AI agents and CI pipelines log in to any XME environment and list, cr
 ```mermaid
 flowchart LR
   s1["1 · Project skeleton"] -->|needs build + test harness| s2["2 · Environment profiles"]
+  s1 -->|build and release pipeline| s8["8 · Semver versioning"]
   s2 -->|API keys are stored per profile| s3["3 · Login and tokens"]
   s3 -->|key for the API call| s7["7 · Environment info"]
   s7 -->|generated client pattern, endpoint index| s4["4 · List tenants"]
@@ -89,5 +92,6 @@ flowchart LR
 
 | Step | Shipped | Link |
 |---|---|---|
+| 8 · Semver versioning | 2026-12-14 | [design](superpowers/specs/2026-12-14-semver-version-design.md), merged 3e04cca, tag v0.0.1 |
 | 7 · Environment info | 2026-12-14 | [design](superpowers/specs/2026-12-14-xme-info-design.md), merged 94dd289 |
 | 3 · API key login | 2026-12-11 | [changelog](features/login/_ship/changelog.md), merged 21129b8 |
