@@ -12,6 +12,8 @@ import (
 const (
 	ReasonMissing = "auth.key_missing"
 	ReasonInvalid = "auth.key_invalid"
+	// ReasonRejected: the environment answered 401/403 to a call made with the key.
+	ReasonRejected = "auth.key_rejected"
 )
 
 // Require is called by commands that call the environment. It returns nil when env carries

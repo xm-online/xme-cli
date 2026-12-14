@@ -1,0 +1,47 @@
+[ {
+  "feature" : {
+    "key" : "function_mng",
+    "version" : "v1",
+    "params" : {
+      "createDate" : 1782221263405
+    }
+  },
+  "featureSpec" : {
+    "featureDefinition" : {
+      "key" : "function_mng",
+      "version" : "v1",
+      "metadata" : {
+        "name" : "Function Management",
+        "description" : "UI for crud operations with function declarations",
+        "img" : null,
+        "icon" : "send"
+      },
+      "allowedToOverride" : [ "dashboard/dashboards/FUNCTION-MANAGEMENT-202508251400.yml" ],
+      "paramSpec" : null,
+      "paramForm" : null,
+      "paramDefaults" : null
+    }
+  }
+}, {
+  "feature" : {
+    "key" : "public_ui_admin_pages",
+    "version" : "v1",
+    "params" : null
+  },
+  "featureSpec" : {
+    "featureDefinition" : {
+      "key" : "public_ui_admin_pages",
+      "version" : "v1",
+      "metadata" : {
+        "name" : "Administration pages for public ui",
+        "description" : "User management, client management + key management, maintenance page",
+        "img" : "assets/features/admin_pages.png",
+        "icon" : "diagram"
+      },
+      "allowedToOverride" : [ "dashboard/components/admin/admin-swagger/admin-swagger-page.yml" ],
+      "paramSpec" : null,
+      "paramForm" : null,
+      "paramDefaults" : null
+    }
+  }
+} ]

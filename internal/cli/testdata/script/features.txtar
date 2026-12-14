@@ -1,0 +1,26 @@
+env HOME=$WORK/home
+
+# Good key: table on stdout, exit 0.
+exec xme --base-url $FAKE_URL --api-key $FAKE_GOOD_KEY features
+stdout '^KEY +NAME +VERSION +CREATE_DATE +DESCRIPTION$'
+stdout '^function_mng +Function Management +v1 +2026-06-23T13:27:43Z +UI for functions$'
+keyleak $FAKE_GOOD_KEY
+
+# JSON.
+exec xme -o json --base-url $FAKE_URL --api-key $FAKE_GOOD_KEY features
+stdout '"key": "function_mng"'
+stdout '"create_date": "2026-06-23T13:27:43Z"'
+stdout '"warnings": \[\]'
+
+# Rejected key: nothing on stdout, auth error (exit 3).
+! exec xme -o json --base-url $FAKE_URL --api-key Bx3wPq8RtLm5Vn2Kd9Hs features
+! stdout .
+stderr '"code": "auth"'
+stderr '"reason": "auth.key_rejected"'
+keyleak Bx3wPq8RtLm5Vn2Kd9Hs
+
+# Saved profile, key from XME_API_KEY.
+exec xme profile add fake $FAKE_URL
+env XME_API_KEY=$FAKE_GOOD_KEY
+exec xme features
+stdout '^function_mng '

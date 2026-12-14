@@ -22,8 +22,65 @@ paths:
           description: Forbidden
         "404":
           description: Not Found
+  /api/features:
+    get:
+      operationId: getTenantFeatures
+      x-xme-commands: [features]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FeatureResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
 components:
   schemas:
+    FeatureResponse:
+      type: object
+      properties:
+        feature:
+          $ref: "#/components/schemas/TenantFeatures"
+        featureSpec:
+          $ref: "#/components/schemas/FeatureSpecConfig"
+    TenantFeatures:
+      type: object
+      properties:
+        key:
+          type: string
+        version:
+          type: string
+        params:
+          type: object
+          additionalProperties: {}
+    FeatureSpecConfig:
+      type: object
+      properties:
+        featureDefinition:
+          $ref: "#/components/schemas/FeatureDefinition"
+    FeatureDefinition:
+      type: object
+      properties:
+        key:
+          type: string
+        version:
+          type: string
+        metadata:
+          $ref: "#/components/schemas/Metadata"
+    Metadata:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
     ProfileInfoVM:
       type: object
       properties:

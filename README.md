@@ -6,7 +6,7 @@
 - **AI agents**: flags-only input and a stable JSON output contract.
 - **CI pipelines**: no implicit prompts, typed exit codes, keys from environment variables.
 
-Status: early foundation, current release `v0.0.1`. Environment profiles, API key login, `xme info` and semver versioning are shipped; tenant commands (list, suspend/resume, create) are next. See [docs/roadmap.md](docs/roadmap.md).
+Status: early foundation, current release `v0.0.1`. Environment profiles, API key login, `xme info`, `xme features` and semver versioning are shipped; tenant commands (list, suspend/resume, create) are next. See [docs/roadmap.md](docs/roadmap.md).
 
 ## Install
 
@@ -37,6 +37,9 @@ xme profile list -o json
 # Check the environment: active profiles of UAA and Config, called with the environment's key
 xme info
 xme --profile dev info -o json
+
+# List the environment's features
+xme features
 ```
 
 `xme info` output; a failed call keeps its row and shows the HTTP code (`-` if no response):
@@ -59,6 +62,7 @@ printf 'dev\nhttps://dev.xme.example.com\n%s\n' "$KEY" | xme profile add --inter
 
 | Command | Purpose |
 |---|---|
+| `xme features` | Features of the environment: key, name, version, create date, description |
 | `xme info` | Active profiles of the environment's UAA and Config services; non-zero exit if a call fails |
 | `xme profile add <name> <base-url>` | Save a named environment (`--interactive` also stores a key) |
 | `xme profile list` | List saved profiles |
@@ -166,7 +170,7 @@ API clients are generated with oapi-codegen and committed; never edit them by ha
 
 ### Manual testing with WireMock
 
-`wiremock/` runs a local mock of the XME APIs (`/config/api/tenants`, `/uaa/api/account`, `/{uaa,config}/api/profile-info`) in Docker on `http://localhost:9090`. Test API keys: `admin-key`, `user-a-key`, `user-b-key`.
+`wiremock/` runs a local mock of the XME APIs (`/config/api/tenants`, `/config/api/features`, `/uaa/api/account`, `/{uaa,config}/api/profile-info`) in Docker on `http://localhost:9090`. Test API keys: `admin-key`, `user-a-key`, `user-b-key`.
 
 ```sh
 docker compose -f wiremock/docker-compose.yml up -d

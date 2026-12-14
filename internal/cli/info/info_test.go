@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/xme-digital/xme-cli/internal/cli/clierr"
+	"github.com/xme-digital/xme-cli/internal/cli/envkey"
 	"github.com/xme-digital/xme-cli/internal/config"
 	"github.com/xme-digital/xme-cli/internal/output"
 )
@@ -77,14 +78,14 @@ func TestRunInfoTable(t *testing.T) {
 			wantOut: "SERVICE  ACTIVE-PROFILES    VERSION  HTTP-CODE\n" +
 				"UAA                                 401\n" +
 				"CONFIG   \"prod\",\"swagger\"  TODO     200\n",
-			wantExit: 3, wantReason: ReasonKeyRejected, wantMsg: []string{"UAA: ", "HTTP 401"},
+			wantExit: 3, wantReason: envkey.ReasonRejected, wantMsg: []string{"UAA: ", "HTTP 401"},
 		},
 		{
 			name: "auth wins over server error", uaa: r401, cfg: r500,
 			wantOut: "SERVICE  ACTIVE-PROFILES  VERSION  HTTP-CODE\n" +
 				"UAA                               401\n" +
 				"CONFIG                            500\n",
-			wantExit: 3, wantReason: ReasonKeyRejected, wantMsg: []string{"UAA: ", "CONFIG: ", "HTTP 500"},
+			wantExit: 3, wantReason: envkey.ReasonRejected, wantMsg: []string{"UAA: ", "CONFIG: ", "HTTP 500"},
 		},
 		{
 			name: "server error only", uaa: uaaOK, cfg: r500,

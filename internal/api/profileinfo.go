@@ -49,29 +49,37 @@ func withAPIKey(key string) func(context.Context, *http.Request) error {
 	}
 }
 
-// readProfileInfo decodes the response itself (not via the generated ClientWithResponses) so the
-// status code survives an undecodable body.
+// readProfileInfo turns a profile-info response into a ProfileInfo.
 func readProfileInfo(service string, resp *http.Response, err error) (ProfileInfo, error) {
+	var vm uaagen.ProfileInfoVM
+	code, err := readJSON(service+" profile-info", resp, err, &vm)
+	out := ProfileInfo{HTTPCode: code}
+	if err == nil && vm.ActiveProfiles != nil {
+		out.ActiveProfiles = *vm.ActiveProfiles
+	}
+	return out, err
+}
+
+// readJSON decodes a JSON response into dst itself (not via the generated ClientWithResponses)
+// so the status code survives an undecodable body. It closes the body and returns the HTTP code
+// (0 when no response arrived). op prefixes every error.
+func readJSON(op string, resp *http.Response, err error, dst any) (int, error) {
 	if err != nil {
-		return ProfileInfo{}, fmt.Errorf("%s profile-info: %w", service, err)
+		return 0, fmt.Errorf("%s: %w", op, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	out := ProfileInfo{HTTPCode: resp.StatusCode}
-	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return out, fmt.Errorf("%s profile-info: HTTP %d", service, resp.StatusCode)
+	code := resp.StatusCode
+	if code < 200 || code > 299 {
+		return code, fmt.Errorf("%s: HTTP %d", op, code)
 	}
 	// A missing Content-Type is tolerated; an explicit non-JSON one is not.
 	if ct := resp.Header.Get("Content-Type"); ct != "" {
 		if mt, _, _ := mime.ParseMediaType(ct); !strings.Contains(mt, "json") {
-			return out, fmt.Errorf("%s profile-info: decode: unexpected content type %q", service, mt)
+			return code, fmt.Errorf("%s: decode: unexpected content type %q", op, mt)
 		}
 	}
-	var vm uaagen.ProfileInfoVM
-	if err := json.NewDecoder(resp.Body).Decode(&vm); err != nil {
-		return out, fmt.Errorf("%s profile-info: decode: %w", service, err)
+	if err := json.NewDecoder(resp.Body).Decode(dst); err != nil {
+		return code, fmt.Errorf("%s: decode: %w", op, err)
 	}
-	if vm.ActiveProfiles != nil {
-		out.ActiveProfiles = *vm.ActiveProfiles
-	}
-	return out, nil
+	return code, nil
 }

@@ -7,6 +7,8 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -158,6 +160,19 @@ func TestReasonPinTable(t *testing.T) {
 			}
 		})
 	}
+
+	// envkey.ReasonRejected: the environment answers 401 to a command calling it (xme info).
+	pinned[envkey.ReasonRejected] = true
+	t.Run(envkey.ReasonRejected, func(t *testing.T) {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusUnauthorized)
+		}))
+		defer srv.Close()
+		exit, e := errRun(t, "", t.TempDir(), adhoc(srv.URL, "k1"), "info")
+		if exit != 3 || e["code"] != "auth" || e["reason"] != envkey.ReasonRejected {
+			t.Fatalf("exit %d code %q reason %q; want exit 3 code auth reason %q", exit, e["code"], e["reason"], envkey.ReasonRejected)
+		}
+	})
 
 	// Every reason constant in the code must have a pin row; removed reasons must be gone.
 	declared := declaredReasons(t, "../config/errors.go", "envkey/envkey.go", "../prompt/prompt.go")
