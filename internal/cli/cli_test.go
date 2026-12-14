@@ -19,6 +19,7 @@ import (
 	"github.com/xme-digital/xme-cli/internal/cli/clierr"
 	"github.com/xme-digital/xme-cli/internal/output"
 	"github.com/xme-digital/xme-cli/internal/prompt"
+	"github.com/xme-digital/xme-cli/internal/selfupdate/releasetest"
 )
 
 // TestMain registers the in-process `xme` binary for testscript scripts.
@@ -33,6 +34,8 @@ func TestMain(m *testing.M) {
 				Build:     cli.BuildInfo{Version: "test", Commit: "testcommit", Date: "testdate"},
 				Getenv:    os.Getenv,
 				ConfigDir: filepath.Join(os.Getenv("HOME"), ".xme-cli"),
+				// Fake releases page for `xme update`; the build version "test" is a dev build.
+				ReleaseBaseURL: os.Getenv("FAKE_RELEASES_URL"),
 			})
 			os.Exit(clierr.ExitCode(err))
 		},
@@ -173,6 +176,9 @@ func setupFakeXME(env *testscript.Env) error {
 	}))
 	env.Defer(srv.Close)
 	env.Setenv("FAKE_URL", srv.URL)
+	rel := releasetest.NewServer("/tag/v1.2.3", releasetest.New("1.2.3"))
+	env.Defer(rel.Close)
+	env.Setenv("FAKE_RELEASES_URL", rel.URL)
 	env.Setenv("FAKE_GOOD_KEY", fakeGoodKey)
 	return nil
 }

@@ -1,0 +1,29 @@
+env HOME=$WORK/home
+
+# The testscript build version is "test", a development build.
+
+# --check reports without changing anything; dev builds never report an update as available.
+exec xme -o json update --check
+stdout '"current": "test"'
+stdout '"latest": "1.2.3"'
+stdout '"update_available": false'
+
+exec xme update --check
+stdout '^current test \(development build\), latest 1.2.3$'
+
+# Updating a development build is refused (exit 5, reason update.dev_build).
+! exec xme -o json update
+stderr '"reason": "update.dev_build"'
+
+# Invalid --version is a usage error before any network call.
+! exec xme update --version banana
+stderr 'invalid version "banana"'
+
+# --check and --version are exclusive.
+! exec xme update --check --version 1.2.3
+stderr 'cannot be combined'
+
+exec xme update --help
+stdout '--check'
+stdout '--version'
+stdout 'sudo xme update'

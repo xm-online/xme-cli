@@ -55,6 +55,7 @@ C4Container
 | config | `internal/config/` | infra | root `PersistentPreRunE` (new) | Profiles file, active profile resolution, env overrides |
 | api | `internal/api/` | infra | constructed per command from profile + token source (new) | Generated client in `internal/api/gen/<service>/`, thin wrapper adding auth transport and error mapping |
 | output | `internal/output/` | ports | used by every command (new) | `table` / `json` printers, stderr error rendering |
+| selfupdate | `internal/selfupdate/` | infra | `xme update` (`internal/cli/update/`) | Release lookup via the GitHub `/releases/latest` redirect (no API), checksum-verified download, atomic binary replace; `releasetest/` fakes the releases page for tests |
 | prompt | `internal/prompt/` | ports | used only when `--interactive` (new) | huh forms and pickers that fill the same input struct as flags |
 | API specs | `api/` | — | `go generate` directives in `internal/api/` (new) | Vendored upstream specs (Swagger 2.0 source + converted OpenAPI 3) |
 | tools | `tools/specconv/` | — | `go generate` (new) | Converts Swagger 2.0 to OpenAPI 3 via kin-openapi `openapi2conv` |
