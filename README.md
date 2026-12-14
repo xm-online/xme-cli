@@ -110,6 +110,27 @@ Key precedence: `--api-key` > stored key > `XME_API_KEY` (env var used only when
 | 4 | Not found |
 | 5 | Conflict / failed precondition |
 
+## Versioning and releases
+
+Versions are [semver](https://semver.org) and come from git tags `vMAJOR.MINOR.PATCH` (optionally `-PRERELEASE`); `xme version` shows them without the `v`:
+
+| Build from | `xme version` |
+|---|---|
+| tag `v1.0.0` | `1.0.0` |
+| 3 commits after `v1.0.0` | `1.0.1-dev.3+abc1234` |
+| no tag yet | `0.0.0-dev+abc1234` |
+| uncommitted changes | `+dirty` / `.dirty` in build metadata |
+
+Release:
+
+```sh
+git tag v1.0.0
+git push origin v1.0.0
+make build            # or goreleaser for release archives
+```
+
+`make build VERSION=1.2.3` overrides the computed version.
+
 ## Development
 
 | Task | Command |
