@@ -12,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/xme-digital/xme-cli/internal/cli/clierr"
+	"github.com/xme-digital/xme-cli/internal/cli/configcmd"
 	"github.com/xme-digital/xme-cli/internal/cli/features"
 	"github.com/xme-digital/xme-cli/internal/cli/info"
 	"github.com/xme-digital/xme-cli/internal/cli/profile"
@@ -105,6 +106,13 @@ func NewRootCmd(deps Deps, g *GlobalOptions) *cobra.Command {
 
 	root.AddCommand(newVersionCmd(deps, g))
 	root.AddCommand(features.NewCmd(features.Deps{
+		Streams: deps.Streams,
+		Target: func(cmd *cobra.Command) (config.Environment, error) {
+			return ResolveTarget(cmd, deps, g)
+		},
+		HTTPClient: deps.HTTPClient,
+	}))
+	root.AddCommand(configcmd.NewCmd(configcmd.Deps{
 		Streams: deps.Streams,
 		Target: func(cmd *cobra.Command) (config.Environment, error) {
 			return ResolveTarget(cmd, deps, g)
