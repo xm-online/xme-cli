@@ -1,6 +1,6 @@
 ---
 status: living
-updated_at: "2026-12-10"
+updated_at: "2026-12-14"
 ---
 
 # Roadmap — xme-cli
@@ -22,7 +22,8 @@ Engineers, AI agents and CI pipelines log in to any XME environment and list, cr
 | 1 | Project skeleton: the CLI builds, prints its version, has a test harness and release builds | idea-brief.md §7 Recommendation | S | shipped (7e26428) |
 | 2 | Environment profiles: named environments (dev/stage/prod), each with its own API base URL, switchable per command | idea-brief.md §7 Recommendation | S | shipped (2026-12-10, [changelog](features/env-profiles/_ship/changelog.md); merged 3ea0947) |
 | 3 | API key login: an API key generated in the XME Admin UI is stored per saved profile through interactive profile add; a per-run key by flag or environment variable for agents and CI | idea-brief.md §3 Users; [login spec](features/login/spec.md) §1 | S | shipped (2026-12-11, [changelog](features/login/_ship/changelog.md); merged 21129b8) |
-| 4 | List tenants: first real command, brings the generated API client, table / machine-readable output and the flags-only vs `--interactive` input pattern | idea-brief.md §1 Raw idea | S | idea |
+| 7 | Environment info: `xme info` shows the active profiles of UAA and Config with the environment's key, prints the table even on failure and exits non-zero (3 if the key is rejected); first command calling an API, brings generated per-service clients from trimmed specs and the generated endpoint index `api/ENDPOINTS.md` | user request 2026-12-14; [design](superpowers/specs/2026-12-14-xme-info-design.md) | S | shipped (2026-12-14, merged 94dd289) |
+| 4 | List tenants: first tenant command, brings table / machine-readable output for lists and the flags-only vs `--interactive` input pattern (reuses the API client pattern from step 7) | idea-brief.md §1 Raw idea | S | idea |
 | 5 | Suspend and resume tenant: guarded suspend (confirmation, `--yes`, `--dry-run`) with resume as the undo | idea-brief.md §6 Risks | S | idea |
 | 6 | Create tenant with services → see [Not yet specified](#not-yet-specified) | idea-brief.md §1 Raw idea | fog | idea |
 
@@ -55,6 +56,9 @@ Engineers, AI agents and CI pipelines log in to any XME environment and list, cr
 - Generated API client from the published spec, hand-written commands on top → [`idea-brief.md §7 Recommendation`](idea-brief.md)
 - Login is API key only; password grant, tokens and client credentials dropped, closing D3 and D4 as obsolete → [login spec §1](features/login/spec.md) (supersedes: login uses the password grant → [xm-uaa application.yml](https://github.com/xm-online/xm-uaa/blob/f200a623ad1de829462fd701de07111bf086b92a/src/main/resources/config/application.yml#L204))
 - `--interactive` and flags-only share one input path: one options struct per command, prompts fill the same struct, one run function → [ADR-0002](adr/0002-internal-package-layout.md) (closes D5)
+- First API command is `xme info` (step 7), added before tenant commands to prove the API plumbing → [xme info design](superpowers/specs/2026-12-14-xme-info-design.md)
+- Clients generate from hand-trimmed OpenAPI 3.0 specs per service (`api/<service>/openapi.yaml`), upstream specs kept as reference only; Config's upstream spec is OpenAPI 3.1, which oapi-codegen does not fully support → [xme info design](superpowers/specs/2026-12-14-xme-info-design.md)
+- Every endpoint the CLI calls is listed in generated `api/ENDPOINTS.md`; each operation names its commands in `x-xme-commands` → [endpoint index design](superpowers/specs/2026-12-14-endpoint-index-design.md)
 - Tenant API spec to generate from → [xm-commons swagger-tenant-spec.yaml](https://github.com/xm-online/xm-commons/blob/master/xm-commons-tenant-endpoint/src/main/resources/swagger-spec/tenant/swagger-tenant-spec.yaml)
 
 ## Dependency graph
@@ -63,7 +67,9 @@ Engineers, AI agents and CI pipelines log in to any XME environment and list, cr
 flowchart LR
   s1["1 · Project skeleton"] -->|needs build + test harness| s2["2 · Environment profiles"]
   s2 -->|API keys are stored per profile| s3["3 · Login and tokens"]
-  s3 -->|auth precondition for every API call| s4["4 · List tenants"]
+  s3 -->|key for the API call| s7["7 · Environment info"]
+  s7 -->|generated client pattern, endpoint index| s4["4 · List tenants"]
+  s3 -->|auth precondition for every API call| s4
   s4 -->|reuses API client, output layer, tenant selection| s5["5 · Suspend and resume"]
   s4 -->|reuses API client and output layer| s6["6 · Create tenant with services (fog)"]
 ```
@@ -75,11 +81,13 @@ flowchart LR
 | 1 | 1 | project root, `cmd/` (new) | 2 |
 | 2 | 2 | `internal/config/` (new) | 3 |
 | 3 | 3 | `internal/auth/` (new), `internal/config/` (new) | 4 |
-| 4 | 4 | `internal/api/` (new), `internal/cli/tenant/` (new) | 5, 6 |
-| 5 | 5 | `internal/cli/tenant/` (new) | — |
+| 4 | 7 | `internal/api/` (new), `internal/cli/info/` (new), `tools/endpoints/` (new) | 4 |
+| 5 | 4 | `internal/api/`, `internal/cli/tenant/` (new) | 5, 6 |
+| 6 | 5 | `internal/cli/tenant/` | — |
 
 ## Shipped
 
 | Step | Shipped | Link |
 |---|---|---|
+| 7 · Environment info | 2026-12-14 | [design](superpowers/specs/2026-12-14-xme-info-design.md), merged 94dd289 |
 | 3 · API key login | 2026-12-11 | [changelog](features/login/_ship/changelog.md), merged 21129b8 |
