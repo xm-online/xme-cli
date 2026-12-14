@@ -60,8 +60,11 @@ func readProfileInfo(service string, resp *http.Response, err error) (ProfileInf
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		return out, fmt.Errorf("%s profile-info: HTTP %d", service, resp.StatusCode)
 	}
-	if mt, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type")); !strings.Contains(mt, "json") {
-		return out, fmt.Errorf("%s profile-info: decode: unexpected content type %q", service, mt)
+	// A missing Content-Type is tolerated; an explicit non-JSON one is not.
+	if ct := resp.Header.Get("Content-Type"); ct != "" {
+		if mt, _, _ := mime.ParseMediaType(ct); !strings.Contains(mt, "json") {
+			return out, fmt.Errorf("%s profile-info: decode: unexpected content type %q", service, mt)
+		}
 	}
 	var vm uaagen.ProfileInfoVM
 	if err := json.NewDecoder(resp.Body).Decode(&vm); err != nil {

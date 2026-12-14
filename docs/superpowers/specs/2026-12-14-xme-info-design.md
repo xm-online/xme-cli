@@ -58,7 +58,7 @@ Failed call: ACTIVE-PROFILES and VERSION empty, HTTP-CODE shows the status.
 **Output, JSON** (stdout):
 
 ```json
-{"services":[{"service":"uaa","active_profiles":["prod"],"version":null,"http_code":200}],"warnings":[]}
+{"services":[{"service":"uaa","active_profiles":["prod"],"version":null,"http_code":200,"error":null}],"warnings":[]}
 ```
 
 **Errors and exit codes.** Table/JSON is written first, then an error is returned (rendered to

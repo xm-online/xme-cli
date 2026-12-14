@@ -55,6 +55,7 @@ type serviceJSON struct {
 	ActiveProfiles []string `json:"active_profiles"`
 	Version        *string  `json:"version"`
 	HTTPCode       *int     `json:"http_code"`
+	Error          *string  `json:"error"` // null on success
 }
 
 type resultJSON struct {
@@ -120,7 +121,10 @@ func write(st output.Streams, f output.Format, results []result) error {
 				code := r.info.HTTPCode
 				row.HTTPCode = &code
 			}
-			if r.err == nil && r.info.ActiveProfiles != nil {
+			if r.err != nil {
+				msg := r.err.Error()
+				row.Error = &msg
+			} else if r.info.ActiveProfiles != nil {
 				row.ActiveProfiles = r.info.ActiveProfiles
 			}
 			rows[i] = row

@@ -128,16 +128,39 @@ func TestRunInfoJSON(t *testing.T) {
 	if clierr.ExitCode(err) != 3 {
 		t.Fatalf("exit = %d, want 3", clierr.ExitCode(err))
 	}
-	want := `{"services":[{"service":"uaa","active_profiles":["prod"],"version":null,"http_code":200},` +
-		`{"service":"config","active_profiles":[],"version":null,"http_code":401}],"warnings":[]}`
+	want := `{"services":[{"service":"uaa","active_profiles":["prod"],"version":null,"http_code":200,"error":null},` +
+		`{"service":"config","active_profiles":[],"version":null,"http_code":401,"error":"config profile-info: HTTP 401"}],"warnings":[]}`
 	assertJSON(t, out, want)
 }
 
 func TestRunInfoJSONUnreachable(t *testing.T) {
 	out, _ := run(t, fakeServer(t, uaaOK, cfgOK), true, output.FormatJSON)
-	want := `{"services":[{"service":"uaa","active_profiles":[],"version":null,"http_code":null},` +
-		`{"service":"config","active_profiles":[],"version":null,"http_code":null}],"warnings":[]}`
-	assertJSON(t, out, want)
+	var got resultJSON
+	if err := json.Unmarshal([]byte(out), &got); err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range got.Services {
+		if r.HTTPCode != nil || len(r.ActiveProfiles) != 0 || r.Error == nil || !strings.Contains(*r.Error, "profile-info") {
+			t.Errorf("row %+v: want no code, no profiles, an error", r)
+		}
+	}
+}
+
+func TestRunInfoJSONBadBodyHasError(t *testing.T) {
+	out, err := run(t, fakeServer(t, reply{200, `not json`}, cfgOK), false, output.FormatJSON)
+	if clierr.ExitCode(err) != 1 {
+		t.Fatalf("exit = %d, want 1", clierr.ExitCode(err))
+	}
+	var got resultJSON
+	if err := json.Unmarshal([]byte(out), &got); err != nil {
+		t.Fatal(err)
+	}
+	if u := got.Services[0]; u.Error == nil || *u.HTTPCode != 200 {
+		t.Errorf("uaa row %+v: want http_code 200 and an error", u)
+	}
+	if c := got.Services[1]; c.Error != nil {
+		t.Errorf("config row error = %q, want null", *c.Error)
+	}
 }
 
 var spaces = regexp.MustCompile(` +`)

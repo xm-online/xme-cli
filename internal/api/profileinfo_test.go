@@ -39,6 +39,8 @@ func TestProfileInfo(t *testing.T) {
 		{name: "server error", status: 500, contentType: "text/plain", body: `boom`, wantCode: 500, wantErr: "HTTP 500"},
 		{name: "invalid json body", status: 200, contentType: "application/json", body: `not json`, wantCode: 200, wantErr: "decode"},
 		{name: "non-json content type", status: 200, contentType: "text/html", body: `<html>`, wantCode: 200, wantErr: "decode"},
+		{name: "no content type", status: 200, contentType: "", body: `{"activeProfiles":["prod"]}`, wantProfiles: []string{"prod"}, wantCode: 200},
+		{name: "empty json body", status: 200, contentType: "application/json", body: ``, wantCode: 200, wantErr: "decode"},
 		{name: "unreachable", closed: true, wantCode: 0, wantErr: "profile-info"},
 	}
 	for _, svc := range services {
@@ -47,7 +49,11 @@ func TestProfileInfo(t *testing.T) {
 				var gotPath, gotKey string
 				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 					gotPath, gotKey = r.URL.Path, r.Header.Get("X-Api-Key")
-					w.Header().Set("Content-Type", tc.contentType)
+					if tc.contentType != "" {
+						w.Header().Set("Content-Type", tc.contentType)
+					} else {
+						w.Header()["Content-Type"] = nil // suppress sniffing
+					}
 					w.WriteHeader(tc.status)
 					_, _ = w.Write([]byte(tc.body))
 				}))
