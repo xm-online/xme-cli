@@ -7,6 +7,7 @@ Mock endpoints served by WireMock in Docker on `http://localhost:9090`.
 | ANY | `/config/api/**` with missing/unknown `X-Api-Key` | 401 `{"status":401,"error":"Unauthorized","message":"Unauthorized"}` |
 | GET | `/config/api/tenants` | `["A","B"]` |
 | GET | `/config/api/tenants/{tenantCode}` | `{code, description}` for A/B (case-insensitive), 404 otherwise |
+| GET | `/uaa/api/profile-info`, `/config/api/profile-info` | `{activeProfiles}` for `admin-key`; 403 for `user-a-key`/`user-b-key` (no permission); 401 if missing/unknown |
 | GET | `/uaa/api/account` | `{roleKey, authorities}` chosen by `X-Api-Key` header, 401 if missing/unknown |
 
 ### API keys for `/uaa/api/account`

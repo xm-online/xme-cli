@@ -1,0 +1,14 @@
+{
+  "name": "Config: profile-info for X-Api-Key=admin-key",
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/config/api/profile-info",
+    "headers": { "X-Api-Key": { "equalTo": "admin-key" } }
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "bodyFileName": "config/profile-info.json"
+  }
+}
