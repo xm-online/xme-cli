@@ -95,3 +95,11 @@ func TestRunRefreshErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestFormatTimeout(t *testing.T) {
+	for d, want := range map[time.Duration]string{60 * time.Second: "60s", 90 * time.Second: "90s", 50 * time.Millisecond: "50ms"} {
+		if got := formatTimeout(d); got != want {
+			t.Errorf("formatTimeout(%v) = %q, want %q", d, got, want)
+		}
+	}
+}

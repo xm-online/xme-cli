@@ -84,7 +84,7 @@ func runRefresh(ctx context.Context, deps Deps, env config.Environment, opts opt
 	code, err := api.ConfigRefresh(ctx, hc, env.Identity.Address, env.APIKey)
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) {
-			return fmt.Errorf("refresh timed out after %s: %w", timeout, err)
+			return fmt.Errorf("refresh timed out after %s: %w", formatTimeout(timeout), err)
 		}
 		return mapError(code, err)
 	}
@@ -93,6 +93,14 @@ func runRefresh(ctx context.Context, deps Deps, env config.Environment, opts opt
 	}
 	_, err = fmt.Fprintln(deps.Streams.Out, "DONE")
 	return err
+}
+
+// formatTimeout prints whole seconds as "60s" (not Go's "1m0s"), anything else as Duration.String.
+func formatTimeout(d time.Duration) string {
+	if d%time.Second == 0 {
+		return fmt.Sprintf("%ds", d/time.Second)
+	}
+	return d.String()
 }
 
 // mapError types a failed call by its HTTP code: 401/403 → Auth (key rejected), 404 → NotFound,
