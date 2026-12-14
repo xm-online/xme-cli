@@ -35,7 +35,7 @@ architecture: `docs/architecture-map.md` and `docs/adr/`. This file restates the
 
 ## Errors and exit codes
 
-Wrap with `%w`. Return typed errors from `clierr`: 0 ok, 1 general (untyped), 2 `Usage`, 3 `Auth`, 4 `NotFound`, 5 `Conflict` (also failed precondition). Errors go to stderr; with `--output json` as `{"error":{"code","reason","message"}}` (`reason` optional, omitted when empty; stable machine code such as `env.api_key_missing`, `env.invalid_address`, `auth.key_missing`, `auth.key_invalid`; the two `auth.*` reasons exit 3). Warnings go to stderr in table mode and to the `warnings` array of the stdout envelope with `--output json`; they include `profile.key_unused` and `profile.key_not_saved`. Known keys are redacted from every error and warning. `cli.Execute` renders them; commands only return them.
+Wrap with `%w`. Return typed errors from `clierr`: 0 ok, 1 general (untyped), 2 `Usage`, 3 `Auth`, 4 `NotFound`, 5 `Conflict` (also failed precondition). Errors go to stderr; with `--output json` as `{"error":{"code","reason","message"}}` (`reason` optional, omitted when empty; stable machine code such as `env.api_key_missing`, `env.invalid_address`, `auth.key_missing`, `auth.key_invalid`, `auth.key_rejected` (a service answered 401/403); the `auth.*` reasons exit 3). Warnings go to stderr in table mode and to the `warnings` array of the stdout envelope with `--output json`; they include `profile.key_unused` and `profile.key_not_saved`. Known keys are redacted from every error and warning. `cli.Execute` renders them; commands only return them.
 
 ## Output
 

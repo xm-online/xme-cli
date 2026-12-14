@@ -1,0 +1,39 @@
+env HOME=$WORK/home
+
+# Ad-hoc target with a good key: table on stdout, exit 0.
+exec xme --base-url $FAKE_URL --api-key $FAKE_GOOD_KEY info
+stdout '^SERVICE +ACTIVE-PROFILES +VERSION +HTTP-CODE$'
+stdout '^UAA +"prod","swagger","no-liquibase" +TODO +200$'
+stdout '^CONFIG +"prod","swagger" +TODO +200$'
+keyleak $FAKE_GOOD_KEY
+
+# JSON success.
+exec xme -o json --base-url $FAKE_URL --api-key $FAKE_GOOD_KEY info
+stdout '"service": "uaa"'
+stdout '"http_code": 200'
+stdout '"warnings": \[\]'
+
+# Rejected key: table still printed, then auth error (exit 3, reason auth.key_rejected).
+! exec xme --base-url $FAKE_URL --api-key Bx3wPq8RtLm5Vn2Kd9Hs info
+stdout '^UAA +401$'
+stdout '^CONFIG +401$'
+stderr 'HTTP 401'
+keyleak Bx3wPq8RtLm5Vn2Kd9Hs
+! exec xme -o json --base-url $FAKE_URL --api-key Bx3wPq8RtLm5Vn2Kd9Hs info
+stdout '"http_code": 401'
+stderr '"code": "auth"'
+stderr '"reason": "auth.key_rejected"'
+
+# No key at all: fails before any call.
+! exec xme -o json --base-url $FAKE_URL info
+! stdout .
+stderr '"reason": "env.api_key_missing"'
+
+# Saved profile, key from XME_API_KEY.
+exec xme profile add fake $FAKE_URL
+env XME_API_KEY=$FAKE_GOOD_KEY
+exec xme info
+stdout '^UAA +.* +200$'
+exec xme --profile fake info
+stdout '^CONFIG +.* +200$'
+keyleak $FAKE_GOOD_KEY

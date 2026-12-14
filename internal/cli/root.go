@@ -5,12 +5,14 @@ package cli
 import (
 	"context"
 	"errors"
+	"net/http"
 	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
 
 	"github.com/xme-digital/xme-cli/internal/cli/clierr"
+	"github.com/xme-digital/xme-cli/internal/cli/info"
 	"github.com/xme-digital/xme-cli/internal/cli/profile"
 	"github.com/xme-digital/xme-cli/internal/config"
 	"github.com/xme-digital/xme-cli/internal/output"
@@ -36,6 +38,8 @@ type Deps struct {
 	Prompter prompt.Prompter
 	// Now is the clock for create_date (time.Now in production; nil means time.Now).
 	Now func() time.Time
+	// HTTPClient calls XME APIs (nil means each command's default client).
+	HTTPClient *http.Client
 
 	// onLoad sees every profile file a command loads (set by Execute for redaction).
 	onLoad func(*config.File)
@@ -99,6 +103,13 @@ func NewRootCmd(deps Deps, g *GlobalOptions) *cobra.Command {
 	pf.BoolVar(&g.NoColor, "no-color", false, "disable colored output")
 
 	root.AddCommand(newVersionCmd(deps, g))
+	root.AddCommand(info.NewCmd(info.Deps{
+		Streams: deps.Streams,
+		Target: func(cmd *cobra.Command) (config.Environment, error) {
+			return ResolveTarget(cmd, deps, g)
+		},
+		HTTPClient: deps.HTTPClient,
+	}))
 	root.AddCommand(profile.NewCmd(profile.Deps{
 		Streams: deps.Streams,
 		Store: func() *config.ProfileStore {
