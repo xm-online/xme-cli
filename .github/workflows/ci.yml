@@ -64,13 +64,10 @@ jobs:
         shell: bash
 
   # install.sh against real GoReleaser snapshot archives.
+  # Linux only: archive names are OS-independent, and macOS script behaviour is covered by
+  # go test ./test/install/ in the macos-arm64 test job (macOS runners are scarce).
   install-smoke:
-    name: install-smoke (${{ matrix.runner }})
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [ubuntu-latest, macos-latest]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:

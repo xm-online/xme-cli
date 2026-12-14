@@ -25,7 +25,7 @@ frontend: ""                 # CLI, no frontend
 - Frameworks: Cobra (commands), charmbracelet/huh (prompts, `--interactive` only), oapi-codegen + kin-openapi (API client generation)
 - Build / test / lint: `go build ./...` · `go test ./...` · `golangci-lint run` + `go vet ./...` · `go generate ./...` (API client) · Makefile wraps all of them
 - Release: GoReleaser, darwin/linux/windows × amd64/arm64; version injected via `-ldflags`; `install.sh` (macOS/Linux, checksum-verified) attached to each GitHub release
-- CI: GitHub Actions (build, vet, lint, test, generate-is-clean, shellcheck, install smoke on Linux/macOS, release on `v*` tags)
+- CI: GitHub Actions (build, vet, lint, test, generate-is-clean, shellcheck, install smoke on Linux, release on `v*` tags)
 
 ## C4 — target baseline
 
