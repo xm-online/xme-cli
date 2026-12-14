@@ -1,0 +1,14 @@
+{
+  "name": "UAA: account for X-Api-Key=user-b-key",
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/uaa/api/account",
+    "headers": { "X-Api-Key": { "equalTo": "user-b-key" } }
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "bodyFileName": "uaa/account-user-b.json"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Config: tenant B",
+  "priority": 2,
+  "request": { "method": "GET", "urlPathPattern": "/config/api/tenants/(?i:b)" },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "bodyFileName": "tenants/B.json"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Config: list tenants",
+  "request": { "method": "GET", "urlPath": "/config/api/tenants" },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": ["A", "B"]
+  }
+}

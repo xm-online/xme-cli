@@ -1,0 +1,10 @@
+{
+  "name": "UAA: missing or unknown X-Api-Key -> 401",
+  "priority": 10,
+  "request": { "method": "GET", "urlPath": "/uaa/api/account" },
+  "response": {
+    "status": 401,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": { "status": 401, "error": "Unauthorized", "message": "Unauthorized", "path": "/api/account" }
+  }
+}

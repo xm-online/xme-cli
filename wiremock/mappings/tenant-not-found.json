@@ -1,0 +1,10 @@
+{
+  "name": "Config: unknown tenant -> 404",
+  "priority": 10,
+  "request": { "method": "GET", "urlPathPattern": "/config/api/tenants/[^/]+" },
+  "response": {
+    "status": 404,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": { "error": "tenant.not.found", "message": "Tenant not found" }
+  }
+}

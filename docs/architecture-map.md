@@ -59,6 +59,7 @@ C4Container
 | API specs | `api/` | — | `go generate` directives in `internal/api/` (new) | Vendored upstream specs (Swagger 2.0 source + converted OpenAPI 3) |
 | tools | `tools/specconv/` | — | `go generate` (new) | Converts Swagger 2.0 to OpenAPI 3 via kin-openapi `openapi2conv` |
 | integration tests | `test/integration/` | — | build tag `integration` | Opt-in tests against a real environment; empty until the first feature needs it |
+| API mocks | `wiremock/` | — | `docker compose` (manual) | WireMock stubs of config/uaa endpoints on `localhost:9090` for manual CLI runs; not used by `go test` |
 
 ## Conventions (cited — the rules a new feature must match)
 
