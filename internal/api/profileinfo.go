@@ -20,7 +20,7 @@ type ProfileInfo struct {
 
 // UAAProfileInfo calls GET {baseURL}/uaa/api/profile-info with the API key.
 func UAAProfileInfo(ctx context.Context, hc *http.Client, baseURL, apiKey string) (ProfileInfo, error) {
-	c, err := uaagen.NewClient(serviceURL(baseURL, "uaa"), uaagen.WithHTTPClient(hc))
+	c, err := uaagen.NewClient(serviceURL(baseURL, Services["uaa"]), uaagen.WithHTTPClient(hc))
 	if err != nil {
 		return ProfileInfo{}, fmt.Errorf("uaa profile-info: %w", err)
 	}
@@ -30,7 +30,7 @@ func UAAProfileInfo(ctx context.Context, hc *http.Client, baseURL, apiKey string
 
 // ConfigProfileInfo calls GET {baseURL}/config/api/profile-info with the API key.
 func ConfigProfileInfo(ctx context.Context, hc *http.Client, baseURL, apiKey string) (ProfileInfo, error) {
-	c, err := configgen.NewClient(serviceURL(baseURL, "config"), configgen.WithHTTPClient(hc))
+	c, err := configgen.NewClient(serviceURL(baseURL, Services["config"]), configgen.WithHTTPClient(hc))
 	if err != nil {
 		return ProfileInfo{}, fmt.Errorf("config profile-info: %w", err)
 	}
@@ -38,8 +38,8 @@ func ConfigProfileInfo(ctx context.Context, hc *http.Client, baseURL, apiKey str
 	return readProfileInfo("config", resp, err)
 }
 
-func serviceURL(baseURL, service string) string {
-	return strings.TrimRight(baseURL, "/") + "/" + service
+func serviceURL(baseURL, prefix string) string {
+	return strings.TrimRight(baseURL, "/") + prefix
 }
 
 func withAPIKey(key string) func(context.Context, *http.Request) error {

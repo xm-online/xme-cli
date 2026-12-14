@@ -1,5 +1,5 @@
 # Trimmed from the upstream CONFIG spec (api/config/openapi.json, reference only):
-# only the endpoints xme calls. Hand-maintained OpenAPI 3.0 so oapi-codegen can generate it.
+# only the endpoints xme calls; x-xme-commands names the commands using each (api/ENDPOINTS.md). Hand-maintained OpenAPI 3.0 so oapi-codegen can generate it.
 openapi: 3.0.3
 info:
   title: XME CONFIG (subset used by xme)
@@ -8,6 +8,7 @@ paths:
   /api/profile-info:
     get:
       operationId: getActiveProfiles
+      x-xme-commands: [info]
       responses:
         "200":
           description: OK
