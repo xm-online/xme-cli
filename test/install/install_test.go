@@ -324,3 +324,98 @@ func TestInstall_UnsupportedPlatform(t *testing.T) {
 		})
 	}
 }
+
+func TestInstall_Latest(t *testing.T) {
+	srv := serve(t, newRelease(t, "1.2.3"), newRelease(t, "1.3.0"))
+	out, errOut, code := runInstall(t, map[string]string{
+		"XME_DOWNLOAD_BASE": srv.URL, "XME_INSTALL_DIR": t.TempDir(),
+	}, fakeUname(t, "Linux", "x86_64"))
+	if code != 0 || lastLine(out) != "xme 1.3.0 linux/amd64" {
+		t.Fatalf("exit %d, stdout %q, stderr:\n%s", code, out, errOut)
+	}
+}
+
+func TestInstall_DefaultDirWritable(t *testing.T) {
+	srv := serve(t, newRelease(t, "1.2.3"))
+	sys := t.TempDir()
+	_, errOut, code := runInstall(t, map[string]string{
+		"XME_DOWNLOAD_BASE": srv.URL, "XME_VERSION": "1.2.3", "XME_SYSTEM_DIR": sys,
+	}, fakeUname(t, "Linux", "x86_64"))
+	if code != 0 {
+		t.Fatalf("exit %d, stderr:\n%s", code, errOut)
+	}
+	if got := runBin(t, filepath.Join(sys, "xme")); got != "xme 1.2.3 linux/amd64" {
+		t.Fatalf("installed binary prints %q", got)
+	}
+}
+
+// readOnlyDir returns a directory the current user cannot write; skipped as root.
+func readOnlyDir(t *testing.T) string {
+	t.Helper()
+	if os.Geteuid() == 0 {
+		t.Skip("root can write any directory")
+	}
+	dir := t.TempDir()
+	if err := os.Chmod(dir, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
+	return dir
+}
+
+func TestInstall_DefaultDirSudo(t *testing.T) {
+	srv := serve(t, newRelease(t, "1.2.3"))
+	sys := readOnlyDir(t)
+	tools := t.TempDir()
+	logFile := filepath.Join(tools, "sudo.log")
+	fakeSudo := fmt.Sprintf("#!/bin/sh\necho \"$*\" >> %q\nchmod u+w %q\nexec \"$@\"\n", logFile, sys)
+	sudo := filepath.Join(tools, "fake-sudo")
+	if err := os.WriteFile(sudo, []byte(fakeSudo), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	_, errOut, code := runInstall(t, map[string]string{
+		"XME_DOWNLOAD_BASE": srv.URL, "XME_VERSION": "1.2.3", "XME_SYSTEM_DIR": sys, "XME_SUDO": sudo,
+	}, fakeUname(t, "Linux", "x86_64"))
+	if code != 0 {
+		t.Fatalf("exit %d, stderr:\n%s", code, errOut)
+	}
+	if got := runBin(t, filepath.Join(sys, "xme")); got != "xme 1.2.3 linux/amd64" {
+		t.Fatalf("installed binary prints %q", got)
+	}
+	if data, err := os.ReadFile(logFile); err != nil || len(data) == 0 {
+		t.Fatalf("sudo was not used (log %q, err %v)", data, err)
+	}
+}
+
+func TestInstall_DefaultDirHomeFallback(t *testing.T) {
+	srv := serve(t, newRelease(t, "1.2.3"))
+	sys := readOnlyDir(t)
+	home := t.TempDir()
+	_, errOut, code := runInstall(t, map[string]string{
+		"XME_DOWNLOAD_BASE": srv.URL, "XME_VERSION": "1.2.3", "XME_SYSTEM_DIR": sys,
+		"XME_SUDO": "xme-no-such-sudo", "HOME": home,
+	}, fakeUname(t, "Linux", "x86_64"))
+	if code != 0 {
+		t.Fatalf("exit %d, stderr:\n%s", code, errOut)
+	}
+	if got := runBin(t, filepath.Join(home, ".local", "bin", "xme")); got != "xme 1.2.3 linux/amd64" {
+		t.Fatalf("installed binary prints %q", got)
+	}
+	if !strings.Contains(errOut, ".local/bin") || !strings.Contains(errOut, "PATH") {
+		t.Fatalf("missing PATH hint, stderr:\n%s", errOut)
+	}
+	assertNotInstalled(t, sys)
+}
+
+func TestInstall_Wget(t *testing.T) {
+	if _, err := exec.LookPath("wget"); err != nil {
+		t.Skip("wget not installed")
+	}
+	srv := serve(t, newRelease(t, "1.2.3"), newRelease(t, "1.3.0"))
+	out, errOut, code := runInstall(t, map[string]string{
+		"XME_DOWNLOAD_BASE": srv.URL, "XME_INSTALL_DIR": t.TempDir(), "XME_DOWNLOADER": "wget",
+	}, fakeUname(t, "Linux", "x86_64"))
+	if code != 0 || lastLine(out) != "xme 1.3.0 linux/amd64" {
+		t.Fatalf("exit %d, stdout %q, stderr:\n%s", code, out, errOut)
+	}
+}

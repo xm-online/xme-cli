@@ -11,6 +11,7 @@ set -eu
 
 base="${XME_DOWNLOAD_BASE:-https://github.com/xm-online/xme-cli/releases}"
 system_dir="${XME_SYSTEM_DIR:-/usr/local/bin}"
+sudo_cmd="${XME_SUDO:-sudo}"
 
 log() { printf 'xme-install: %s\n' "$*" >&2; }
 die() {
@@ -31,20 +32,66 @@ detect_platform() {
 	esac
 }
 
-resolve_version() {
-	version="${XME_VERSION:-}"
-	[ -n "$version" ] || die "XME_VERSION is required"
-	version="${version#v}"
+pick_downloader() {
+	downloader="${XME_DOWNLOADER:-}"
+	if [ -z "$downloader" ]; then
+		if command -v curl >/dev/null 2>&1; then
+			downloader=curl
+		elif command -v wget >/dev/null 2>&1; then
+			downloader=wget
+		else
+			die "curl or wget required"
+		fi
+	fi
+	case "$downloader" in
+	curl | wget) ;;
+	*) die "unsupported downloader: $downloader" ;;
+	esac
 }
 
 # fetch URL OUT
 fetch() {
-	if command -v curl >/dev/null 2>&1; then
+	if [ "$downloader" = curl ]; then
 		curl -fsSL -o "$2" "$1"
-	elif command -v wget >/dev/null 2>&1; then
-		wget -q -O "$2" "$1"
 	else
-		die "curl or wget required"
+		wget -q -O "$2" "$1"
+	fi
+}
+
+# latest_tag_url prints the URL that <base>/latest redirects to (.../tag/vX.Y.Z).
+latest_tag_url() {
+	if [ "$downloader" = curl ]; then
+		curl -fsSLI -o /dev/null -w '%{url_effective}' "$base/latest"
+	else
+		wget -S --spider "$base/latest" 2>&1 | awk 'tolower($1) == "location:" { l = $2 } END { print l }'
+	fi
+}
+
+resolve_version() {
+	version="${XME_VERSION:-}"
+	if [ -z "$version" ]; then
+		tag_url="$(latest_tag_url | tr -d '\r')" || tag_url=""
+		case "$tag_url" in
+		*/tag/v*) version="${tag_url##*/tag/v}" ;;
+		*) die "cannot resolve latest version from $base/latest" ;;
+		esac
+	fi
+	version="${version#v}"
+}
+
+# choose_dir sets dir and use_sudo.
+choose_dir() {
+	use_sudo=""
+	if [ -n "${XME_INSTALL_DIR:-}" ]; then
+		dir="$XME_INSTALL_DIR"
+	elif [ -d "$system_dir" ] && [ -w "$system_dir" ]; then
+		dir="$system_dir"
+	elif command -v "$sudo_cmd" >/dev/null 2>&1; then
+		dir="$system_dir"
+		use_sudo="$sudo_cmd"
+		log "$dir is not writable, using $sudo_cmd"
+	else
+		dir="$HOME/.local/bin"
 	fi
 }
 
@@ -66,17 +113,27 @@ verify() {
 	[ "$want" = "$got" ] || die "checksum mismatch for $2 (want $want, got $got)"
 }
 
+# as_owner CMD... runs CMD, through sudo when the install dir needs it.
+as_owner() {
+	if [ -n "$use_sudo" ]; then
+		"$use_sudo" "$@"
+	else
+		"$@"
+	fi
+}
+
 # install_bin SRC DIR
 install_bin() {
-	mkdir -p "$2"
+	as_owner mkdir -p "$2"
 	tmp_bin="$2/.xme.tmp.$$"
-	cp "$1" "$tmp_bin"
-	chmod 755 "$tmp_bin"
-	mv -f "$tmp_bin" "$2/xme"
+	as_owner cp "$1" "$tmp_bin"
+	as_owner chmod 755 "$tmp_bin"
+	as_owner mv -f "$tmp_bin" "$2/xme"
 }
 
 main() {
 	detect_platform
+	pick_downloader
 	resolve_version
 	archive="xme_${version}_${os}_${arch}.tar.gz"
 	url="$base/download/v$version"
@@ -91,9 +148,13 @@ main() {
 
 	tar -xzf "$tmp/$archive" -C "$tmp" xme
 
-	dir="${XME_INSTALL_DIR:-$system_dir}"
+	choose_dir
 	install_bin "$tmp/xme" "$dir"
 	log "installed $dir/xme"
+	case ":$PATH:" in
+	*":$dir:"*) ;;
+	*) log "$dir is not on PATH; add it, e.g. export PATH=\"$dir:\$PATH\"" ;;
+	esac
 	"$dir/xme" version
 }
 
