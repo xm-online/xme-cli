@@ -25,10 +25,12 @@ writable), or into `~/.local/bin` when neither works.
 | `XME_VERSION` | version to install, e.g. `1.2.0` or `v1.2.0` (default: latest release) |
 | `XME_INSTALL_DIR` | install directory |
 
-Docker images: pin the version so rebuilds are reproducible.
+Docker images: pin the version so rebuilds are reproducible, and download the script first so a
+failed download fails the build (a plain `curl | sh` in `RUN` has no pipefail).
 
 ```dockerfile
-RUN curl -fsSL https://github.com/xm-online/xme-cli/releases/latest/download/install.sh | XME_VERSION=1.2.0 sh
+RUN curl -fsSLo /tmp/install.sh https://github.com/xm-online/xme-cli/releases/latest/download/install.sh \
+ && XME_VERSION=1.2.0 sh /tmp/install.sh && rm /tmp/install.sh
 ```
 
 Inside containers use `XME_BASE_URL` and `XME_API_KEY` instead of saved profiles.

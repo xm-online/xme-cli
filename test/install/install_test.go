@@ -368,7 +368,7 @@ func TestInstall_DefaultDirSudo(t *testing.T) {
 	sys := readOnlyDir(t)
 	tools := t.TempDir()
 	logFile := filepath.Join(tools, "sudo.log")
-	fakeSudo := fmt.Sprintf("#!/bin/sh\necho \"$*\" >> %q\nchmod u+w %q\nexec \"$@\"\n", logFile, sys)
+	fakeSudo := fmt.Sprintf("#!/bin/sh\n[ \"$1\" = -n ] && shift\necho \"$*\" >> %q\nchmod u+w %q\nexec \"$@\"\n", logFile, sys)
 	sudo := filepath.Join(tools, "fake-sudo")
 	if err := os.WriteFile(sudo, []byte(fakeSudo), 0o755); err != nil {
 		t.Fatal(err)
@@ -418,4 +418,48 @@ func TestInstall_Wget(t *testing.T) {
 	if code != 0 || lastLine(out) != "xme 1.3.0 linux/amd64" {
 		t.Fatalf("exit %d, stdout %q, stderr:\n%s", code, out, errOut)
 	}
+}
+
+// failingSudo returns a sudo that always fails, like one needing a password without a terminal.
+func failingSudo(t *testing.T) string {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), "fake-sudo")
+	if err := os.WriteFile(p, []byte("#!/bin/sh\necho 'sudo: a password is required' >&2\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func TestInstall_SudoUnusableWithoutTTYFallsBackHome(t *testing.T) {
+	srv := serve(t, newRelease(t, "1.2.3"))
+	sys := readOnlyDir(t)
+	home := t.TempDir()
+	_, errOut, code := runInstall(t, map[string]string{
+		"XME_DOWNLOAD_BASE": srv.URL, "XME_VERSION": "1.2.3", "XME_SYSTEM_DIR": sys,
+		"XME_SUDO": failingSudo(t), "XME_TTY": filepath.Join(home, "no-tty"), "HOME": home,
+	}, fakeUname(t, "Linux", "x86_64"))
+	if code != 0 {
+		t.Fatalf("exit %d, stderr:\n%s", code, errOut)
+	}
+	if got := runBin(t, filepath.Join(home, ".local", "bin", "xme")); got != "xme 1.2.3 linux/amd64" {
+		t.Fatalf("installed binary prints %q", got)
+	}
+	assertNotInstalled(t, sys)
+}
+
+func TestInstall_SudoFailsWithTTYGivesHint(t *testing.T) {
+	srv := serve(t, newRelease(t, "1.2.3"))
+	sys := readOnlyDir(t)
+	tty := filepath.Join(t.TempDir(), "tty")
+	if err := os.WriteFile(tty, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, errOut, code := runInstall(t, map[string]string{
+		"XME_DOWNLOAD_BASE": srv.URL, "XME_VERSION": "1.2.3", "XME_SYSTEM_DIR": sys,
+		"XME_SUDO": failingSudo(t), "XME_TTY": tty,
+	}, fakeUname(t, "Linux", "x86_64"))
+	if code == 0 || !strings.Contains(errOut, "XME_INSTALL_DIR") {
+		t.Fatalf("exit %d, stderr:\n%s", code, errOut)
+	}
+	assertNotInstalled(t, sys)
 }

@@ -12,6 +12,7 @@ set -eu
 base="${XME_DOWNLOAD_BASE:-https://github.com/xm-online/xme-cli/releases}"
 system_dir="${XME_SYSTEM_DIR:-/usr/local/bin}"
 sudo_cmd="${XME_SUDO:-sudo}"
+tty_dev="${XME_TTY:-/dev/tty}"
 
 log() { printf 'xme-install: %s\n' "$*" >&2; }
 die() {
@@ -86,13 +87,20 @@ choose_dir() {
 		dir="$XME_INSTALL_DIR"
 	elif [ -d "$system_dir" ] && [ -w "$system_dir" ]; then
 		dir="$system_dir"
-	elif command -v "$sudo_cmd" >/dev/null 2>&1; then
+	elif sudo_usable; then
 		dir="$system_dir"
 		use_sudo="$sudo_cmd"
-		log "$dir is not writable, using $sudo_cmd"
+		log "cannot write $dir directly, using $sudo_cmd"
 	else
 		dir="$HOME/.local/bin"
 	fi
+}
+
+# sudo_usable: sudo exists and either needs no password or can prompt on a terminal.
+sudo_usable() {
+	command -v "$sudo_cmd" >/dev/null 2>&1 || return 1
+	"$sudo_cmd" -n true 2>/dev/null && return 0
+	(: <"$tty_dev") 2>/dev/null
 }
 
 sha256_of() {
@@ -149,7 +157,7 @@ main() {
 	tar -xzf "$tmp/$archive" -C "$tmp" xme
 
 	choose_dir
-	install_bin "$tmp/xme" "$dir"
+	install_bin "$tmp/xme" "$dir" || die "cannot install into $dir; set XME_INSTALL_DIR=\$HOME/.local/bin to install without sudo"
 	log "installed $dir/xme"
 	case ":$PATH:" in
 	*":$dir:"*) ;;
