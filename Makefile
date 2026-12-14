@@ -5,7 +5,7 @@ COMMIT  ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo none)
 DATE    ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 LDFLAGS := -s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main.date=$(DATE)
 
-.PHONY: all build install test test-integration lint vet generate generate-check snapshot clean
+.PHONY: all build install test test-integration lint vet generate generate-check snapshot install-smoke clean
 
 all: generate lint test build
 
@@ -38,6 +38,10 @@ generate-check: generate
 
 snapshot:
 	goreleaser build --snapshot --clean
+
+# Installs a real snapshot release with install.sh (needs goreleaser, jq, curl).
+install-smoke:
+	./scripts/install-smoke.sh
 
 clean:
 	rm -rf bin dist

@@ -41,8 +41,11 @@ changelog:
       - "^docs:"
       - "^test:"
 
-# Matches the module path org (assumed, confirm before first push: see docs/architecture-map.md).
+# Repo lives at xm-online; the Go module path keeps xme-digital (synonyms, see docs/architecture-map.md).
 release:
   github:
-    owner: xme-digital
+    owner: xm-online
     name: xme-cli
+  # install.sh is served from releases/latest/download/install.sh.
+  extra_files:
+    - glob: ./install.sh
