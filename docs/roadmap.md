@@ -28,6 +28,7 @@ Engineers, AI agents and CI pipelines log in to any XME environment and list, cr
 | 10 | Refresh tenant config: `xme config refresh` reloads the tenant config via `POST /config/api/profile/refresh`, prints `In Progress...` then `DONE`, 60 s timeout; 401/403 exit 3, 404 exit 4 | user request 2026-12-14; [design](superpowers/specs/2026-12-14-config-refresh-design.md) | S | shipped (2026-12-14, merged 64677bd) |
 | 11 | Install script: `curl -fsSL https://github.com/xm-online/xme-cli/releases/latest/download/install.sh \| sh` installs or updates `xme` on macOS and Linux (amd64/arm64), SHA-256 verified; `XME_VERSION` pins a version (Docker images); CI publishes GitHub releases on `v*` tags | user request 2026-12-14; [design](superpowers/specs/2026-12-14-install-script-design.md) | S | shipped (2026-12-14, merged 056adda, first release v0.0.5) |
 | 12 | Self-update: `xme update` installs the latest release or `--version X` (downgrades allowed), `--check` only reports; checksum-verified atomic replace, never prompts or calls `sudo` | user request 2026-12-14; [design](superpowers/specs/2026-12-14-xme-update-design.md) | S | shipped (2026-12-14, merged adef657, tag v0.0.6) |
+| 13 | CI cost controls: draft or `WIP`-labeled PRs run no tests (failing `wip-check` blocks merge), macOS tests only on `v*` tags and manual runs, docs-only changes skip CI, a new commit cancels the superseded run | user request 2026-12-14; [design](superpowers/specs/2026-12-14-ci-wip-and-macos-gating-design.md) | S | shipped (2026-12-15, merged 20a5c7d, ade2c42) |
 | 4 | List tenants: first tenant command, brings table / machine-readable output for lists and the flags-only vs `--interactive` input pattern (reuses the API client pattern from step 7) | idea-brief.md §1 Raw idea | S | idea |
 | 5 | Suspend and resume tenant: guarded suspend (confirmation, `--yes`, `--dry-run`) with resume as the undo | idea-brief.md §6 Risks | S | idea |
 | 6 | Create tenant with services → see [Not yet specified](#not-yet-specified) | idea-brief.md §1 Raw idea | fog | idea |
@@ -78,6 +79,7 @@ flowchart LR
   s1 -->|build and release pipeline| s8["8 · Semver versioning"]
   s8 -->|release tags| s11["11 · Install script"]
   s11 -->|same release assets and checksums| s12["12 · Self-update"]
+  s11 -->|CI release pipeline| s13["13 · CI cost controls"]
   s2 -->|API keys are stored per profile| s3["3 · Login and tokens"]
   s3 -->|key for the API call| s7["7 · Environment info"]
   s7 -->|generated client pattern, endpoint index| s4["4 · List tenants"]
@@ -102,6 +104,7 @@ flowchart LR
 
 | Step | Shipped | Link |
 |---|---|---|
+| 13 · CI cost controls | 2026-12-15 | [design](superpowers/specs/2026-12-14-ci-wip-and-macos-gating-design.md), merged 20a5c7d, ade2c42 |
 | 12 · Self-update | 2026-12-14 | [design](superpowers/specs/2026-12-14-xme-update-design.md), merged adef657, tag v0.0.6 |
 | 11 · Install script | 2026-12-14 | [design](superpowers/specs/2026-12-14-install-script-design.md), merged 056adda, first release v0.0.5 |
 | 9 · List features | 2026-12-14 | [design](superpowers/specs/2026-12-14-xme-features-design.md), merged 7832ee9 |
