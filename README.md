@@ -229,6 +229,21 @@ wiremock/           WireMock stubs of XME APIs for manual CLI testing
 
 API clients are generated with oapi-codegen and committed; never edit them by hand. A new endpoint goes into the service's trimmed `api/<service>/openapi.yaml` with `x-xme-commands: [<command>]`, then `make generate` updates the clients and [api/ENDPOINTS.md](api/ENDPOINTS.md). Tests run against `httptest` fakes and testscript files in `internal/cli/testdata/script/`; no real network in `go test ./...`.
 
+### CI
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main`, on `v*` tags, on pull requests and on manual runs (Actions tab, "Run workflow"). Runner minutes are paid, so the pipeline saves where it can:
+
+| Situation | What runs |
+|---|---|
+| PR commit, push to `main` | `wip-check`, generate check, build, lint, Linux tests (amd64, arm64), install smoke |
+| Draft PR or PR labeled `WIP` | only `wip-check`, which fails; everything else is skipped. "Ready for review" or removing the label starts the tests |
+| `v*` tag | everything above, plus macOS tests and `release` (macOS does not block the release) |
+| Manual run | everything above, plus macOS tests; use it to check macOS before tagging |
+| Only `docs/**` or `*.md` changed | nothing (tag pushes always run) |
+| New commit while a run is going | the older run of the same PR or branch is cancelled |
+
+`wip-check` blocks merging WIP PRs only if it is a required check in the `main` branch protection. A docs-only PR then gets no checks at all, so it needs an admin merge or a change outside `docs/` and `*.md`.
+
 ### Manual testing with WireMock
 
 `wiremock/` runs a local mock of the XME APIs (`/config/api/tenants`, `/config/api/features`, `/config/api/profile/refresh`, `/uaa/api/account`, `/{uaa,config}/api/profile-info`) in Docker on `http://localhost:9090`. Test API keys: `admin-key`, `user-a-key`, `user-b-key`.

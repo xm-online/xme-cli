@@ -1,16 +1,24 @@
 name: CI
 
 on:
+  # Docs-only changes do not run CI (path filters are not applied to tag pushes).
   push:
     branches: [main]
     tags: ["v*"]
+    paths-ignore: ["docs/**", "**.md"]
   pull_request:
+    paths-ignore: ["docs/**", "**.md"]
     # labeled/unlabeled, ready_for_review and converted_to_draft re-run the gate when WIP state changes.
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, labeled, unlabeled]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# One run per PR or ref: a new commit cancels the run still going for the previous one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   # WIP gate: fails for a draft PR or a PR labeled WIP, so every job below is skipped
