@@ -107,7 +107,6 @@ C4Container
 - Tenant client is generated (`api/tenant/`, `internal/api/gen/tenant/`) from the xm-commons Swagger 2.0 spec through `tools/specconv`, but no command uses it yet and `tenant` is not in `api.Services`, so it is absent from `api/ENDPOINTS.md`.
 - Tenant endpoints are per service and the "suspended" state value is undefined in public code — see roadmap D1, D2.
 - `xme info` prints `TODO` in the VERSION column.
-- `XME_TOKEN`, `XME_CLIENT_ID`, `XME_CLIENT_SECRET` are still named in CLAUDE.md as env overrides with open precedence, while the login spec dropped tokens and client credentials; to be reconciled.
 
 ## Reconciliation with the authored architecture doc
 

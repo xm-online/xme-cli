@@ -43,7 +43,7 @@ Wrap with `%w`. Return typed errors from `clierr`: 0 ok, 1 general (untyped), 2 
 
 ## Local state
 
-Saved profiles in `~/.xme-cli/config.yaml` (`0600`): name, address and, optionally, the stored API key (`api_key` + `create_date`). Keys are saved only by `profile add --interactive` (typed or piped), never from a flag or variable. Environment precedence: `--profile` > `--base-url` > `XME_BASE_URL` > `XME_PROFILE` > current profile. Key order: `--api-key` > stored key > `XME_API_KEY` (used only when the profile has no stored key; an invalid stored key is never replaced). `--api-key` is valid with saved profiles; ad-hoc targets (`--base-url`/`XME_BASE_URL`) need `XME_API_KEY` or `--api-key` and the key is not stored. No keychain, no credential store. Other env overrides: `XME_TOKEN`, `XME_CLIENT_ID`, `XME_CLIENT_SECRET` (precedence vs. profiles is an open decision). Never store passwords.
+Saved profiles in `~/.xme-cli/config.yaml` (`0600`): name, address and, optionally, the stored API key (`api_key` + `create_date`). Keys are saved only by `profile add --interactive` (typed or piped), never from a flag or variable. Environment precedence: `--profile` > `--base-url` > `XME_BASE_URL` > `XME_PROFILE` > current profile. Key order: `--api-key` > stored key > `XME_API_KEY` (used only when the profile has no stored key; an invalid stored key is never replaced). `--api-key` is valid with saved profiles; ad-hoc targets (`--base-url`/`XME_BASE_URL`) need `XME_API_KEY` or `--api-key` and the key is not stored. No keychain, no credential store. No tokens, client credentials or OAuth grants: the API key is the only credential. Never store passwords.
 
 ## API clients
 
