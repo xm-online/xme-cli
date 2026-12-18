@@ -1,8 +1,8 @@
 ---
 status: current
-mode: greenfield-bootstrap   # current (brownfield scan) | greenfield-bootstrap (target foundation)
-updated_at: "2026-12-14"
-reflects_commit: "c87e8a9"
+mode: current   # current (brownfield scan) | greenfield-bootstrap (target foundation)
+updated_at: "2026-12-18"
+reflects_commit: "dd7d6fe"
 # machine-readable keys — filled by survey from the decided foundation; "" = unknown, NEVER guessed.
 # implement's command-detection cascade reads test_cmd/lint_cmd right after the settings override.
 language: "go 1.27"
@@ -15,66 +15,73 @@ frontend: ""                 # CLI, no frontend
 
 # Architecture map — xme-cli
 
-> **Target foundation** (greenfield-bootstrap), decided by `survey` and materialized by `scaffold`.
-> Read by specify / design / implement. Once the skeleton exists, re-run `survey` to turn this into
-> a map of what exists. No hand-maintained architecture doc exists; this map is the reference.
+> **Map of what exists** as of `v0.0.6`. Read by specify / design / implement. No hand-maintained
+> architecture doc exists; this map is the reference. Planned work (tenant commands) is in
+> [roadmap.md](roadmap.md), not here.
 
 ## Stack
 
 - Language / runtime: Go 1.27, module `github.com/xme-digital/xme-cli`; repo and releases at `github.com/xm-online/xme-cli` (xme-digital and xm-online are synonyms, no rename) → [ADR-0001](adr/0001-use-go-and-cobra.md)
 - Frameworks: Cobra (commands), charmbracelet/huh (prompts, `--interactive` only), oapi-codegen + kin-openapi (API client generation)
-- Build / test / lint: `go build ./...` · `go test ./...` · `golangci-lint run` + `go vet ./...` · `go generate ./...` (API client) · Makefile wraps all of them
-- Release: GoReleaser, darwin/linux/windows × amd64/arm64; version injected via `-ldflags`; `install.sh` (macOS/Linux, checksum-verified) attached to each GitHub release
-- CI: GitHub Actions (build, vet, lint, test, generate-is-clean, shellcheck, install smoke on Linux, release on `v*` tags)
+- Build / test / lint: `go build ./...` · `go test ./...` · `golangci-lint run` + `go vet ./...` · `go generate ./...` (API clients, endpoint index) · Makefile wraps all of them
+- Auth: API key generated in the XME Admin UI, sent as the `X-Api-Key` header on every API call; no passwords, tokens or OAuth grants → [login ADR-0001](features/login/adr/0001-retire-credential-store-and-keep-the-key-in-the-profile-entry.md)
+- Release: GoReleaser, darwin/linux/windows × amd64/arm64 (`CGO_ENABLED=0`); semver from git tags via `tools/version`, injected with `-ldflags`; `install.sh` (macOS/Linux, checksum-verified) attached to each GitHub release; `xme update` self-updates from the same assets
+- CI: GitHub Actions `.github/workflows/ci.yml`: `wip-check` gate, generate-is-clean, build, vet, lint, shellcheck, Linux tests (amd64, arm64), install smoke; macOS tests on `v*` tags and manual runs; release on `v*` tags; docs-only changes skipped
 
-## C4 — target baseline
+## C4 — containers
 
 ```mermaid
 C4Container
-    title Target containers — xme-cli
+    title Containers — xme-cli
     Person(engineer, "Engineer", "Runs commands by hand, uses --interactive")
-    Person(agent, "AI agent or CI pipeline", "Runs commands flags-only, reads JSON output")
-    Container(cli, "xme CLI", "Go, Cobra", "Parses commands, resolves profile and token, calls XME APIs, renders output")
-    ContainerDb(cfg, "Local config and credentials", "YAML file ~/.xme-cli/config.yaml, 0600", "Profiles per environment and their stored API keys")
-    System_Ext(uaa, "XME auth server", "OAuth2 token endpoint: password, client_credentials, refresh_token grants")
-    System_Ext(tenants, "XME tenant APIs", "Per-service tenant endpoints under /api/tenants")
+    Person(agent, "AI agent or CI pipeline", "Runs commands flags-only, reads JSON output and exit codes")
+    Container(cli, "xme CLI", "Go, Cobra", "Parses commands, resolves environment and API key, calls XME APIs, renders output")
+    ContainerDb(cfg, "Local profiles file", "YAML file ~/.xme-cli/config.yaml, 0600", "Saved profiles and their optional stored API keys")
+    System_Ext(uaa, "XME UAA", "/uaa/api/profile-info")
+    System_Ext(config, "XME Config", "/config/api/profile-info, /features, /profile/refresh")
+    System_Ext(gh, "GitHub Releases", "xm-online/xme-cli release assets and checksums.txt")
     Rel(engineer, cli, "runs", "terminal")
     Rel(agent, cli, "runs", "shell, env vars")
     Rel(cli, cfg, "reads and writes")
-    Rel(cli, uaa, "gets and refreshes tokens", "HTTPS")
-    Rel(cli, tenants, "list, create, change state", "HTTPS, bearer token")
+    Rel(cli, uaa, "reads", "HTTPS, X-Api-Key")
+    Rel(cli, config, "reads, refreshes", "HTTPS, X-Api-Key")
+    Rel(cli, gh, "xme update", "HTTPS, /releases/latest redirect, no API")
 ```
 
 ## Module inventory
 
 | Module | Path | Layers | Wired at | Responsibility |
 |---|---|---|---|---|
-| entry point | `cmd/xme/` | main | `cmd/xme/main.go` (new) | Calls `cli.Execute()`, maps the returned error to an exit code |
-| commands | `internal/cli/` | ports (Cobra) | `internal/cli/root.go` (new) | Root command, global flags (`--profile`, `--output`, `--interactive`, `--no-color`), one sub-package per command group (`internal/cli/tenant/`) |
-| errors | `internal/cli/clierr/` | ports | returned by every command, mapped in `cmd/xme/main.go` | Typed errors (`Usage`, `Auth`, `NotFound`, `Conflict`) and exit-code mapping |
-| config | `internal/config/` | infra | root `PersistentPreRunE` (new) | Profiles file, active profile resolution, env overrides |
-| api | `internal/api/` | infra | constructed per command from profile + token source (new) | Generated client in `internal/api/gen/<service>/`, thin wrapper adding auth transport and error mapping |
-| output | `internal/output/` | ports | used by every command (new) | `table` / `json` printers, stderr error rendering |
+| entry point | `cmd/xme/` | main | `cmd/xme/main.go` | Calls `cli.Execute()`, maps the returned error to an exit code via `clierr.ExitCode`; version vars set by `-ldflags` |
+| commands | `internal/cli/` | ports (Cobra) | `internal/cli/root.go` (`NewRootCmd`) | Root command, global flags (`--profile`, `--base-url`, `--api-key`, `--output`, `--interactive`, `--no-color`), `version` command, `ResolveTarget` (environment + key resolution), error rendering and key redaction in `Execute` |
+| command groups | `internal/cli/{profile,info,features,configcmd,update}/` | ports (Cobra) | `root.go`, each via `NewCmd(Deps)` | `profile` (add, list, show, use, resolve, remove), `info`, `features`, `config refresh`, `update` |
+| errors | `internal/cli/clierr/` | ports | returned by every command, mapped in `cmd/xme/main.go` | Typed errors (`Usage`, `Auth`, `NotFound`, `Conflict`) with optional `reason`, exit-code mapping |
+| key check | `internal/cli/envkey/` | ports | called by environment-targeting commands | `envkey.Require(env)`: fails with `auth.key_missing` / `auth.key_invalid`; leaf package so groups need not import `internal/cli` |
+| config | `internal/config/` | infra | `cli.ResolveTarget` and `profile` commands | Profiles file (versioned format, atomic replace, `0700`/`0600`), environment and key resolution, env overrides |
+| api | `internal/api/` | infra | constructed per command from the resolved environment | Wrappers (`profileinfo.go`, `features.go`, `refresh.go`) over generated clients in `internal/api/gen/<service>/`, add `X-Api-Key`, map HTTP codes; `services.go` lists called services (`uaa`, `config`) |
+| output | `internal/output/` | ports | used by every command | `table` / `json` printers, error and warning envelopes, key redaction, target rendering |
+| prompt | `internal/prompt/` | ports | used only when `--interactive` | huh forms that fill the same options struct as flags; `fake.go` for tests |
 | selfupdate | `internal/selfupdate/` | infra | `xme update` (`internal/cli/update/`) | Release lookup via the GitHub `/releases/latest` redirect (no API), checksum-verified download, atomic binary replace; `releasetest/` fakes the releases page for tests |
-| prompt | `internal/prompt/` | ports | used only when `--interactive` (new) | huh forms and pickers that fill the same input struct as flags |
-| API specs | `api/` | — | `go generate` directives in `internal/api/` (new) | Vendored upstream specs (Swagger 2.0 source + converted OpenAPI 3) |
-| tools | `tools/specconv/` | — | `go generate` (new) | Converts Swagger 2.0 to OpenAPI 3 via kin-openapi `openapi2conv` |
+| API specs | `api/<service>/` | — | `go:generate` directives in `internal/api/generate.go` | Vendored upstream specs (reference) and hand-trimmed `openapi.yaml` used for generation; `api/ENDPOINTS.md` generated index |
+| tools | `tools/specconv/`, `tools/endpoints/`, `tools/version/` | — | `go generate`, `make build` | Swagger 2.0 → OpenAPI 3 converter; `api/ENDPOINTS.md` generator; semver build version from git tags |
+| install tests | `test/install/` | — | `go test ./test/install/` | `install.sh` behaviour tests |
 | integration tests | `test/integration/` | — | build tag `integration` | Opt-in tests against a real environment; empty until the first feature needs it |
 | API mocks | `wiremock/` | — | `docker compose` (manual) | WireMock stubs of config/uaa endpoints on `localhost:9090` for manual CLI runs; not used by `go test` |
 
 ## Conventions (cited — the rules a new feature must match)
 
-- **Module wiring / registration:** each command group is a sub-package of `internal/cli/` exposing `NewCmd(deps) *cobra.Command`; root adds it. Dependencies (config, token source, API client factory, printer, IO streams) are passed in, no package globals → [ADR-0002](adr/0002-internal-package-layout.md)
-- **Input modes:** every command defines one options struct filled by flags; `--interactive` runs prompts that fill the same struct, then the same `Run(opts)` executes. Without `--interactive`, missing required input fails with exit code 2 → [ADR-0002](adr/0002-internal-package-layout.md)
-- **Error handling:** errors wrapped with `%w`; typed errors map to exit codes: 0 ok, 1 general, 2 usage, 3 auth, 4 not found, 5 conflict or precondition. Errors print to stderr; with `--output json` they print as `{"error":{"code","reason","message"}}` (`reason` optional) → [ADR-0002](adr/0002-internal-package-layout.md)
-- **Destructive commands:** require confirmation under `--interactive`, `--yes` otherwise, and support `--dry-run` (from [idea-brief §7](idea-brief.md))
-- **Output:** `--output table|json`, table default for TTY, data to stdout only → [ADR-0002](adr/0002-internal-package-layout.md)
-- **IDs:** tenants are addressed by their tenant key (upstream identifier); the CLI generates no IDs
-- **Persistence / local state:** saved profiles (name, address and, optionally, the stored API key `api_key` + `create_date`) in `~/.xme-cli/config.yaml` on every OS (folder `0700`, file `0600`, versioned format, atomic replace); environment precedence `--profile` > `--base-url` > `XME_BASE_URL` > `XME_PROFILE` > current profile; ad-hoc targets (`--base-url` / `XME_BASE_URL`) need `XME_API_KEY` or `--api-key`, never stored; key order `--api-key` > stored key > `XME_API_KEY`; all local state is in this file, no credential store; other env overrides `XME_TOKEN`, `XME_CLIENT_ID`, `XME_CLIENT_SECRET` → [ADR-0004](adr/0004-profiles-file-with-env-overrides.md), superseded in part by [env-profiles ADR-0003](features/env-profiles/adr/0003-store-saved-profiles-in-home-dot-folder-with-flag-first-precedence.md) and [login ADR-0001](features/login/adr/0001-retire-credential-store-and-keep-the-key-in-the-profile-entry.md)
-- **API client:** generated, never hand-edited; regenerate with `go generate ./...`; CI fails if generated code is stale → [ADR-0003](adr/0003-generate-api-client-from-openapi.md)
+- **Module wiring / registration:** each command group is a sub-package of `internal/cli/` exposing `NewCmd(deps) *cobra.Command`; `root.go` adds it. Dependencies (streams, config, clock `Now`, `HTTPClient`, `Target` resolver) are passed in `Deps`, no package globals → [ADR-0002](adr/0002-internal-package-layout.md)
+- **Environment and key resolution:** environment-targeting commands get the environment only through `Target` (wired to `cli.ResolveTarget`) and the key through `envkey.Require(env)`; no command group resolves profiles, addresses, keys or env vars itself
+- **Input modes:** every command defines one options struct filled by flags; `--interactive` runs prompts that fill the same struct, then the same `run<Cmd>(deps, opts)` executes. Without `--interactive`, missing required input fails with exit code 2 → [ADR-0002](adr/0002-internal-package-layout.md)
+- **Error handling:** errors wrapped with `%w`; typed errors map to exit codes: 0 ok, 1 general, 2 usage, 3 auth, 4 not found, 5 conflict or precondition. Errors print to stderr; with `--output json` they print as `{"error":{"code","reason","message"}}` (`reason` optional); warnings go to stderr in table mode and to the `warnings` array of the stdout envelope with JSON; known keys are redacted from every error and warning → [ADR-0002](adr/0002-internal-package-layout.md)
+- **Destructive commands:** require confirmation under `--interactive`, `--yes` otherwise, and support `--dry-run` (precedent: `profile remove`)
+- **Output:** `--output table|json`, table by default, data to stdout only → [ADR-0002](adr/0002-internal-package-layout.md)
+- **IDs:** the CLI generates no IDs; tenants will be addressed by their tenant key
+- **Persistence / local state:** saved profiles (name, address and, optionally, the stored API key `api_key` + `create_date`) in `~/.xme-cli/config.yaml` on every OS (folder `0700`, file `0600`, versioned format, atomic replace); environment precedence `--profile` > `--base-url` > `XME_BASE_URL` > `XME_PROFILE` > current profile; key order `--api-key` > stored key > `XME_API_KEY` (env var only when the profile has no stored key, an invalid stored key is never replaced); ad-hoc targets (`--base-url` / `XME_BASE_URL`) need `XME_API_KEY` or `--api-key`, never stored; keys saved only by `profile add --interactive`; no credential store → [ADR-0004](adr/0004-profiles-file-with-env-overrides.md), superseded in part by [env-profiles ADR-0003](features/env-profiles/adr/0003-store-saved-profiles-in-home-dot-folder-with-flag-first-precedence.md) and [login ADR-0001](features/login/adr/0001-retire-credential-store-and-keep-the-key-in-the-profile-entry.md)
+- **API client:** generated from trimmed `api/<service>/openapi.yaml`, never hand-edited; each operation names its commands in `x-xme-commands`; regenerate with `go generate ./...`; CI fails if generated code or `api/ENDPOINTS.md` is stale → [ADR-0003](adr/0003-generate-api-client-from-openapi.md)
 - **Migrations:** none, no datastore
-- **Tests:** table-driven unit tests next to code; API behaviour against an `httptest` fake server; CLI end-to-end with testscript (`internal/cli/testdata/script/*.txtar`); opt-in integration tests against a real environment behind build tag `integration`
-- **Inter-module communication:** direct Go calls through interfaces injected at the root
+- **Tests:** table-driven unit tests next to code; API behaviour against an `httptest` fake server; CLI end-to-end with testscript (`internal/cli/testdata/script/*.txtar`, `xme` in-process); opt-in integration tests behind build tag `integration`; manual smoke runs against WireMock
+- **Inter-module communication:** direct Go calls through interfaces and functions injected at the root
 - **UI / styling:** N/A, terminal output only
 
 ## Datastores
@@ -89,14 +96,18 @@ C4Container
 
 ## Where things live / closest precedents
 
-- A new command group → `internal/cli/<group>/`, modelled on `internal/cli/tenant/` once step 4 (List tenants) ships; until then on `internal/cli/version.go` from the skeleton.
-- A new upstream API → vendor its spec into `api/<service>/`, add a `go generate` directive in `internal/api/`, wrap it in `internal/api/<service>.go`.
+- A new read command calling an API → `internal/cli/<group>/`, modelled on `internal/cli/features/` (single endpoint, table/JSON, 401/403 → exit 3, 404 → exit 4).
+- A command calling several services and reporting partial failure → `internal/cli/info/`.
+- A destructive command (`--yes`, `--dry-run`, `--interactive` confirmation) → `internal/cli/profile/remove.go`.
+- A new endpoint → add it to `api/<service>/openapi.yaml` with `x-xme-commands`, run `make generate`, wrap it in `internal/api/<name>.go` (precedent `features.go`), add a WireMock stub.
+- A new upstream service → vendor its spec into `api/<service>/`, add `go:generate` lines in `internal/api/generate.go` (through `tools/specconv` if Swagger 2.0), add `gen/<service>/oapi-codegen.yaml`, wrap it, add its prefix to `api.Services`.
 
 ## Constraints & known tech-debt
 
-- Upstream tenant spec is Swagger 2.0 (xm-commons) — must pass through the converter before generation.
-- Auth server has no PKCE and no device grant — interactive login uses the password grant, so the CLI handles a password in memory and never stores it.
+- Tenant client is generated (`api/tenant/`, `internal/api/gen/tenant/`) from the xm-commons Swagger 2.0 spec through `tools/specconv`, but no command uses it yet and `tenant` is not in `api.Services`, so it is absent from `api/ENDPOINTS.md`.
 - Tenant endpoints are per service and the "suspended" state value is undefined in public code — see roadmap D1, D2.
+- `xme info` prints `TODO` in the VERSION column.
+- `XME_TOKEN`, `XME_CLIENT_ID`, `XME_CLIENT_SECRET` are still named in CLAUDE.md as env overrides with open precedence, while the login spec dropped tokens and client credentials; to be reconciled.
 
 ## Reconciliation with the authored architecture doc
 
